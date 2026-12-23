@@ -7,7 +7,7 @@
 }
 <div class="@RootClass" @onwheel="OnWheel">
     @* ── 扩展标题栏：原生拖动/吸附/Snap Layouts + OS 窗口按钮 ── *@
-    <AppTitleBar Title="@WindowTitleText" Mode="@TitlebarMode" ShowControls="@ShowWindowControls" Maximized="@Maximized" Insets="@TitleBarInsets" OnMenu="ToggleAppMenu" OnActivity="ToggleActivity" OnPalette="OpenPalette" OnCopyConnection="CopyConnectionInfo" MinimizeButtonRef="@_minimizeButton" MaximizeButtonRef="@_maximizeButton" CloseButtonRef="@_closeButton" OnMinimize="OnCaptionMinimize" OnToggleMaximize="OnCaptionToggleMaximize" OnClose="OnCaptionClose" />
+    <AppTitleBar Title="@WindowTitleText" Mode="@TitlebarMode" ShowControls="@ShowWindowControls" Maximized="@Maximized" Insets="@TitleBarInsets" OnMenu="ToggleAppMenu" OnActivity="ToggleActivity" OnPalette="OpenPalette" MinimizeButtonRef="@_minimizeButton" MaximizeButtonRef="@_maximizeButton" CloseButtonRef="@_closeButton" OnMinimize="OnCaptionMinimize" OnToggleMaximize="OnCaptionToggleMaximize" OnClose="OnCaptionClose" />
     <div class="flex min-h-0 flex-1 awaex-layout-row">
         @* ── 左主区：折叠侧栏时的 tab 条 + 全屏终端 ── *@
         <div class="flex min-w-0 flex-1 flex-col">
@@ -2440,12 +2440,6 @@
         var w = HostWindow;
         if (w is null) return;
         w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    }
-
-    void CopyConnectionInfo()
-    {
-        try { _ = Platform.Clipboard.SetTextAsync(Reactive.Untrack(() => Endpoint)); }
-        catch { }
     }
 
     void ToggleAppMenu()
