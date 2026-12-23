@@ -1,0 +1,452 @@
+@* Plugins 分类：Rex 服务端 Lua（init.lua）+ 现有设置开关 / 占位市场入口。 *@
+
+@namespace awaex.Pages
+@using System.IO
+@using awaex.Plugins
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("plugins.installed"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Installed")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("plugins.installed.init_lua"))
+                {
+                    <div class="awaex-set-row">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("init.lua")</text>
+                            <text class="awaex-set-hint">@StatusText</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            <text class="font-mono text-xs awaex-set-value">@LuaPath</text>
+                        </div>
+                    </div>
+                }
+                @if (LastError.Length != 0)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.last_error"))
+                    {
+                        <div class="awaex-set-row">
+                            <text class="awaex-set-label">@T("Last error")</text>
+                            <div class="awaex-set-control">
+                                <text class="awaex-set-value">@LastError</text>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+            <text class="awaex-set-hint">@InstalledHint</text>
+            <text class="awaex-set-hint">@TFormat("Scripts ({0})", Scripts.Count)</text>
+            <div class="awaex-set-group">
+                @foreach (var s in Scripts)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.script"))
+                    {
+                        <div @key="s.Name" class="awaex-set-row">
+                            <text class="font-mono awaex-set-label">@s.Name</text>
+                            <div class="awaex-set-control">
+                                <text class="awaex-set-value">@ScriptMeta(s)</text>
+                            </div>
+                        </div>
+                    }
+                }
+                @if (Scripts.Count == 0)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.no_scripts_loaded"))
+                    {
+                        <div class="awaex-set-row">
+                            <text class="awaex-set-label">@T("No scripts loaded")</text>
+                            <div class="awaex-set-control">
+                                <text class="awaex-set-value">@T("Create init.lua or reload plugins")</text>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+            <text class="awaex-set-hint">@TFormat("Actions ({0})", Actions.Count)</text>
+            <div class="awaex-set-group">
+                @foreach (var a in Actions)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.action"))
+                    {
+                        <div @key="a.Name" class="awaex-set-row">
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <text class="awaex-set-label">@ClientLuaDisplay.ActionLabel(a)</text>
+                                <text class="awaex-set-hint">@ClientLuaDisplay.ActionHint(a)</text>
+                            </div>
+                            <div class="awaex-set-control">
+                                <text class="font-mono text-xs awaex-set-value">@a.Name</text>
+                            </div>
+                        </div>
+                    }
+                }
+                @if (Actions.Count == 0)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.no_actions"))
+                    {
+                        <div class="awaex-set-row">
+                            <text class="awaex-set-label">@T("No actions")</text>
+                            <div class="awaex-set-control">
+                                <text class="awaex-set-value">@T("client.keymap has no actions")</text>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+            <text class="awaex-set-hint">@TFormat("Bindings ({0})", Bindings.Count)</text>
+            <div class="awaex-set-group">
+                @foreach (var b in BindingRows)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.binding"))
+                    {
+                        <div @key="b.Id" class="awaex-set-row">
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <text class="font-mono awaex-set-label">@b.Keys</text>
+                                <text class="awaex-set-hint">@ClientLuaDisplay.BindingHint(b)</text>
+                            </div>
+                            <div class="awaex-set-control">
+                                <text class="awaex-set-value">@b.ActionTitle</text>
+                            </div>
+                        </div>
+                    }
+                }
+                @if (Bindings.Count == 0)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.no_lua_bindings"))
+                    {
+                        <div class="awaex-set-row">
+                            <text class="awaex-set-label">@T("No Lua bindings")</text>
+                            <div class="awaex-set-control">
+                                <text class="awaex-set-value">@T("Bindings appear after connecting to Rex")</text>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+            <text class="awaex-set-hint">@TFormat("Diagnostics ({0})", Diagnostics.Count)</text>
+            <div class="awaex-set-group">
+                @foreach (var d in DiagnosticRows)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.diagnostic"))
+                    {
+                        <div @key="d.Id" class="awaex-set-row">
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <text class="awaex-set-label">@d.Severity</text>
+                                <text class="awaex-set-hint">@ClientLuaDisplay.DiagnosticHint(d)</text>
+                            </div>
+                            <div class="awaex-set-control">
+                                <text class="awaex-set-value">@d.Message</text>
+                            </div>
+                        </div>
+                    }
+                }
+                @if (Diagnostics.Count == 0)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.no_diagnostics"))
+                    {
+                        <div class="awaex-set-row">
+                            <text class="awaex-set-label">@T("No diagnostics")</text>
+                            <div class="awaex-set-control">
+                                <text class="awaex-set-value">@T("init.lua loaded cleanly")</text>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("plugins.behaviour"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Behaviour")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("plugins.behaviour.enable_plugins"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Enable plugins")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@PluginsEnabled" CheckedChanged="SetPluginsEnabled" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("plugins.behaviour.load_community_plugins"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Load community plugins")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Community" CheckedChanged="SetCommunity" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("plugins.behaviour.plugin_directory"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Plugin directory")</text>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@PluginDir</text>
+                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OpenPluginDir">@T("Open…")</Button>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("plugins.behaviour.update_policy"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Update policy")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@UpdatePolicy" ValueChanged="SetUpdatePolicy">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("选择")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="auto">@T("Automatic")</SelectItem>
+                                    <SelectItem Value="ask">@T("Ask first")</SelectItem>
+                                    <SelectItem Value="off">@T("Never")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("plugins.marketplace"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Marketplace")</text>
+            <div class="awaex-set-actions">
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Browse">@T("Browse plugins…")</Button>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Install">@T("Install from file…")</Button>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ReloadPlugins">@T("Reload plugins")</Button>
+            </div>
+            <text class="awaex-set-hint">@Hint</text>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] bool _pluginsEnabled = SettingsStore.GetBool("plugins.enabled", true);
+    [State] bool _community = SettingsStore.GetBool("plugins.community", false);
+    [State] string _pluginDir = SettingsStore.GetString("plugins.dir", ClientLuaConfig.DefaultPluginsDirectory());
+    [State] string _updatePolicy = SettingsStore.GetString("plugins.update_policy", "ask");
+    [State] string _hint = string.Empty;
+
+    [State] IReadOnlyList<ClientScript> _scripts = ClientLuaStore.Scripts;
+    [State] IReadOnlyList<ClientAction> _actions = ClientLuaStore.Actions;
+    [State] IReadOnlyList<ClientBinding> _bindings = ClientLuaStore.Bindings;
+    [State] IReadOnlyList<ClientDiagnostic> _diagnostics = ClientLuaStore.Diagnostics;
+    [State] bool _luaEnabled = ClientLuaStore.Enabled;
+    [State] string _loadedAt = FormatLoadedAt(ClientLuaStore.LoadedAt);
+    [State] string _lastError = ClientLuaStore.LastError ?? string.Empty;
+    [State] string _luaPath = ClientLuaConfig.ResolveInitLuaPath();
+
+    [Computed] IReadOnlyList<ClientBindingRow> BindingRows =>
+        ClientLuaDisplay.BindingRows(Bindings, Actions, Diagnostics);
+
+    [Computed] IReadOnlyList<ClientDiagnosticRow> DiagnosticRows =>
+        ClientLuaDisplay.DiagnosticRows(Diagnostics);
+
+    [Computed] string StatusText
+    {
+        get
+        {
+            _ = Language;
+            if (!LuaEnabled) return T("Disabled (plugins.enabled = false)");
+            if (LastError.Length != 0) return T("Error loading scripts");
+            if (Scripts.Count == 0) return T("No init.lua found");
+            return LoadedAt.Length == 0
+                ? TFormat("Loaded {0} script(s)", Scripts.Count)
+                : TFormat("Loaded {0} script(s) at {1}", Scripts.Count, LoadedAt);
+        }
+    }
+
+    string InstalledHint
+    {
+        get
+        {
+            _ = Language;
+            return T("Rex runs init.lua on the server through client.set_script; bindings come from client.keymap.");
+        }
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+        ClientLuaStore.Changed += OnClientLuaChanged;
+        SyncFromStore();
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        ClientLuaStore.Changed -= OnClientLuaChanged;
+        base.OnUnmount();
+    }
+
+    void OnClientLuaChanged() => SyncFromStore();
+
+    void SyncFromStore()
+    {
+        var scripts = ClientLuaStore.Scripts;
+        var actions = ClientLuaStore.Actions;
+        var bindings = ClientLuaStore.Bindings;
+        var diagnostics = ClientLuaStore.Diagnostics;
+        bool enabled = ClientLuaStore.Enabled;
+        string loadedAt = FormatLoadedAt(ClientLuaStore.LoadedAt);
+        string lastError = ClientLuaStore.LastError ?? string.Empty;
+        string path = ClientLuaConfig.ResolveInitLuaPath();
+        Reactive.Batch(() =>
+        {
+            Scripts = scripts;
+            Actions = actions;
+            Bindings = bindings;
+            Diagnostics = diagnostics;
+            LuaEnabled = enabled;
+            LoadedAt = loadedAt;
+            LastError = lastError;
+            LuaPath = path;
+        });
+    }
+
+    static string FormatLoadedAt(DateTimeOffset? value) =>
+        value is { } t ? t.ToLocalTime().ToString("HH:mm:ss") : string.Empty;
+
+    string ScriptMeta(ClientScript script)
+    {
+        var source = script.Source ?? string.Empty;
+        int lines = 1;
+        foreach (var ch in source)
+            if (ch == '\n') lines++;
+        return lines == 1 ? TFormat("{0} line", lines) : TFormat("{0} lines", lines);
+    }
+
+    void SetPluginsEnabled(bool v)
+    {
+        PluginsEnabled = v;
+        SettingsStore.SetBool("plugins.enabled", v);
+        if (ClientLuaBridge.Reload is not null) ReloadPlugins();
+        else Hint = v
+            ? T("Plugins enabled. Reload plugins when connected to Rex to apply.")
+            : T("Plugins disabled. Reload plugins when connected to Rex to unload.");
+    }
+
+    void SetCommunity(bool v) { Community = v; SettingsStore.SetBool("plugins.community", v); }
+    void SetUpdatePolicy(string v) { UpdatePolicy = v; SettingsStore.SetString("plugins.update_policy", v); }
+
+    async void OpenPluginDir()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            Hint = T("Folder selection is not supported on this platform.");
+            return;
+        }
+        var result = await files.PickFolderAsync(new FilePickerOptions
+        {
+            Title = T("Choose the plugin config folder…"),
+        });
+        if (!result.IsOk)
+        {
+            if (result.Status == PickerStatus.Cancelled) return;
+            Hint = T("Could not choose the plugin config folder.");
+            return;
+        }
+        var path = result.Value?.Path;
+        if (string.IsNullOrWhiteSpace(path)) return;
+        PluginDir = path;
+        SettingsStore.SetString("plugins.dir", path);
+        Hint = TFormat("Plugin config folder: {0}", path);
+        if (ClientLuaBridge.Reload is not null) ReloadPlugins();
+    }
+
+    void Browse() => Hint = T("Plugin marketplace is not available in this phase.");
+
+    async void Install()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            Hint = T("File selection is not supported on this platform.");
+            return;
+        }
+        var result = await files.PickFilesAsync(new FilePickerOptions
+        {
+            Title = T("Choose Lua plugin files…"),
+            AllowMultiple = true,
+        });
+        if (!result.IsOk)
+        {
+            if (result.Status != PickerStatus.Cancelled) Hint = T("Could not choose plugin files.");
+            return;
+        }
+        if (result.Value is null || result.Value.Count == 0) return;
+        try
+        {
+            var dir = Path.Combine(ClientLuaConfig.ResolveConfigDirectory(), ClientLuaConfig.PluginsDirectoryName);
+            Directory.CreateDirectory(dir);
+            int installed = 0;
+            foreach (var file in result.Value)
+            {
+                if (string.IsNullOrWhiteSpace(file.Name)) continue;
+                var target = Path.Combine(dir, Path.GetFileName(file.Name));
+                using var source = await file.OpenReadAsync();
+                using var destination = File.Create(target);
+                await source.CopyToAsync(destination);
+                installed++;
+            }
+            Hint = TFormat("Installed {0} plugin file(s).", installed);
+            if (ClientLuaBridge.Reload is not null) ReloadPlugins();
+        }
+        catch (Exception ex)
+        {
+            Hint = TFormat("Could not install plugin files: {0}", ex.Message);
+        }
+    }
+
+    void ReloadPlugins()
+    {
+        var reload = ClientLuaBridge.Reload;
+        if (reload is null)
+        {
+            Hint = T("Not connected to a Rex session; reload is unavailable.");
+            return;
+        }
+        Hint = T("Reloading init.lua…");
+        _ = RunReloadAsync(reload);
+    }
+
+    async Task RunReloadAsync(Func<Task> reload)
+    {
+        string message;
+        try
+        {
+            await reload();
+            SyncFromStore();
+            var error = ClientLuaStore.LastError;
+            message = string.IsNullOrEmpty(error)
+                ? TFormat("Reloaded {0} script(s).", ClientLuaStore.Scripts.Count)
+                : TFormat("Reload finished with errors: {0}", error);
+        }
+        catch (Exception ex)
+        {
+            SyncFromStore();
+            message = TFormat("Reload failed: {0}", ex.Message);
+        }
+        Hint = message;
+    }
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

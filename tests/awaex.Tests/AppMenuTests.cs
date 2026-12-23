@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using AwAUI;
+using AwAUI.Headless;
+using AwAUI.Platform;
+using AwAUI.Render;
+using AwAUI.Text;
+using AwAUI.UI;
+using awaex.Pages;
+using awaex.Settings;
+using Xunit;
+
+namespace awaex.Tests;
+
+/// <summary>Hamburger app menu and sidebar activity presentation.</summary>
+public sealed class AppMenuTests
+{
+	static Element? Find(Element element, Func<Element, bool> predicate)
+	{
+		if (predicate(element)) return element;
+		foreach (var child in element.ElementChildren)
+		{
+			var found = Find(child, predicate);
+			if (found is not null) return found;
+		}
+		return null;
+	}
+
+	static void Collect(Element element, Func<Element, bool> predicate, List<Element> results)
+	{
+		if (predicate(element)) results.Add(element);
+		foreach (var child in element.ElementChildren) Collect(child, predicate, results);
+	}
+
+	[Fact]
+	public void AppMenu_renders_rex_style_menu_entries()
+	{
+		var root = new UIRoot();
+		root.Mount(new AppMenu());
+		root.RunFrame();
+
+		var text = root.RootElement.TextContent;
+		Assert.Contains("New Tab", text);
+		Assert.Contains("New Window", text);
+		Assert.Contains("Tab", text);
+		Assert.Contains("Pane", text);
+		Assert.Contains("Settings …", text);
+		Assert.Contains("Command Palette …", text);
+		Assert.Contains("Close Window", text);
+		Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains("awaex-app-menu")));
+	}
+
+	[Fact]
+	public void AppMenu_renders_segoe_glyphs_on_windows()
+	{
+		var root = new UIRoot();
+		root.Mount(new AppMenu { UseWindowsGlyphs = true });
+		root.RunFrame();
+
+		var glyphs = new List<Element>();
+		Collect(root.RootElement, e => e.Classes.Contains("awaex-menu-glyph"), glyphs);
+
+		Assert.Equal(6, glyphs.Count);
+		var segoe = glyphs.Where(g => g.Classes.Contains("awaex-menu-segoe")).Select(g => g.TextContent).ToArray();
+		Assert.Equal(5, segoe.Length);
+		Assert.Contains("\uE78B", segoe); // NewWindow
+		Assert.Contains("\uE89F", segoe); // ClosePane
+		foreach (var badGlyph in new[] { "▢", "⚙", "⌘", "↓", "ⓘ", "PanelLeft" })
+			Assert.DoesNotContain(badGlyph, root.RootElement.TextContent);
+	}
+
+	[Fact]
+	public void AppMenu_renders_vector_icons_on_other_platforms()
+	{
+		var root = new UIRoot();
+		root.Mount(new AppMenu { UseWindowsGlyphs = false });
+		root.RunFrame();
+
+		var glyphs = new List<Element>();
+		Collect(root.RootElement, e => e.Classes.Contains("awaex-menu-glyph"), glyphs);
+
+		Assert.Equal(6, glyphs.Count);
+		Assert.All(glyphs, g => Assert.NotEmpty(g.ElementChildren));
+		foreach (var badGlyph in new[] { "▢", "⚙", "⌘", "↓", "ⓘ" })
+			Assert.DoesNotContain(badGlyph, root.RootElement.TextContent);
+	}
+
+	[Fact]
+	public void AppMenuCatalog_matches_rex_cascading_submenus()
+	{
+		static string Labels(string group) => string.Join("|", AppMenuCatalog.Rows(group).Select(r => r.Label));
+
+		Assert.Contains("New Tab", Labels("Tab"));
+		Assert.Contains("Close Tab", Labels("Tab"));
+		Assert.Contains("Close Other Tabs", Labels("Tab"));
+		Assert.Contains("Go To Anything…", Labels("Tab"));
+		Assert.Contains("Rename Tab…", Labels("Tab"));
+
+		Assert.Contains("Split Right", Labels("Pane"));
+		Assert.Contains("Split Down", Labels("Pane"));
+		Assert.Contains("Close Pane", Labels("Pane"));
+
+		Assert.Contains("Insert File…", Labels("Edit"));
+		Assert.Contains("Reset Terminal", Labels("Edit"));
+
+		Assert.Contains("Increase Font Size", Labels("View"));
+		Assert.Contains("Toggle Theme", Labels("View"));
+		Assert.Contains("Toggle Fullscreen", Labels("View"));
+
+		Assert.Contains("Switch Session…", Labels("Session"));
+		Assert.Contains("Close Session", Labels("Session"));
+		Assert.Contains("Add Remote Host…", Labels("Session"));
+
+		Assert.Contains("Go to Favorite…", Labels("Favorites"));
+		Assert.Contains("Theme", Labels("Preferences"));
+		Assert.Contains("Tab Placement", Labels("Preferences"));
+		Assert.Contains("Restart Server…", Labels("Server"));
+		Assert.Contains("Stop Server…", Labels("Server"));
+	}
+
+	[Fact]
+	public void ShellCatalog_lists_installed_shells_with_admin_variants_on_windows()
+	{
+		var shells = ShellCatalog.Available();
+		Assert.NotEmpty(shells);
+		Assert.All(shells, s => Assert.True(File.Exists(s.Command)));
+
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Contains(shells, s => s.Label == "Command Prompt" && !s.IsAdmin);
+			Assert.Contains(shells, s => s.Label == "PowerShell" && !s.IsAdmin);
+			Assert.Contains(shells, s => s.Label == "Command Prompt (Admin)" && s.IsAdmin);
+			Assert.Contains(shells, s => s.Label == "PowerShell (Admin)" && s.IsAdmin);
+			Assert.Contains(shells, s => s.Label == "WSL" && s.Shortcut == "Ctrl+Alt+W");
+		}
+		else
+		{
+			Assert.DoesNotContain(shells, s => s.IsAdmin);
+		}
+	}
+
+	[Fact]
+	public void ActivityPopover_sidebar_mode_uses_flat_sidebar_card()
+	{
+		var root = new UIRoot();
+		root.Mount(new ActivityPopover { InSidebar = true });
+		root.RunFrame();
+
+		Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains("awaex-act-card-sidebar")));
+		Assert.Contains("No programs are working or waiting.", root.RootElement.TextContent);
+	}
+
+	[Fact]
+	public void About_awaex_row_shows_version_without_rex_link()
+	{
+		var platform = new HeadlessPlatform();
+		var options = new WindowOptions { Size = new Size(900, 700) };
+		var window = (HeadlessWindow)platform.CreateWindow(options);
+		using var host = new UIHost(window, new SoftwareRenderBackend(),
+			new DefaultTextEngine(new FontCollection()),
+			platform.Dispatcher, platform.HeadlessSettings, options);
+		window.Show();
+		bool closed = false;
+		host.Mount(new AppMenu { OnClose = () => closed = true });
+		host.RunFrame();
+
+		var menuText = host.Root.RootElement.TextContent;
+		Assert.Contains("About awaex", menuText);
+		Assert.DoesNotContain("About Rex", menuText);
+		Assert.DoesNotContain("Check for Updates", menuText);
+
+		var row = Find(host.Root.RootElement, e =>
+			e.Classes.Contains("awaex-menu-row") && e.TextContent.Contains("About awaex", StringComparison.Ordinal));
+		Assert.NotNull(row);
+		var center = row.BoundingRect.Center;
+		window.SendPointer(new RawPointerEvent(RawPointerEventType.Down, PointerType.Mouse, 1,
+			center, PointerButtons.Left, PointerButtons.Left, KeyModifiers.None, TimeSpan.Zero));
+		host.RunFrame();
+		window.SendPointer(new RawPointerEvent(RawPointerEventType.Up, PointerType.Mouse, 1,
+			center, PointerButtons.Left, PointerButtons.None, KeyModifiers.None, TimeSpan.FromMilliseconds(16)));
+		host.RunFrame();
+
+		Assert.True(closed);
+		Assert.Empty(platform.HeadlessLauncher.LaunchUriCalls);
+	}
+}

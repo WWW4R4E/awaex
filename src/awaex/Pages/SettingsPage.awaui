@@ -1,0 +1,399 @@
+@* awaex 设置窗口：左侧分类导航 + 右侧内容区。 *@
+
+@namespace awaex.Pages
+
+<div class="@RootClass">
+    @* ── 左导航 ── *@
+    <div class="flex w-56 shrink-0 flex-col gap-1 border-r border-border p-3">
+        <div class="flex items-center gap-1 pb-3">
+            <div class="awaex-settings-search-wrap">
+                <div class="awaex-settings-search-icon"><Icon Document="@LucideIcons.Search" Size="14px" /></div>
+                <Input Value="@SettingsSearch" ValueChanged="OnSettingsSearchChanged" Placeholder="@L("settings.window.search")" Class="awaex-settings-search h-9 w-full" />
+            </div>
+            @if (SettingsSearch.Length != 0)
+            {
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="ClearSearch" aria-label="清除搜索">
+                    <Icon Document="@LucideIcons.X" Size="14px" />
+                </Button>
+            }
+        </div>
+        @foreach (var cat in VisibleCategories)
+        {
+            <div @key="cat.Id" class="@CategoryClass(cat.Id)" data-settings-category="@cat.Id" @onclick="() => SelectCategory(cat.Id)">
+                <div class="awaex-settings-nav-icon"><Icon Document="@cat.Icon" Size="13px" /></div>
+                <text class="truncate">@CategoryText(cat.Id)</text>
+                @if (cat.Id == "server")
+                {
+                    <text class="awaex-settings-nav-status">@ServerNavStatus</text>
+                }
+                else if (!string.IsNullOrEmpty(cat.Status))
+                {
+                    <text class="awaex-settings-nav-status">@cat.Status</text>
+                }
+            </div>
+        }
+    </div>
+    @* ── 右内容 ── *@
+    <div class="flex min-w-0 flex-1 flex-col">
+        <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4 awaex-titlebar" style="@TitleBarPaddingStyle" data-window-region="caption">
+            <div class="flex items-center gap-2" data-window-region="client">
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnSettingsBack" aria-label="后退">
+                    <Icon Document="@LucideIcons.ChevronLeft" Size="16px" />
+                </Button>
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnSettingsForward" aria-label="前进">
+                    <Icon Document="@LucideIcons.ChevronRight" Size="16px" />
+                </Button>
+            </div>
+            <text class="ml-2 truncate font-semibold" data-window-region="client">@ActiveCategoryLabel</text>
+            <div class="flex-1"></div>
+            <div class="awaex-caption-slot" data-window-region="minimize">
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnMinimizeClick" aria-label="最小化">
+                    @if (OperatingSystem.IsWindows())
+                    {
+                        <text class="awaex-caption-glyph">@GlyphMinimize</text>
+                    }
+                    else
+                    {
+                        <Icon Document="@LucideIcons.Minus" Size="16px" />
+                    }
+                </Button>
+            </div>
+            <div class="awaex-caption-slot" data-window-region="maximize">
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnMaximizeClick" aria-label="最大化或还原">
+                    @if (OperatingSystem.IsWindows())
+                    {
+                        <text class="awaex-caption-glyph">@(Maximized ? GlyphRestore : GlyphMaximize)</text>
+                    }
+                    else
+                    {
+                        <Icon Document="@(Maximized ? RestoreGlyph : MaximizeGlyph)" Size="16px" />
+                    }
+                </Button>
+            </div>
+            <div class="awaex-caption-slot awaex-caption-close" data-window-region="close">
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnCloseClick" aria-label="关闭">
+                    @if (OperatingSystem.IsWindows())
+                    {
+                        <text class="awaex-caption-glyph">@GlyphClose</text>
+                    }
+                    else
+                    {
+                        <Icon Document="@LucideIcons.X" Size="16px" />
+                    }
+                </Button>
+            </div>
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto px-8 pt-6">
+            <div class="awaex-set-page">
+                <div class="awaex-set-head">
+                    <text class="awaex-set-title">@ActiveCategoryLabel</text>
+                    <text class="awaex-set-subtitle">@ActiveCategoryDescription</text>
+                </div>
+                @if (!IsSearching && FocusLabel.Length != 0)
+                {
+                    <text class="awaex-set-hint">已定位：@FocusLabel</text>
+                }
+                @if (IsSearching)
+                {
+                    <div class="awaex-set-actions">
+                        <text class="awaex-set-hint">@LFormat("settings.window.searchResults", SearchResults.Count, SettingsSearch.Trim())</text>
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="ClearSearch">@L("settings.window.clearSearch")</Button>
+                    </div>
+                    @if (SearchResults.Count == 0)
+                    {
+                        <div class="awaex-set-group">
+                            <div class="awaex-set-row">
+                                <text class="awaex-set-label">@L("settings.window.noSettings")</text>
+                                <text class="awaex-set-value">@L("settings.window.noSettingsHint")</text>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="awaex-set-group">
+                            @foreach (var hit in SearchResults)
+                            {
+                                <div @key="ResultKey(hit)" class="cursor-pointer awaex-set-row" @onclick="() => OpenResult(hit)">
+                                    <div class="flex min-w-0 flex-col gap-1">
+                                        <text class="awaex-set-label">@hit.Label</text>
+                                        <text class="awaex-set-hint">@CategoryLabel(hit.CategoryId) · @hit.Section</text>
+                                    </div>
+                                    <Icon Document="@LucideIcons.ChevronRight" Size="14px" />
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+                else if (IsCategory("language"))
+                {
+                    <LanguageSettings />
+                }
+                else if (IsCategory("general"))
+                {
+                    <GeneralSettings />
+                }
+                else if (IsCategory("interface"))
+                {
+                    <InterfaceWindowSettings />
+                    <InterfacePaneSettings />
+                    <InterfaceAppSettings />
+                }
+                else if (IsCategory("themes"))
+                {
+                    <ThemesSettings />
+                }
+                else if (IsCategory("terminal"))
+                {
+                    <TerminalTypographySettings />
+                    <TerminalBehaviorSettings />
+                }
+                else if (IsCategory("shortcuts"))
+                {
+                    <ShortcutsSettings />
+                }
+                else if (IsCategory("notifications"))
+                {
+                    <NotificationsSettings />
+                }
+                else if (IsCategory("plugins"))
+                {
+                    <PluginsSettings />
+                }
+                else if (IsCategory("server"))
+                {
+                    <ServerSettings />
+                }
+                else if (IsCategory("remote-hosts"))
+                {
+                    <RemoteHostsSettings />
+                }
+                else if (IsCategory("developer"))
+                {
+                    <DeveloperSettings />
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    static readonly SvgDocument MaximizeGlyph = SettingsIcons.Glyph(
+        "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/><path d=\"M16 3h3a2 2 0 0 1 2 2v3\"/>" +
+        "<path d=\"M8 21H5a2 2 0 0 1-2-2v-3\"/><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>");
+    static readonly SvgDocument RestoreGlyph = SettingsIcons.Glyph(
+        "<rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"2\"/>" +
+        "<path d=\"M7 21h10a4 4 0 0 0 4-4V7\"/>");
+
+    // Windows 11 Segoe Fluent Icons caption glyphs (same as AppTitleBar).
+    const string GlyphMinimize = "\uE921";
+    const string GlyphMaximize = "\uE922";
+    const string GlyphRestore = "\uE923";
+    const string GlyphClose = "\uE8BB";
+
+    [State] bool _maximized;
+    [State] string _language = LanguageService.Current;
+    [State] string _settingsCategory = "general";
+    [State] string _settingsSearch = string.Empty;
+    [State] string _focusLabel = string.Empty;
+    [State] bool _transparentRoot = WindowAppearance.TransparentRoot;
+    [State] Thickness _titleBarInsets;
+    [State] int _serverStatusRevision;
+
+    [Computed] string RootClass => "flex h-full w-full text-foreground" +
+        (TransparentRoot ? string.Empty : " bg-background");
+
+    string TitleBarPaddingStyle
+    {
+        get
+        {
+            double top = Math.Max(TitleBarInsets.Top, 4);
+            string style = "padding-top: " + top.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+            if (TitleBarInsets.Left > 0)
+                style += " padding-left: " + (TitleBarInsets.Left + 16).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+            return style;
+        }
+    }
+
+    [Computed] bool IsSearching => !string.IsNullOrWhiteSpace(SettingsSearch);
+
+    [Computed] IReadOnlyList<SettingSearchEntry> SearchResults =>
+        FilterSearchResults(SettingsSearchCatalog.Search(SettingsSearch));
+
+    [Computed] IReadOnlyList<SettingCategory> VisibleCategories => FilterCategories(SearchResults);
+
+    [Computed] SettingCategory? ActiveCategory => FindCategory(SettingsCategory);
+
+    [Computed] string ActiveCategoryLabel => IsSearching
+        ? L("settings.window.searchTitle")
+        : ActiveCategory is { } category ? CategoryText(category.Id) : L("settings.window.title");
+
+    [Computed] string ActiveCategoryDescription => IsSearching
+        ? L("settings.window.searchDescription")
+        : ActiveCategory is { } category ? CategoryDescriptionText(category.Id) : string.Empty;
+
+    [Computed] string ServerNavStatus
+    {
+        get
+        {
+            _ = ServerStatusRevision;
+            return ServerCatalog.NavStatus;
+        }
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        ServerCatalog.Changed += OnServerCatalogChanged;
+        _ = Language;
+        if (!SettingsIcons.IsCategoryVisible(SettingsCategory))
+            SettingsCategory = "general";
+        SettingsStore.Platform = Platform;
+        if (Root is not null)
+        {
+            // Register this window's root so live common settings (theme, CSS vars, reduced
+            // motion) reach the settings window too; MainPage owns SettingsBridge.ApplyCommon.
+            CommonSettings.Register(Root);
+            SystemFontCatalog.Refresh(Root);
+        }
+        if (HostWindow is not null)
+        {
+            Maximized = HostWindow.WindowState == WindowState.Maximized;
+            TitleBarInsets = HostWindow.TitleBarInsets;
+            HostWindow.StateChanged += OnHostWindowStateChanged;
+            HostWindow.TitleBarInsetsChanged += OnHostWindowInsetsChanged;
+            HostWindow.Closed += OnHostWindowClosed;
+        }
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        ServerCatalog.Changed -= OnServerCatalogChanged;
+        CommonSettings.Unregister(Root);
+        if (HostWindow is not null)
+        {
+            HostWindow.StateChanged -= OnHostWindowStateChanged;
+            HostWindow.TitleBarInsetsChanged -= OnHostWindowInsetsChanged;
+            HostWindow.Closed -= OnHostWindowClosed;
+        }
+        // Closing the owned settings window must return focus to the main window.
+        WindowManager?.MainWindow?.Activate();
+        SettingsStore.Platform = null;
+        base.OnUnmount();
+    }
+
+    void OnHostWindowStateChanged(Window w) => Maximized = w.WindowState == WindowState.Maximized;
+    void OnHostWindowInsetsChanged(Window w) => TitleBarInsets = w.TitleBarInsets;
+    void OnHostWindowClosed(Window w) => w.Owner?.Activate();
+
+    static SettingCategory? FindCategory(string id)
+    {
+        foreach (var c in SettingsIcons.Categories)
+            if (SettingsIcons.IsCategoryVisible(c.Id) && c.Id == id) return c;
+        return null;
+    }
+
+    static IReadOnlyList<SettingSearchEntry> FilterSearchResults(IReadOnlyList<SettingSearchEntry> results)
+    {
+        var list = new List<SettingSearchEntry>(results.Count);
+        foreach (var e in results)
+            if (SettingsIcons.IsCategoryVisible(e.CategoryId)) list.Add(e);
+        return list;
+    }
+
+    static IReadOnlyList<SettingCategory> FilterCategories(IReadOnlyList<SettingSearchEntry> results)
+    {
+        var matched = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var hit in results) matched.Add(hit.CategoryId);
+        var list = new List<SettingCategory>();
+        foreach (var c in SettingsIcons.Categories)
+            if (SettingsIcons.IsCategoryVisible(c.Id) && matched.Contains(c.Id)) list.Add(c);
+        return list;
+    }
+
+    string L(string key)
+    {
+        _ = Language; // keep localized chrome reactive to language changes
+        return LanguageService.T(key, Language);
+    }
+
+    string LFormat(string key, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.Format(key, args);
+    }
+
+    string CategoryText(string id)
+    {
+        _ = Language;
+        var translated = LanguageService.CategoryLabel(id);
+        if (translated == "settings.category." + id)
+            foreach (var c in SettingsIcons.Categories)
+                if (c.Id == id) return c.Label;
+        return translated;
+    }
+
+    string CategoryDescriptionText(string id)
+    {
+        _ = Language;
+        var translated = LanguageService.CategoryDescription(id);
+        if (translated == "settings.description." + id)
+            foreach (var c in SettingsIcons.Categories)
+                if (c.Id == id) return c.Description;
+        return translated;
+    }
+
+    string CategoryLabel(string id) => CategoryText(id);
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+    void OnServerCatalogChanged() => ServerStatusRevision = ServerStatusRevision + 1;
+
+    static string ResultKey(SettingSearchEntry e) => e.CategoryId + "/" + e.Section + "/" + e.Label;
+
+    string CategoryClass(string id) => id == SettingsCategory
+        ? "awaex-settings-nav-row awaex-settings-nav-row-active"
+        : "awaex-settings-nav-row";
+
+    bool IsCategory(string id) => SettingsIcons.IsCategoryVisible(id) && SettingsCategory == id;
+
+    void SelectCategory(string id) => Reactive.Batch(() =>
+    {
+        SettingsCategory = id;
+        SettingsSearch = string.Empty;
+        FocusLabel = string.Empty;
+    });
+
+    void OpenResult(SettingSearchEntry entry) => Reactive.Batch(() =>
+    {
+        SettingsCategory = entry.CategoryId;
+        SettingsSearch = string.Empty;
+        FocusLabel = entry.Label;
+    });
+
+    void ClearSearch() => SettingsSearch = string.Empty;
+    void OnSettingsSearchChanged(string? value) => SettingsSearch = value ?? string.Empty;
+
+    void OnSettingsBack() => SelectCategory(StepCategory(-1));
+    void OnSettingsForward() => SelectCategory(StepCategory(1));
+
+    string StepCategory(int step)
+    {
+        var visible = new List<string>();
+        foreach (var c in SettingsIcons.Categories)
+            if (SettingsIcons.IsCategoryVisible(c.Id)) visible.Add(c.Id);
+        if (visible.Count == 0) return "general";
+        int index = visible.IndexOf(Reactive.Untrack(() => SettingsCategory));
+        if (index < 0) return step < 0 ? visible[0] : visible[visible.Count - 1];
+        return visible[Math.Clamp(index + step, 0, visible.Count - 1)];
+    }
+
+    void OnMinimizeClick() { _ = HostWindow?.Minimize(); }
+    void OnMaximizeClick() { _ = HostWindow?.ToggleMaximize(); }
+    void OnCloseClick()
+    {
+        var owner = HostWindow?.Owner;
+        HostWindow?.Close();
+        owner?.Activate();
+    }
+}

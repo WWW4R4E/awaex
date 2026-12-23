@@ -1,0 +1,298 @@
+@* 首次启动引导：占满主内容区的分步欢迎页（非弹窗），本机 Rex 已默认连接。 *@
+
+@namespace awaex.Pages
+
+<div class="awaex-hello-page">
+    <div class="awaex-hello-center">
+        @if (Step == 0)
+        {
+            <div class="awaex-hello-emblem">
+                <Icon Document="@SettingsIcons.Terminal" Size="44px" />
+            </div>
+            <text class="awaex-hello-title">@L("hello.title")</text>
+            <text class="awaex-hello-subtitle">@L("hello.subtitle")</text>
+            <div class="awaex-hello-language">
+                <div class="awaex-hello-language-title">
+                    <Icon Document="@SettingsIcons.Globe" Size="14px" />
+                    <text>@L("hello.language")</text>
+                </div>
+                <div class="awaex-hello-language-options">
+                    @foreach (var option in LanguageService.Supported)
+                    {
+                        <div @key="option.Id" id="@("hello-language-" + option.Id)" class="@LanguageOptionClass(option.Id)" @onclick="() => SelectLanguage(option.Id)">
+                            <text>@option.DisplayName</text>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="awaex-hello-actions">
+                <div class="awaex-hello-pill" @onclick="Next">@L("hello.continue")</div>
+            </div>
+            <div class="awaex-hello-skip" @onclick="SkipForNow">@L("hello.skip")</div>
+        }
+        else if (Step == 1)
+        {
+            <div class="awaex-hello-emblem awaex-hello-emblem-sm">
+                <Icon Document="@LucideIcons.Settings" Size="24px" />
+            </div>
+            <text class="awaex-hello-title awaex-hello-title-sm">@L("hello.customize.title")</text>
+            <text class="awaex-hello-subtitle">@L("hello.customize.subtitle")</text>
+            <div class="awaex-hello-panel">
+                <div class="awaex-hello-section">
+                    <text class="awaex-hello-section-title">@L("hello.colorScheme")</text>
+                    <div class="awaex-hello-grid">
+                        @foreach (var o in ColorSchemes)
+                        {
+                            <div @key="o.Id" class="@OptionClass(ColorScheme, o.Id)" @onclick="() => SelectColorScheme(o.Id)">
+                                <div class="awaex-hello-preview @o.Preview">
+                                    <div class="awaex-hello-preview-line"></div>
+                                    <div class="awaex-hello-preview-line awaex-hello-preview-line-short"></div>
+                                </div>
+                                <text class="awaex-hello-option-label">@L(o.Label)</text>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="awaex-hello-section">
+                    <text class="awaex-hello-section-title">@L("hello.interfaceStyle")</text>
+                    <div class="awaex-hello-grid">
+                        @foreach (var o in InterfaceStyles)
+                        {
+                            <div @key="o.Id" class="@OptionClass(Backdrop, o.Id)" @onclick="() => SelectBackdrop(o.Id)">
+                                <div class="awaex-hello-preview @o.Preview">
+                                    <div class="awaex-hello-preview-line"></div>
+                                    <div class="awaex-hello-preview-line awaex-hello-preview-line-short"></div>
+                                </div>
+                                <text class="awaex-hello-option-label">@L(o.Label)</text>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="awaex-hello-section">
+                    <text class="awaex-hello-section-title">@L("hello.toolbarLayout")</text>
+                    <div class="awaex-hello-grid">
+                        @foreach (var o in ToolbarLayouts)
+                        {
+                            <div @key="o.Id" class="@OptionClass(ToolbarLayout, o.Id)" @onclick="() => SelectToolbarLayout(o.Id)">
+                                <div class="awaex-hello-preview awaex-hello-mini">
+                                    @if (o.Id is "Top" or "Bottom")
+                                    {
+                                        <div class="awaex-hello-mini-col">
+                                            @if (o.Id == "Top")
+                                            {
+                                                <div class="awaex-hello-mini-tabs">
+                                                    <span class="awaex-hello-mini-tab"></span>
+                                                    <span class="awaex-hello-mini-tab"></span>
+                                                </div>
+                                            }
+                                            <div class="awaex-hello-mini-body">
+                                                <div class="awaex-hello-preview-line"></div>
+                                                <div class="awaex-hello-preview-line awaex-hello-preview-line-short"></div>
+                                            </div>
+                                            @if (o.Id == "Bottom")
+                                            {
+                                                <div class="awaex-hello-mini-tabs">
+                                                    <span class="awaex-hello-mini-tab"></span>
+                                                    <span class="awaex-hello-mini-tab"></span>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        @if (o.Id == "Left")
+                                        {
+                                            <div class="awaex-hello-mini-side"></div>
+                                        }
+                                        <div class="awaex-hello-mini-body">
+                                            <div class="awaex-hello-preview-line"></div>
+                                            <div class="awaex-hello-preview-line awaex-hello-preview-line-short"></div>
+                                        </div>
+                                        @if (o.Id == "Right")
+                                        {
+                                            <div class="awaex-hello-mini-side"></div>
+                                        }
+                                    }
+                                </div>
+                                <text class="awaex-hello-option-label">@L(o.Label)</text>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="awaex-hello-section">
+                    <text class="awaex-hello-section-title">@L("hello.darkTheme")</text>
+                    <div class="awaex-hello-grid">
+                        @foreach (var o in ThemePalette.DarkCards)
+                        {
+                            <div @key="o.Id" class="@OptionClass(DarkTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
+                                <div class="awaex-hello-preview @o.PreviewClass awaex-hello-theme-preview">
+                                    <text class="awaex-hello-theme-aa">Aa</text>
+                                    <div class="awaex-hello-theme-dots">
+                                        @foreach (var dot in o.Swatches)
+                                        {
+                                            <span @key="dot" class="awaex-hello-theme-dot" style="@("background:" + dot)"></span>
+                                        }
+                                    </div>
+                                </div>
+                                <text class="awaex-hello-option-label">@T(o.Name)</text>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="awaex-hello-section">
+                    <text class="awaex-hello-section-title">@L("hello.lightTheme")</text>
+                    <div class="awaex-hello-grid">
+                        @foreach (var o in ThemePalette.LightCards)
+                        {
+                            <div @key="o.Id" class="@OptionClass(LightTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
+                                <div class="awaex-hello-preview @o.PreviewClass awaex-hello-theme-preview">
+                                    <text class="awaex-hello-theme-aa">Aa</text>
+                                    <div class="awaex-hello-theme-dots">
+                                        @foreach (var dot in o.Swatches)
+                                        {
+                                            <span @key="dot" class="awaex-hello-theme-dot" style="@("background:" + dot)"></span>
+                                        }
+                                    </div>
+                                </div>
+                                <text class="awaex-hello-option-label">@T(o.Name)</text>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="awaex-hello-actions">
+                <div class="awaex-hello-back" @onclick="Back">@L("hello.back")</div>
+                <div class="awaex-hello-pill" @onclick="Finish">@L("hello.continue")</div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Settings key that records whether the user finished first-run setup.</summary>
+    public const string OnboardingCompletedKey = "onboarding.completed";
+
+    public static bool IsCompleted() => SettingsStore.GetBool(OnboardingCompletedKey, false);
+    public static void MarkCompleted() => SettingsStore.SetBool(OnboardingCompletedKey, true);
+
+    public int InitialStep { get; set; }
+    public Action? OnFinish { get; set; }
+    public Action? OnOpenSettings { get; set; }
+
+    /// <summary>String keys in Option.Label are resolved through <see cref="L"/> at render time.</summary>
+    sealed record Option(string Id, string Label, string Preview);
+
+    static readonly Option[] ColorSchemes =
+        [
+        new("Auto", "hello.option.auto", "awaex-hello-preview-auto"),
+        new("Dark", "hello.option.dark", "awaex-hello-preview-dark"),
+        new("Light", "hello.option.light", "awaex-hello-preview-light"),
+        ];
+    static readonly Option[] InterfaceStyles =
+        [
+        new("Mica", "hello.option.mica", "awaex-hello-preview-mica"),
+        new("Acrylic", "hello.option.acrylic", "awaex-hello-preview-acrylic"),
+        ];
+    static readonly Option[] ToolbarLayouts =
+        [
+        new("Top", "hello.option.tabsAbove", "awaex-hello-preview-top"),
+        new("Left", "hello.option.sidebarLeft", "awaex-hello-preview-left"),
+        new("Right", "hello.option.sidebarRight", "awaex-hello-preview-right"),
+        new("Bottom", "hello.option.tabsBelow", "awaex-hello-preview-bottom"),
+        ];
+    [State] int _step;
+    [State] string _language = LanguageService.Current;
+    [State] string _colorScheme = "Auto";
+    [State] string _backdrop = "Acrylic";
+    [State] string _toolbarLayout = "Right";
+    [State] string _lightTheme = ThemePalette.ForMode(false);
+    [State] string _darkTheme = ThemePalette.ForMode(true);
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+        Reactive.Batch(() =>
+        {
+            Step = InitialStep;
+            ColorScheme = SettingsStore.GetString(ThemePalette.KeyAppearance, "Auto");
+            Backdrop = SettingsStore.GetString("themes.window_backdrop", WindowAppearance.DefaultBackdrop);
+            ToolbarLayout = SettingsStore.GetString("interface.tab_placement", "Right");
+            LightTheme = ThemePalette.ForMode(false);
+            DarkTheme = ThemePalette.ForMode(true);
+        });
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    string L(string key)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.T(key, Language);
+    }
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+
+    string OptionClass(string selected, string id) =>
+        "awaex-hello-option" + (string.Equals(selected, id, StringComparison.Ordinal) ? " awaex-hello-option-active" : string.Empty);
+
+    string LanguageOptionClass(string id) =>
+        "awaex-hello-language-option" +
+        (string.Equals(id, Language, StringComparison.Ordinal) ? " awaex-hello-language-option-active" : string.Empty);
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+    void SelectLanguage(string id) => LanguageService.SetLanguage(id);
+
+    void SelectColorScheme(string value)
+    {
+        ColorScheme = value;
+        ThemePalette.SetAppearance(value);
+    }
+
+    void SelectBackdrop(string value)
+    {
+        Backdrop = value;
+        SettingsStore.SetString("themes.window_backdrop", value);
+        SettingsBridge.ApplyWindowAppearance?.Invoke();
+    }
+
+    void SelectToolbarLayout(string value)
+    {
+        ToolbarLayout = value;
+        SettingsStore.SetString("interface.tab_placement", value);
+        SettingsBridge.ApplyTabPlacement?.Invoke(value);
+    }
+
+    void SelectTheme(string value)
+    {
+        if (!ThemePalette.Select(value)) return;
+        if (ThemePalette.IsDarkTheme(value)) DarkTheme = value;
+        else LightTheme = value;
+    }
+
+    void Next() => Step = Math.Min(1, Reactive.Untrack(() => Step) + 1);
+    void Back() => Step = Math.Max(0, Reactive.Untrack(() => Step) - 1);
+    void SkipForNow() => Finish();
+
+    void Finish()
+    {
+        string scheme = Reactive.Untrack(() => ColorScheme);
+        if (scheme is "Dark" or "Light")
+        {
+            var prefs = AppPreferences.Load(Platform);
+            prefs.Dark = scheme == "Dark";
+            prefs.Save(Platform);
+        }
+        MarkCompleted();
+        OnFinish?.Invoke();
+    }
+}

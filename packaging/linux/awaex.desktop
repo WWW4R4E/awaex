@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=awaex
+Comment=Rex cross-platform terminal client
+Exec=awaex
+Icon=awaex
+Categories=TerminalEmulator;Utility;
+Terminal=false

@@ -1,0 +1,434 @@
+@namespace awaex.Pages
+
+@* Notifications：对齐 Rex 效果图的 General / Program Status / System Notifications 布局。 *@
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("notifications.general"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("General")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("notifications.general.terminal_bell"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Terminal Bell")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@TerminalBell" CheckedChanged="SetTerminalBell" />
+                        </div>
+                    </div>
+                }
+                @* Legacy master switch: kept for installed users, hidden by settings-visibility.json. *@
+                @if (SettingsVisibility.IsVisible("notifications.general.enable_notifications"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Enable notifications")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Enabled" CheckedChanged="SetEnabled" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("notifications.events"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Program Status")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("notifications.events.working"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Working")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Working" CheckedChanged="SetWorking" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.events.blocked"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Blocked")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Blocked" CheckedChanged="SetBlocked" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.events.error"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Error")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Error" CheckedChanged="SetError" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.events.done"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Done")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Done" CheckedChanged="SetDone" />
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("notifications.events.sound_working"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Working")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@SoundWorking" ValueChanged="SetSoundWorking">
+                                <SelectTrigger Class="awaex-set-select awaex-set-notif-sound">
+                                    <SelectValue Placeholder="@T("Loading")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    @foreach (var sound in NotificationSettings.SoundNames)
+                                    {
+                                        <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
+                                    }
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.events.sound_blocked"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Blocked")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@SoundBlocked" ValueChanged="SetSoundBlocked">
+                                <SelectTrigger Class="awaex-set-select awaex-set-notif-sound">
+                                    <SelectValue Placeholder="@T("Attention")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    @foreach (var sound in NotificationSettings.SoundNames)
+                                    {
+                                        <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
+                                    }
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.events.sound_error"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Error")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@SoundError" ValueChanged="SetSoundError">
+                                <SelectTrigger Class="awaex-set-select awaex-set-notif-sound">
+                                    <SelectValue Placeholder="@T("Error")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    @foreach (var sound in NotificationSettings.SoundNames)
+                                    {
+                                        <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
+                                    }
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.events.sound_done"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Done")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@SoundDone" ValueChanged="SetSoundDone">
+                                <SelectTrigger Class="awaex-set-select awaex-set-notif-sound">
+                                    <SelectValue Placeholder="@T("Success")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    @foreach (var sound in NotificationSettings.SoundNames)
+                                    {
+                                        <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
+                                    }
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("notifications.events.show_activity_in_tabs"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Show activity in tabs")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@ShowActivityInTabs" CheckedChanged="SetShowActivityInTabs" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.events.include_idle_in_activity"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Include idle processes in activity")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@IncludeIdleInActivity" CheckedChanged="SetIncludeIdleInActivity" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.events.animate_blocked_tabs"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Animate blocked tabs")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@AnimateBlockedTabs" CheckedChanged="SetAnimateBlockedTabs" />
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (SettingsVisibility.IsVisible("notifications.events.hints"))
+            {
+                <text class="awaex-set-hint">@T("Choose which OSC 7501 Program Status states raise an alert when a program changes state.")</text>
+            }
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("notifications.delivery"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("System Notifications")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("notifications.delivery.system_notifications"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Show system notifications")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@SystemNotifications" CheckedChanged="SetSystemNotifications" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.delivery.badge_taskbar_icon"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Badge taskbar icon")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@BadgeTaskbarIcon" CheckedChanged="SetBadgeTaskbarIcon" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.delivery.terminal_notifications"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Terminal notifications")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@TerminalNotifications" CheckedChanged="SetTerminalNotifications" />
+                        </div>
+                    </div>
+                }
+                @* Legacy awaex delivery rows: hidden by settings-visibility.json. *@
+                @if (SettingsVisibility.IsVisible("notifications.delivery.sound"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Sound")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Sound" CheckedChanged="SetSound" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("notifications.delivery.toast_position"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Toast position")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@ToastPosition" ValueChanged="SetToastPosition">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Bottom Right")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="TopLeft">@T("Top Left")</SelectItem>
+                                    <SelectItem Value="TopCenter">@T("Top Center")</SelectItem>
+                                    <SelectItem Value="TopRight">@T("Top Right")</SelectItem>
+                                    <SelectItem Value="BottomLeft">@T("Bottom Left")</SelectItem>
+                                    <SelectItem Value="BottomCenter">@T("Bottom Center")</SelectItem>
+                                    <SelectItem Value="BottomRight">@T("Bottom Right")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (SettingsVisibility.IsVisible("notifications.delivery.hints"))
+            {
+                <text class="awaex-set-hint">@T("System notifications use Platform.Notifications where supported. Sound plays the OS notification sound (NotificationRequest.Silent); no bundled WAV.")</text>
+                <text class="awaex-set-hint">@T("In-app toasts appear in the chosen screen corner for up to 6 seconds; up to 4 are shown at once.")</text>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+
+    [State] bool _terminalBell = SettingsStore.GetBool(NotificationSettings.KeyTerminalBell, true);
+    [State] bool _enabled = SettingsStore.GetBool(NotificationSettings.KeyEnabled, true);
+    [State] bool _working = SettingsStore.GetBool("notifications.working", true);
+    [State] bool _blocked = SettingsStore.GetBool("notifications.blocked", true);
+    [State] bool _error = SettingsStore.GetBool("notifications.error", true);
+    [State] bool _done = SettingsStore.GetBool("notifications.done", true);
+    [State] string _soundWorking = NotificationSettings.SoundForTone("working");
+    [State] string _soundBlocked = NotificationSettings.SoundForTone("blocked");
+    [State] string _soundError = NotificationSettings.SoundForTone("error");
+    [State] string _soundDone = NotificationSettings.SoundForTone("done");
+    [State] bool _showActivityInTabs = SettingsStore.GetBool(NotificationSettings.KeyShowActivityInTabs, true);
+    [State] bool _includeIdleInActivity = SettingsStore.GetBool(NotificationSettings.KeyIncludeIdleInActivity, true);
+    [State] bool _animateBlockedTabs = SettingsStore.GetBool(NotificationSettings.KeyAnimateBlockedTabs, true);
+    [State] bool _systemNotifications = SettingsStore.GetBool(NotificationSettings.KeySystem, true);
+    [State] bool _badgeTaskbarIcon = SettingsStore.GetBool(NotificationSettings.KeyBadgeTaskbarIcon, true);
+    [State] bool _terminalNotifications = SettingsStore.GetBool(NotificationSettings.KeyTerminalNotifications, true);
+    [State] bool _sound = SettingsStore.GetBool(NotificationSettings.KeyLegacySound, false);
+    [State] string _toastPosition = SettingsStore.GetString(NotificationSettings.KeyLegacyToastPosition, "BottomRight");
+
+    void Refresh()
+    {
+        SettingsStore.SetBool(NotificationSettings.KeyLegacySound, NotificationSettings.AnyStatusSoundEnabled());
+        Sound = NotificationSettings.AnyStatusSoundEnabled();
+        SettingsBridge.ApplyCommon?.Invoke();
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetTerminalBell(bool value)
+    {
+        TerminalBell = value;
+        SettingsStore.SetBool(NotificationSettings.KeyTerminalBell, value);
+        Refresh();
+    }
+
+    void SetEnabled(bool value)
+    {
+        Enabled = value;
+        SettingsStore.SetBool(NotificationSettings.KeyEnabled, value);
+        Refresh();
+    }
+
+    void SetWorking(bool value)
+    {
+        Working = value;
+        SettingsStore.SetBool("notifications.working", value);
+        Refresh();
+    }
+
+    void SetBlocked(bool value)
+    {
+        Blocked = value;
+        SettingsStore.SetBool("notifications.blocked", value);
+        Refresh();
+    }
+
+    void SetError(bool value)
+    {
+        Error = value;
+        SettingsStore.SetBool("notifications.error", value);
+        Refresh();
+    }
+
+    void SetDone(bool value)
+    {
+        Done = value;
+        SettingsStore.SetBool("notifications.done", value);
+        Refresh();
+    }
+
+    void SetSoundWorking(string value) => SetToneSound("working", value, v => SoundWorking = v);
+    void SetSoundBlocked(string value) => SetToneSound("blocked", value, v => SoundBlocked = v);
+    void SetSoundError(string value) => SetToneSound("error", value, v => SoundError = v);
+    void SetSoundDone(string value) => SetToneSound("done", value, v => SoundDone = v);
+
+    void SetToneSound(string tone, string value, Action<string> assign)
+    {
+        assign(value);
+        SettingsStore.SetString(NotificationSettings.SoundKey(tone), value);
+        Refresh();
+    }
+
+    void SetShowActivityInTabs(bool value)
+    {
+        ShowActivityInTabs = value;
+        SettingsStore.SetBool(NotificationSettings.KeyShowActivityInTabs, value);
+        Refresh();
+    }
+
+    void SetIncludeIdleInActivity(bool value)
+    {
+        IncludeIdleInActivity = value;
+        SettingsStore.SetBool(NotificationSettings.KeyIncludeIdleInActivity, value);
+        Refresh();
+    }
+
+    void SetAnimateBlockedTabs(bool value)
+    {
+        AnimateBlockedTabs = value;
+        SettingsStore.SetBool(NotificationSettings.KeyAnimateBlockedTabs, value);
+        Refresh();
+    }
+
+    void SetSystemNotifications(bool value)
+    {
+        SystemNotifications = value;
+        SettingsStore.SetBool(NotificationSettings.KeySystem, value);
+        Refresh();
+    }
+
+    void SetBadgeTaskbarIcon(bool value)
+    {
+        BadgeTaskbarIcon = value;
+        SettingsStore.SetBool(NotificationSettings.KeyBadgeTaskbarIcon, value);
+        Refresh();
+    }
+
+    void SetTerminalNotifications(bool value)
+    {
+        TerminalNotifications = value;
+        SettingsStore.SetBool(NotificationSettings.KeyTerminalNotifications, value);
+        Refresh();
+    }
+
+    void SetSound(bool value)
+    {
+        Sound = value;
+        foreach (var tone in new[] { "working", "blocked", "error", "done" })
+        {
+            string sound = value ? NotificationSettings.DefaultSound(tone) : "None";
+            SettingsStore.SetString(NotificationSettings.SoundKey(tone), sound);
+        }
+        SoundWorking = NotificationSettings.SoundForTone("working");
+        SoundBlocked = NotificationSettings.SoundForTone("blocked");
+        SoundError = NotificationSettings.SoundForTone("error");
+        SoundDone = NotificationSettings.SoundForTone("done");
+        Refresh();
+    }
+
+    void SetToastPosition(string value)
+    {
+        ToastPosition = value;
+        SettingsStore.SetString(NotificationSettings.KeyLegacyToastPosition, value);
+        Refresh();
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

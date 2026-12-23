@@ -1,0 +1,2590 @@
+@* awaex Rex 客户端主界面：左终端区 + 右会话侧栏，设置是独立弹出窗口。 *@
+
+@namespace awaex.Pages
+
+@{
+    var sessionGroups = BuildSessionGroups();
+}
+<div class="@RootClass" @onwheel="OnWheel">
+    @* ── 扩展标题栏：原生拖动/吸附/Snap Layouts + OS 窗口按钮 ── *@
+    <AppTitleBar Title="@WindowTitleText" Mode="@TitlebarMode" ShowControls="@ShowWindowControls" Maximized="@Maximized" Insets="@TitleBarInsets" OnMenu="ToggleAppMenu" OnActivity="ToggleActivity" OnPalette="OpenPalette" OnCopyConnection="CopyConnectionInfo" MinimizeButtonRef="@_minimizeButton" MaximizeButtonRef="@_maximizeButton" CloseButtonRef="@_closeButton" OnMinimize="OnCaptionMinimize" OnToggleMaximize="OnCaptionToggleMaximize" OnClose="OnCaptionClose" />
+    <div class="flex min-h-0 flex-1 awaex-layout-row">
+        @* ── 左主区：折叠侧栏时的 tab 条 + 全屏终端 ── *@
+        <div class="flex min-w-0 flex-1 flex-col">
+            @* 顶部工具栏只由 AppTitleBar 渲染一次；侧栏展开时这里不再重复一排按钮。 *@
+            @if (!SidebarOpen)
+            {
+                <div class="@TopbarClass">
+                    @* 会话名是打开会话切换器的按钮，折叠后仍可换会话。 *@
+                    <div class="awaex-topbar-session" @onclick="OpenSessionSwitcher" aria-label="切换会话">
+                        <Icon Document="@SettingsIcons.Terminal" Size="14px" />
+                        <text class="min-w-0 truncate text-xs">@WorkspaceLabel</text>
+                        @if (Sessions.Count > 1)
+                        {
+                            <text class="shrink-0 text-xs text-muted-foreground">(@Sessions.Count)</text>
+                        }
+                    </div>
+                    @* 侧栏里的窗口行原样搬到顶部，active pill 尾部是 TabEditor。 *@
+                    <div class="awaex-topbar-tabs">
+                        @if (ShowHello)
+                        {
+                            <div @key="WelcomeTabKey" class="@WelcomeTabClass" @onclick="SelectWelcomeTab" aria-label="Welcome, @Environment.UserName">
+                                <Icon Document="@SettingsIcons.Terminal" Size="12px" />
+                                <text class="min-w-0 flex-1 truncate text-xs">Welcome, @Environment.UserName</text>
+                                <div class="awaex-welcome-close" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
+                            </div>
+                        }
+                        @for (int i = 0; i < Windows.Count; i++)
+                        {
+                            var w = Windows[i];
+                            <div @key="w.Id" class="@TopTabClass(w.Id)" @onclick="() => OnWindowClick(w.Id)" aria-label="@WindowPresentation.TitleParts(w).Main">
+                                <span class="@IconClass(w)">@IconGlyph(w)</span>
+                                <text class="min-w-0 flex-1 truncate text-xs">@WindowPresentation.TitleParts(w).Main</text>
+                                <span class="awaex-tab-shortcut-badge">@(i < 8 ? (i + 1).ToString() : "9")</span>
+                                @if (w.Status is not null)
+                                {
+                                    <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
+                                }
+                                @if (w.Id == ActiveWindowId)
+                                {
+                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OpenTabEditor" aria-label="编辑标签">
+                                        <Icon Document="@LucideIcons.Ellipsis" Size="12px" />
+                                    </Button>
+                                }
+                            </div>
+                        }
+                        @if (Windows.Count == 0)
+                        {
+                            <text class="awaex-topbar-empty">@StatusMessage</text>
+                        }
+                    </div>
+                    @if (ActionHint.Length != 0)
+                    {
+                        <text class="shrink-0 text-xs text-primary">@ActionHint</text>
+                    }
+                    <div class="flex shrink-0 items-center gap-0.5">
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="NewWindow" aria-label="新建窗口">
+                            <Icon Document="@LucideIcons.Plus" Size="16px" />
+                        </Button>
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="ToggleSidebar" aria-label="展开侧栏">
+                            <Icon Document="@PanelRightGlyph" Size="16px" />
+                        </Button>
+                    </div>
+                </div>
+            }
+            <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden awaex-terminal-host" @ref="_terminalHost" tabindex="0" @onpointerdown="OnTerminalPointerDown">
+                @if (WelcomeSelected)
+                {
+                    <div class="awaex-hello-host">
+                        <HelloPage OnFinish="FinishHello" OnOpenSettings="OpenSettings" />
+                    </div>
+                }
+                else
+                {
+                    @if (Panes.Count > 0)
+                    {
+                        @foreach (var p in Panes)
+                        {
+                            <div @key="p.BlockId" id="@PaneElementId(p.BlockId)" class="@PaneClass(p)" style="@PaneStyle(p)" @onpointerenter="() => OnPanePointerEnter(p.BlockId)" @onpointerdown="OnPanePointerDown" @onpointermove="OnPanePointerMove" @onpointerup="OnPanePointerUp" @onpointercancel="OnPanePointerCancel">
+                                @if (p.Float is not null)
+                                {
+                                    <div id="@FloatHeaderId(p.BlockId)" class="awaex-float-header" @onpointerdown="OnFloatHeaderPointerDown" @onpointermove="OnFloatHeaderPointerMove" @onpointerup="OnFloatHeaderPointerUp" @onpointercancel="OnFloatHeaderPointerCancel">
+                                        <text class="awaex-float-title">@FloatTitle(p)</text>
+                                        <div class="awaex-float-actions">
+                                            <div id="@FloatMinId(p.BlockId)" class="awaex-float-btn" @onpointerdown="StopPointerEvent" @onclick="OnFloatMinimizeClick" aria-label="最小化浮动面板">–</div>
+                                            <div id="@FloatCloseId(p.BlockId)" class="awaex-float-btn" @onpointerdown="StopPointerEvent" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">×</div>
+                                        </div>
+                                    </div>
+                                    <div class="awaex-float-body">@(p.Canvas.Element)</div>
+                                    <div id="@FloatGripId(p.BlockId)" class="awaex-float-resize-grip" @onpointerdown="OnFloatGripPointerDown" @onpointermove="OnFloatResizePointerMove" @onpointerup="OnFloatResizePointerUp" @onpointercancel="OnFloatResizePointerCancel" aria-label="调整浮动面板大小"></div>
+                                }
+                                else
+                                {
+                                    @(p.Canvas.Element)
+                                    @if (TiledCount() > 1)
+                                    {
+                                        <div id="@PaneHandleId(p.BlockId)" class="awaex-pane-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel" aria-label="拖动停靠面板"></div>
+                                    }
+                                }
+                            </div>
+                        }
+                        @foreach (var d in Dividers)
+                        {
+                            <div @key="DividerKey(d)" id="@DividerElementId(d)" class="@DividerClass(d)" style="@DividerStyle(d)" @onpointerdown="OnDividerPointerDown" @onpointermove="OnDividerPointerMove" @onpointerup="OnDividerPointerUp" @onpointercancel="OnDividerPointerCancel"></div>
+                        }
+                    }
+                    else if (CanvasReady && _controller?.Canvas is not null)
+                    {
+                        <div class="awaex-terminal-pane" style="left:0;top:0;width:100%;height:100%;">@_controller.Canvas.Element</div>
+                    }
+                    <div @ref="_dragGuide" class="awaex-pane-drag-guide"></div>
+                    <div @ref="_dockGuide" class="awaex-pane-dock-guide"></div>
+                    @foreach (var f in Floats)
+                    {
+                        if (f.Minimized && !string.IsNullOrEmpty(f.BlockId))
+                        {
+                            <div @key="FloatKey(f)" class="awaex-float-minimized-chip">
+                                <text class="awaex-float-minimized-label">@FloatLabel(f)</text>
+                                <div id="@FloatRestoreId(f.BlockId!)" class="awaex-float-btn" @onclick="OnFloatRestoreClick" aria-label="还原浮动面板">▢</div>
+                                <div id="@FloatCloseId(f.BlockId!)" class="awaex-float-btn" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">×</div>
+                            </div>
+                        }
+                    }
+                    @if (FindOpen)
+                    {
+                        <div class="awaex-findbar-host">
+                            <FindBar Query="@FindQuery" Total="@FindTotal" Selected="@FindSelected" Regex="@FindRegex" CaseSensitive="@FindCaseSensitive" QueryChanged="@OnFindQueryChanged" Next="@FindNext" Previous="@FindPrevious" Close="@CloseFind" RegexChanged="@OnFindRegexChanged" CaseSensitiveChanged="@OnFindCaseSensitiveChanged" />
+                        </div>
+                    }
+                    @if (ShowErrorOverlay)
+                    {
+                        <div class="absolute inset-0 flex items-center justify-center bg-background/85 p-6">
+                            <Card Class="w-full max-w-sm awaex-dialog-card">
+                                <CardHeader>
+                                    <CardTitle>连接已断开</CardTitle>
+                                    <CardDescription>@StatusMessage</CardDescription>
+                                </CardHeader>
+                                <CardContent Class="flex flex-col gap-3">
+                                    <text class="text-xs text-muted-foreground">@Endpoint</text>
+                                    <div class="flex items-center gap-2">
+                                        <Button Variant="ButtonVariant.Default" @onclick="OnReconnectClick">
+                                            <Icon Document="@LucideIcons.RefreshCw" Size="16px" />
+                                            <text>重新连接</text>
+                                        </Button>
+                                        <Button Variant="ButtonVariant.Outline" @onclick="OpenSettings">设置</Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+        @* ── 右侧栏：顶部操作行 / 工作区名 / 窗口列表 / 底部行 ── *@
+        @if (SidebarOpen)
+        {
+            <div class="@SidebarClass">
+                <div class="flex h-12 shrink-0 items-center justify-end gap-2 px-3">
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="ToggleSidebar" aria-label="收起侧栏">
+                        <Icon Document="@PanelRightGlyph" Size="16px" />
+                    </Button>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+                    @if (ActivityOpen && SidebarOpen)
+                    {
+                        <ActivityPopover Windows="@Windows" InSidebar="true" OnSelect="@SelectActivityWindow" OnClose="@CloseActivity" />
+                    }
+                    else
+                    {
+                        @if (ShowHello)
+                        {
+                            <div @key="WelcomeTabKey" class="@WelcomeRowClass" @onclick="SelectWelcomeTab">
+                                <Icon Document="@SettingsIcons.Terminal" Size="12px" />
+                                <text class="min-w-0 flex-1 truncate text-sm">Welcome, @Environment.UserName</text>
+                                <div class="awaex-welcome-close" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
+                            </div>
+                        }
+                        @foreach (var g in sessionGroups)
+                        {
+                            <div @key="g.Id" class="awaex-session-group">
+                                <div class="@SessionHeaderClass(g)" @onclick="() => ActivateSession(g.Id)">
+                                    <text class="min-w-0 truncate text-sm">@g.Label</text>
+                                </div>
+                                @foreach (var w in g.Windows)
+                                {
+                                    <div @key="w.Id" class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSessionWindowClick(g.Id, w.Id)">
+                                        <span class="@IconClass(w)">@IconGlyph(w)</span>
+                                        <text class="min-w-0 flex-1 truncate text-sm">@WindowPresentation.TitleParts(w).Main</text>
+                                        @if (w.Status is not null)
+                                        {
+                                            <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
+                                        }
+                                        @if (g.IsCurrent && w.Id == ActiveWindowId)
+                                        {
+                                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OpenTabEditor" aria-label="编辑标签">
+                                                <Icon Document="@LucideIcons.Ellipsis" Size="12px" />
+                                            </Button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                        @if (sessionGroups.Count == 0)
+                        {
+                            <text class="block px-2 py-1 text-xs text-muted-foreground">@WorkspaceLabel</text>
+                        }
+                    }
+                </div>
+                <div class="flex h-12 shrink-0 items-center justify-between gap-2 border-t border-border px-3">
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OpenSettings" aria-label="设置">
+                        <Icon Document="@LucideIcons.Settings" Size="16px" />
+                    </Button>
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="NewWindow" aria-label="新建窗口">
+                        <Icon Document="@LucideIcons.Plus" Size="16px" />
+                    </Button>
+                </div>
+            </div>
+        }
+    </div>
+    @* ── 键盘驱动的覆盖层：命令面板 / Agent 活动（互斥） ── *@
+    @if (PaletteOpen)
+    {
+        <div class="awaex-overlay" @onclick="ClosePalette">
+            <CommandPalette CommandIds="@PaletteCommandIds" Describe="@DescribeChord" OnRun="@RunCommandFromPalette" OnClose="@ClosePalette" />
+        </div>
+    }
+    @if (ActivityOpen && !SidebarOpen)
+    {
+        <div class="awaex-overlay" @onclick="CloseActivity">
+            <ActivityPopover Windows="@Windows" OnSelect="@SelectActivityWindow" OnClose="@CloseActivity" />
+        </div>
+    }
+    @if (MenuOpen)
+    {
+        <div class="awaex-menu-dismiss" @onclick="CloseMenu"></div>
+        <AppMenu Describe="@DescribeChord" OnCommand="@RunMenuCommand" OnClose="@CloseMenu" Windows="@Windows" Sessions="@Sessions" ActiveWindowId="@ActiveWindowId" CurrentSessionId="@CurrentSessionId" OnSelectWindow="@SelectActivityWindow" OnSelectSession="@SelectSession" />
+    }
+    @if (SessionSwitcherOpen)
+    {
+        <div class="awaex-overlay" @onclick="CloseSessionSwitcher">
+            <SessionSwitcher Sessions="@Sessions" CurrentSessionId="@CurrentSessionId" OnSelect="@SelectSession" OnNewSession="@NewSession" OnClose="@CloseSessionSwitcher" />
+        </div>
+    }
+    @if (TabEditorOpen)
+    {
+        <div class="awaex-overlay" @onclick="CloseTabEditor">
+            <TabEditor Windows="@Windows" ActiveWindowId="@ActiveWindowId" OnRename="@RenameWindow" OnClose="@CloseWindowById" OnCloseOthers="@CloseOtherWindows" OnMove="@MoveWindow" OnCloseAction="@CloseTabEditor" />
+        </div>
+    }
+    @* 应用内 toast（Shadcn Toaster）；OSC 7501 / Agent 活动与系统通知并行触发。 *@
+    <ToastHost Store="@_toastStore" Position="@ToastCenter.Position" />
+</div>
+
+@code {
+    public string PlatformLabel { get; set; } = "Cross-Platform";
+
+    static readonly SvgDocument PanelRightGlyph = SettingsIcons.Glyph(
+        "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M15 3v18\"/>");
+
+    readonly Ref<Element> _terminalHost = new();
+    readonly Ref<Element> _minimizeButton = new();
+    readonly Ref<Element> _maximizeButton = new();
+    readonly Ref<Element> _closeButton = new();
+    readonly Ref<Element> _dragGuide = new();
+    readonly Ref<Element> _dockGuide = new();
+    readonly ToastStore _toastStore = new ToastStore();
+    SessionController? _controller;
+    TrayService? _trayService;
+    AppPreferences _prefs = AppPreferences.Load();
+    CommonSettings.TerminalOptions _terminalOptions = CommonSettings.ReadTerminalOptions();
+    bool _textInputAttached;
+    string _lastNotifiedTone = string.Empty;
+    string? _lastNotifiedBlock;
+    bool _lastViewportKnown;
+    double _lastViewportWidth;
+    double _lastViewportHeight;
+
+    // Divider drag state (plain fields; pointer moves never write [State]).
+    DividerRect? _dragDivider;
+    double _dragStart;
+    double[]? _dragShares;
+
+    // Header dock drag state (tiled pane drag handle → swap / move_block).
+    string? _dockDragBlockId;
+    string? _dockTargetBlockId;
+    string? _dockZone;
+
+    // Floating layer move/resize state (lightweight style overrides during the drag).
+    string? _floatDragLayerId;
+    string? _floatDragBlockId;
+    string? _floatDragMode; // "move" | "resize"
+    double _floatDragStartX;
+    double _floatDragStartY;
+    double _floatDragOrigX, _floatDragOrigY, _floatDragOrigW, _floatDragOrigH;
+    double _floatDragCurX, _floatDragCurY, _floatDragCurW, _floatDragCurH;
+    double _floatDragViewportW = 1, _floatDragViewportH = 1;
+    List<(Element Element, PaneRect Rect)>? _floatDragElements;
+    List<Element>? _floatOverrideElements;
+
+    // Terminal mouse selection drag state (plain fields; pointer moves repaint via frame only).
+    string? _selectionBlockId;
+    long _selectionPointerId;
+    int _selectionAnchorRow;
+    int _selectionAnchorCol;
+    int _selectionLastRow = -1;
+    int _selectionLastCol = -1;
+    bool _selectionMoved;
+
+    const string WelcomeTabKey = "awaex-welcome";
+    const string TerminalHostKey = "awaex-terminal-host";
+
+    [State] string _sessionTitle = "Rex 终端";
+    [State] int _notificationSettingsVersion;
+    [State] string _actionHint = string.Empty;
+    [State] bool _paletteOpen;
+    [State] bool _activityOpen;
+    [State] bool _menuOpen;
+    [State] bool _sessionSwitcherOpen;
+    [State] bool _tabEditorOpen;
+    [State] IReadOnlyList<RexSessionEntryInfo> _sessions = [];
+    [State] string _currentSessionId = string.Empty;
+    [State] string _workspaceLabel = "未连接";
+    [State] IReadOnlyList<RexWindowInfo> _windows = [];
+    [State] string _activeWindowId = string.Empty;
+    [State] bool _sidebarOpen = true;
+    [State] string _tabPlacement = "Right";
+    [State] RexConnectionState _connectionState = RexConnectionState.Disconnected;
+    [State] string _statusMessage = "未连接";
+    [State] string _endpoint = AppPreferences.DefaultEndpoint;
+    [State] bool _showHello;
+    [State] bool _welcomeSelected;
+    [State] int _cols = 120;
+    [State] int _rows = 32;
+    [State] bool _canvasReady;
+    [State] IReadOnlyList<TerminalPane> _panes = [];
+    [State] IReadOnlyList<DividerRect> _dividers = [];
+    [State] IReadOnlyList<RexFloatInfo> _floats = [];
+    [State] string _focusedBlockId = string.Empty;
+    [State] IReadOnlyList<string> _paletteCommandIds = BuildPaletteIds();
+    [State] bool _findOpen;
+    [State] string _findQuery = string.Empty;
+    [State] int _findTotal;
+    [State] int _findSelected = -1;
+    [State] bool _findRegex;
+    [State] bool _findCaseSensitive;
+
+    // Extended title bar & system backdrop state (kept in sync with SettingsStore).
+    [State] string _titlebarMode = SettingsStore.GetString("interface.titlebar_mode", "Default");
+    [State] bool _showWindowControls = SettingsStore.GetBool("interface.show_window_controls", true);
+    [State] bool _transparentRoot = WindowAppearance.TransparentRoot;
+    [State] Thickness _titleBarInsets;
+    [State] bool _maximized;
+
+    [Computed] bool ShowErrorOverlay => ConnectionState is RexConnectionState.Error or RexConnectionState.Disconnected;
+
+    [Computed] string RootClass => "flex h-full w-full flex-col text-foreground" +
+        (TransparentRoot ? " awaex-root-transparent" : " bg-background");
+
+    [Computed] bool SidebarOnLeft => SidebarOpen && TabPlacement == "Left";
+    [Computed] string SidebarClass => "flex w-80 shrink-0 flex-col bg-card/30 " +
+        (SidebarOnLeft ? "awaex-sidebar-left" : "awaex-sidebar-right");
+    [Computed] string TopbarClass => "awaex-topbar flex h-10 shrink-0 items-center gap-2 px-3" +
+        (!SidebarOpen && TabPlacement == "Bottom" ? " awaex-topbar-below" : string.Empty);
+
+    /// <summary>Caption text for the extended title bar, e.g. <c>pwsh ~\Desktop\awaex - Rex</c>.</summary>
+    [Computed] string WindowTitleText
+    {
+        get
+        {
+            string badge = ActivityBadgeText();
+            foreach (var w in Windows)
+            {
+                if (w.Id != ActiveWindowId) continue;
+                string process = (w.Process ?? string.Empty).Trim();
+                string label = process.Length > 0 ? process : WindowPresentation.TitleParts(w).Main;
+                string cwd = WindowPresentation.ShortPath(w.Cwd ?? string.Empty);
+                if (cwd.Length > 0) label += " " + cwd;
+                return badge + label + " - Rex";
+            }
+            return badge + "awaex · Rex";
+        }
+    }
+
+    /// <summary>Badge taskbar icon: active attention count prefix on the window caption.</summary>
+    string ActivityBadgeText()
+    {
+        _ = NotificationSettingsVersion;
+        if (!NotificationSettings.BadgeTaskbarIcon) return string.Empty;
+        int count = 0;
+        foreach (var w in Windows)
+        {
+            string tone = WindowPresentation.ActivityTone(w.Status);
+            if (tone is "blocked" or "error" or "working") count++;
+        }
+        return count > 0 ? $"({count}) " : string.Empty;
+    }
+
+    [Computed] string StatusText => ConnectionState switch
+    {
+        RexConnectionState.Connected => "已连接",
+            RexConnectionState.Connecting => "连接中",
+            RexConnectionState.Reconnecting => "重连中",
+            RexConnectionState.Error => "错误",
+            _ => "未连接",
+    };
+
+    [Computed] string StatusDotClass => ConnectionState switch
+    {
+        RexConnectionState.Connected => "awaex-dot awaex-dot-connected",
+            RexConnectionState.Connecting or RexConnectionState.Reconnecting => "awaex-dot awaex-dot-pending",
+            RexConnectionState.Error => "awaex-dot awaex-dot-error",
+            _ => "awaex-dot awaex-dot-idle",
+    };
+
+    static readonly IReadOnlyList<ClientAction> ClientLuaClientActions =
+        [
+        new ClientAction("pane.splitRight", "Split Pane Right", Kind: "client"),
+        new ClientAction("pane.splitDown", "Split Pane Down", Kind: "client"),
+        new ClientAction("pane.focusLeft", "Focus Pane Left", Kind: "client"),
+        new ClientAction("pane.focusRight", "Focus Pane Right", Kind: "client"),
+        new ClientAction("pane.focusUp", "Focus Pane Up", Kind: "client"),
+        new ClientAction("pane.focusDown", "Focus Pane Down", Kind: "client"),
+        new ClientAction("pane.zoom", "Zoom Pane", Kind: "client"),
+        new ClientAction("tab.new", "New Tab", Kind: "client"),
+        new ClientAction("session.new", "New Session", Kind: "client"),
+        ];
+
+    static IReadOnlyList<string> BuildPaletteIds()
+    {
+        var ids = new List<string>(CommandCatalog.All.Count + ClientLuaStore.Actions.Count);
+        foreach (var c in CommandCatalog.All) ids.Add(c.Id);
+        foreach (var a in ClientLuaStore.Actions)
+            if (!string.IsNullOrEmpty(a.Name) && !ids.Contains(a.Name)) ids.Add(a.Name);
+        return ids;
+    }
+
+    string DescribeChord(string id)
+    {
+        var c = CommandCatalog.Find(id);
+        if (c is null)
+        {
+            foreach (var a in ClientLuaStore.Actions)
+                if (string.Equals(a.Name, id, StringComparison.Ordinal))
+                return ClientLuaDisplay.ActionLabel(a);
+            return string.Empty;
+        }
+        var keys = ShortcutStore.EffectiveKeys(c);
+        return keys.Length == 0 ? string.Empty : CommandCatalog.Display(keys[0]);
+    }
+
+    sealed record SessionGroup(string Id, string Label, IReadOnlyList<RexWindowInfo> Windows, bool IsCurrent);
+
+    /// <summary>Sidebar groups: every session on the service, each with its own windows.</summary>
+    IReadOnlyList<SessionGroup> BuildSessionGroups()
+    {
+        var sessions = Sessions ?? [];
+        var windows = Windows ?? [];
+        var currentId = CurrentSessionId ?? string.Empty;
+        var groups = new List<SessionGroup>(sessions.Count + 1);
+        bool hasCurrent = false;
+        foreach (var s in sessions)
+        {
+            if (s is null) continue;
+            bool isCurrent = string.Equals(s.Id, currentId, StringComparison.Ordinal);
+            if (isCurrent) hasCurrent = true;
+            IReadOnlyList<RexWindowInfo> rows = isCurrent && windows.Count > 0
+                ? windows
+                : s.Windows ?? [];
+            // A session whose windows were all closed should not linger as an empty group.
+            if (rows.Count == 0 && s.Windows is not null) continue;
+            groups.Add(new SessionGroup(s.Id, string.IsNullOrEmpty(s.Label) ? s.Id : s.Label, rows, isCurrent));
+        }
+        if (!hasCurrent && windows.Count > 0)
+        {
+            var label = string.IsNullOrEmpty(WorkspaceLabel) ? "会话" : WorkspaceLabel;
+            groups.Insert(0, new SessionGroup(currentId, label, windows, true));
+        }
+        return groups;
+    }
+
+    string SessionHeaderClass(SessionGroup g) => g.IsCurrent
+        ? "awaex-session-header awaex-session-header-current"
+        : "awaex-session-header";
+
+    string WindowRowClass(bool isCurrent, string windowId) => isCurrent && windowId == ActiveWindowId
+        ? "awaex-session-window awaex-session-window-active"
+        : "awaex-session-window";
+
+    /// <summary>Top bar pill for the folded (toolbarLayout:"above") layout.</summary>
+    string TopTabClass(string windowId) => !WelcomeSelected && windowId == ActiveWindowId
+        ? "awaex-topbar-tab awaex-topbar-tab-active"
+        : "awaex-topbar-tab";
+
+    [Computed] string WelcomeTabClass => WelcomeSelected
+        ? "awaex-topbar-tab awaex-topbar-tab-active"
+        : "awaex-topbar-tab";
+
+    [Computed] string WelcomeRowClass => WelcomeSelected
+        ? "awaex-session-window awaex-session-window-active"
+        : "awaex-session-window";
+
+    static PaneChip PrimaryChip(RexWindowInfo w)
+    {
+        var chips = WindowPresentation.PaneChips(w);
+        return chips.Count > 0 ? chips[0] : new PaneChip(w.Id + ":0", "•", "other");
+    }
+
+    static string IconClass(RexWindowInfo w) => "awaex-session-icon awaex-session-icon-" + PrimaryChip(w).Kind;
+
+    static string IconGlyph(RexWindowInfo w) => PrimaryChip(w).Glyph;
+
+    /// <summary>Agent activity tone is a separate dot from the connection dot.</summary>
+    string ActivityDotClass(RexWindowInfo w)
+    {
+        _ = NotificationSettingsVersion; // live refresh when notification settings change
+        if (!NotificationSettings.ShowActivityInTabs) return "awaex-dot-hidden";
+        string tone = WindowPresentation.ActivityTone(w.Status);
+        if (tone == "idle" && !NotificationSettings.IncludeIdleInActivity) return "awaex-dot-hidden";
+        string cls = tone switch
+        {
+            "blocked" or "error" => "awaex-dot awaex-act-blocked",
+                "working" => "awaex-dot awaex-act-working",
+                "done" => "awaex-dot awaex-act-done",
+                _ => "awaex-dot awaex-dot-idle",
+        };
+        if ((tone == "blocked" || tone == "error") && NotificationSettings.AnimateBlockedTabs)
+            cls += " awaex-act-blocked-animated";
+        return cls;
+    }
+
+    /// <summary>Secondary line: short path, foreground program, OSC 7501 brief, pane count.</summary>
+    string WindowDetail(RexWindowInfo w)
+    {
+        var parts = new List<string>(4);
+        var detail = WindowPresentation.TitleParts(w).Detail;
+        if (!string.IsNullOrEmpty(detail)) parts.Add(detail!);
+        if (!string.IsNullOrEmpty(w.Process)) parts.Add(w.Process!);
+        if (!string.IsNullOrEmpty(w.Status)) parts.Add(WindowPresentation.StatusSummary(w.Status));
+        if (w.BlockCount > 1) parts.Add($"{w.BlockCount} panes");
+        if (parts.Count == 0) parts.Add(w.Label);
+        return string.Join(" · ", parts);
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        _prefs = AppPreferences.Load(Platform);
+        SettingsStore.Platform = Platform;
+        _terminalOptions = CommonSettings.ReadTerminalOptions();
+        ShowHello = !HelloPage.IsCompleted();
+        WelcomeSelected = ShowHello;
+        Endpoint = _prefs.Endpoint;
+        TabPlacement = SettingsStore.GetString("interface.tab_placement", "Right");
+        SidebarOpen = SettingsStore.GetBool("interface.sidebar_visible", true);
+        if (Root is not null) SystemFontCatalog.Refresh(Root);
+
+        if (Root is not null)
+        {
+            CommonSettings.Register(Root);
+            Root.LayoutCompleted += OnLayoutCompleted;
+            // Root-level key capture: independent of which child element currently has focus.
+            Root.Input.PreviewKeyDown += OnKeyDown;
+            Root.RequestAfterLayout(RequestResize);
+        }
+
+        UpdateWindowAppearance();
+        if (HostWindow is not null)
+        {
+            Maximized = HostWindow.WindowState == WindowState.Maximized;
+            TitleBarInsets = HostWindow.TitleBarInsets;
+            HostWindow.StateChanged += OnHostWindowStateChanged;
+            HostWindow.TitleBarInsetsChanged += OnHostWindowInsetsChanged;
+            // Explicit HTMAXBUTTON / HTMINBUTTON / HTCLOSE hit-tests for Win11 Snap Layouts.
+            HostWindow.NonClientHitTest = HitTestWindowCaption;
+        }
+
+        // System tray icon + minimize-to-tray wiring (Settings ▸ Interface ▸ App).
+        _trayService = new TrayService(Platform, HostWindow, OpenSettings);
+        SettingsBridge.ApplyTray = () => _trayService?.Refresh();
+        _trayService.Refresh();
+
+        _controller = new SessionController(_prefs, PostToUi, PostToUiDeferred);
+        // 控制器在 OnMount 才创建，需要显式触发一次重建把自绘画布挂到树上。
+        CanvasReady = _controller.Canvas is not null;
+        _controller.StateChanged += OnControllerStateChanged;
+        _controller.TitleChanged += OnControllerTitleChanged;
+        _controller.ViewChanged += OnControllerViewChanged;
+        _controller.GridChanged += OnControllerGridChanged;
+        _controller.SessionListChanged += OnControllerSessionListChanged;
+        _controller.HostListChanged += OnControllerHostListChanged;
+        _controller.ActivityChanged += OnControllerActivityChanged;
+        _controller.PanesChanged += OnControllerPanesChanged;
+
+        // 设置窗口有独立 UIRoot，通过轻量桥接把改动回传到本窗口的会话控制器。
+        SettingsBridge.ApplyFont = ApplyFontFromSettings;
+        SettingsBridge.ApplyDark = ApplyDarkFromSettings;
+        SettingsBridge.Connect = ConnectFromSettings;
+        SettingsBridge.ApplyTabPlacement = ApplyTabPlacementFromSettings;
+        SettingsBridge.ApplyWindowAppearance = UpdateWindowAppearance;
+        SettingsBridge.ApplyCommon = ApplyCommonFromSettings;
+        SettingsBridge.ApplyTerminalOptions = ApplyTerminalOptionsFromSettings;
+        SettingsBridge.GetStatusText = () => Reactive.Untrack(() => StatusMessage);
+        AppServices.ShowTerminalNotification = ShowTerminalNotificationFromRex;
+        HostBridge.Refresh = () => _controller.ListHostsAsync();
+        HostBridge.Add = (label, endpoints) => _controller.PutHostAsync(null, label, endpoints);
+        HostBridge.Remove = id => _controller.RemoveHostAsync(id);
+        HostBridge.Connect = endpoint =>
+        {
+            ConnectFromSettings(endpoint);
+            return Task.FromResult(true);
+        };
+        ServerBridge.Refresh = () => _controller.RefreshServerAsync();
+        ServerBridge.Stop = () => _controller.StopServerAsync();
+        ServerBridge.Restart = RestartLocalServerAsync;
+        ServerBridge.SetSystemService = async install =>
+        {
+            var (ok, output) = await ServerProcess.RunAsync(install ? "server install" : "server uninstall");
+            if (ok) ServerCatalog.SystemService = install;
+            return ok
+                ? install ? "Rex Server installed as a system service." : "System service uninstalled."
+                : output;
+        };
+        ServerBridge.TailscaleSignIn = () => _controller.TailscaleSignInAsync();
+        ServerBridge.TailscaleSignOut = () => _controller.TailscaleSignOutAsync();
+        // Rex server-side Lua (client.set_script / client.keymap / client.action / client.reply).
+        ClientLuaBridge.ApplyScripts = scripts => _controller is null
+            ? Task.CompletedTask
+            : _controller.SetScriptAsync(scripts);
+        ClientLuaBridge.RefreshKeymap = RefreshClientLuaKeymapAsync;
+        ClientLuaBridge.Reload = ReloadClientLuaAsync;
+        ClientLuaBridge.PerformAction = action => _controller is null
+            ? Task.CompletedTask
+            : _controller.PerformClientActionAsync(action, Reactive.Untrack(() => _controller?.CurrentSessionId));
+        ClientLuaBridge.ForwardKey = key => _controller is null
+            ? Task.CompletedTask
+            : _controller.SendKeyAsync(key);
+        ClientLuaStore.Changed += OnClientLuaStoreChanged;
+
+        _ = _controller.ConnectAsync(_prefs.Endpoint);
+    }
+
+    protected override void OnUnmount()
+    {
+        _modifierHintTimer?.Dispose();
+        _modifierHintTimer = null;
+        CommonSettings.Unregister(Root);
+        if (Root is not null)
+        {
+            Root.LayoutCompleted -= OnLayoutCompleted;
+            Root.Input.PreviewKeyDown -= OnKeyDown;
+        }
+        if (HostWindow is not null)
+        {
+            WindowAppearance.PersistBounds(HostWindow);
+            HostWindow.StateChanged -= OnHostWindowStateChanged;
+            HostWindow.TitleBarInsetsChanged -= OnHostWindowInsetsChanged;
+            HostWindow.NonClientHitTest = null;
+        }
+        SettingsBridge.ApplyFont = null;
+        SettingsBridge.ApplyDark = null;
+        SettingsBridge.Connect = null;
+        SettingsBridge.ApplyTabPlacement = null;
+        SettingsBridge.ApplyWindowAppearance = null;
+        // The settings window owns its own UIRoot; only clear bridges still bound to this page.
+        if (SettingsBridge.ApplyCommon == ApplyCommonFromSettings)
+            SettingsBridge.ApplyCommon = null;
+        if (SettingsBridge.ApplyTerminalOptions == ApplyTerminalOptionsFromSettings)
+            SettingsBridge.ApplyTerminalOptions = null;
+        SettingsBridge.ApplyTray = null;
+        _trayService?.Dispose();
+        _trayService = null;
+        SettingsBridge.GetStatusText = null;
+        AppServices.ShowTerminalNotification = null;
+        HostBridge.Clear();
+        ServerBridge.Clear();
+        ClientLuaBridge.Clear();
+        ClientLuaStore.Changed -= OnClientLuaStoreChanged;
+        if (_controller is not null)
+        {
+            _controller.StateChanged -= OnControllerStateChanged;
+            _controller.TitleChanged -= OnControllerTitleChanged;
+            _controller.ViewChanged -= OnControllerViewChanged;
+            _controller.GridChanged -= OnControllerGridChanged;
+            _controller.SessionListChanged -= OnControllerSessionListChanged;
+            _controller.HostListChanged -= OnControllerHostListChanged;
+            _controller.ActivityChanged -= OnControllerActivityChanged;
+            _controller.PanesChanged -= OnControllerPanesChanged;
+            _controller.Dispose();
+            _controller = null;
+        }
+        base.OnUnmount();
+    }
+
+    void PostToUi(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess()) dispatcher.Post(action);
+        else action();
+    }
+
+    void PostToUiDeferred(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null) dispatcher.Post(action);
+        else action();
+    }
+
+    void OnControllerStateChanged(RexConnectionState state, string message)
+    {
+        bool becameConnected = state == RexConnectionState.Connected &&
+            Reactive.Untrack(() => ConnectionState) != RexConnectionState.Connected;
+        string text = state == RexConnectionState.Connected && string.IsNullOrWhiteSpace(message)
+            ? "已连接"
+            : message ?? string.Empty;
+        Reactive.Batch(() =>
+        {
+            ConnectionState = state;
+            StatusMessage = text;
+            if (becameConnected && Reactive.Untrack(() => WorkspaceLabel) == "未连接")
+                WorkspaceLabel = "Rex 会话";
+        });
+        // Load ~/.config/awaex/init.lua through client.set_script once the service is up.
+        if (becameConnected) _ = ReloadClientLuaAsync();
+    }
+
+    void OnClientLuaStoreChanged() => PostToUi(() => PaletteCommandIds = BuildPaletteIds());
+
+    async Task ReloadClientLuaAsync()
+    {
+        var c = _controller;
+        if (c is null) return;
+        bool enabled = SettingsStore.GetBool("plugins.enabled", true);
+        var scripts = ClientLuaConfig.LoadScripts(out var loadError);
+        try
+        {
+            if (c.Client is null)
+            {
+                PostToUi(() => ClientLuaStore.Update(scripts, null, enabled,
+                    loadError ?? "Not connected to a Rex session."));
+                return;
+            }
+            var scriptResult = await c.SetScriptAsync(scripts);
+            var keymap = await c.GetKeymapAsync(ClientLuaClientActions);
+            var diagnostics = new List<ClientDiagnostic>(scriptResult.Diagnostics);
+            diagnostics.AddRange(keymap.Diagnostics);
+            PostToUi(() => ClientLuaStore.Update(scripts, keymap.Bindings, keymap.Actions,
+                diagnostics, enabled, loadError, DateTimeOffset.UtcNow));
+        }
+        catch (Exception ex)
+        {
+            PostToUi(() => ClientLuaStore.UpdateError(loadError ?? ex.Message, enabled));
+        }
+    }
+
+    async Task RefreshClientLuaKeymapAsync()
+    {
+        var c = _controller;
+        if (c is null) return;
+        var keymap = await c.GetKeymapAsync(ClientLuaClientActions);
+        var scripts = ClientLuaStore.Scripts;
+        PostToUi(() => ClientLuaStore.Update(scripts, keymap,
+            SettingsStore.GetBool("plugins.enabled", true), ClientLuaStore.LastError));
+    }
+
+    /// <summary>True when a single-key Rex/Lua binding claims this chord (Lua sees the key first).</summary>
+    static bool MatchesLuaBinding(string chord)
+    {
+        if (string.IsNullOrEmpty(chord) || !ClientLuaStore.Enabled) return false;
+        foreach (var b in ClientLuaStore.Bindings)
+        {
+            if (b is null || b.Keys is null || b.Keys.Count != 1) continue;
+            if (!string.IsNullOrEmpty(b.Mode)) continue;
+            if (CommandCatalog.Normalize(b.Keys[0]) == chord) return true;
+        }
+        return false;
+    }
+
+    void OnControllerTitleChanged(string title) => SessionTitle = title;
+
+    void OnControllerSessionListChanged(IReadOnlyList<RexSessionEntryInfo> sessions) => Sessions = sessions;
+
+    void OnControllerHostListChanged(IReadOnlyList<RexHostInfo> hosts) { } // HostCatalog already publishes
+
+    void OnControllerActivityChanged(RexActivityState state)
+    {
+        ShowActivityToast(state);
+        _ = NotifyActivityAsync(state);
+        PostToUi(UpdateTaskbarBadge);
+    }
+
+    /// <summary>OSC 7501 status → in-app toast (Shadcn Toaster), gated independently of system notifications.</summary>
+    void ShowActivityToast(RexActivityState state)
+    {
+        if (string.IsNullOrEmpty(state.Tone) || !ToastCenter.ShouldToast(state.Tone)) return;
+        var title = "awaex · " + char.ToUpperInvariant(state.Tone[0]) + state.Tone[1..];
+        var body = string.IsNullOrEmpty(state.Brief) ? ProgramStatusCatalog.Summary(state) : state.Brief!;
+        PostToUi(() => ToastCenter.Show(state.Tone, title, body, state.BlockId, state.WindowId));
+    }
+
+    /// <summary>OSC 7501 status → system notification, gated by the Notifications settings.</summary>
+    async Task NotifyActivityAsync(RexActivityState state)
+    {
+        if (!ProgramStatusCatalog.ShouldNotify(state.Tone)) return;
+        if (state.Tone == _lastNotifiedTone && state.BlockId == _lastNotifiedBlock) return;
+        _lastNotifiedTone = state.Tone;
+        _lastNotifiedBlock = state.BlockId;
+        try
+        {
+            var svc = Platform.Notifications;
+            if (svc is null || !svc.IsSupported) return;
+            var permission = await svc.GetPermissionAsync();
+            if (permission == NotificationPermission.Denied) return;
+            await svc.RegisterChannelAsync(new NotificationChannel("awaex.activity", "awaex Agent activity"));
+            await svc.ShowAsync(new NotificationRequest
+            {
+                Id = "awaex-activity-" + (state.BlockId ?? "session"),
+                    Title = "awaex · " + char.ToUpperInvariant(state.Tone[0]) + state.Tone[1..],
+                    Body = string.IsNullOrEmpty(state.Brief) ? ProgramStatusCatalog.Summary(state) : state.Brief!,
+                    ChannelId = "awaex.activity",
+                    Silent = !ToastCenter.ShouldPlaySystemSound(state.Tone),
+            });
+            if (ToastCenter.ShouldPlaySystemSound(state.Tone))
+                AppServices.PlayNotificationSound?.Invoke(NotificationSettings.SoundForTone(state.Tone));
+        }
+        catch { /* Notifications are best-effort on headless / unsupported hosts. */ }
+    }
+
+    /// <summary>Terminal-originated OSC 9 / OSC 777 notification → OS notification + in-app toast.</summary>
+    void ShowTerminalNotificationFromRex(string title, string body)
+    {
+        if (!NotificationSettings.ShouldShowTerminalNotifications()) return;
+        PostToUi(() =>
+        {
+            ToastCenter.Show(ToastKind.Info, title, body);
+            _ = ShowTerminalOsNotificationAsync(title, body);
+        });
+    }
+
+    async Task ShowTerminalOsNotificationAsync(string title, string body)
+    {
+        try
+        {
+            var svc = Platform.Notifications;
+            if (svc is null || !svc.IsSupported) return;
+            if (await svc.GetPermissionAsync() == NotificationPermission.Denied) return;
+            await svc.RegisterChannelAsync(new NotificationChannel("awaex.activity", "awaex Agent activity"));
+            bool silent = !NotificationSettings.ShouldPlaySound("working");
+            await svc.ShowAsync(new NotificationRequest
+            {
+                Id = "awaex-terminal-" + Environment.TickCount64.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Title = string.IsNullOrWhiteSpace(title) ? "awaex · Terminal" : title,
+                Body = body,
+                ChannelId = "awaex.activity",
+                Silent = silent,
+            });
+            if (!silent) AppServices.PlayNotificationSound?.Invoke("Attention");
+        }
+        catch { /* Notifications are best-effort on headless / unsupported hosts. */ }
+    }
+
+    /// <summary>Reflect the active attention count in the OS window caption when "Badge taskbar icon" is on.</summary>
+    void UpdateTaskbarBadge()
+    {
+        _ = NotificationSettingsVersion;
+        try
+        {
+            string title = ActivityBadgeText() + "awaex · Rex";
+            if (HostWindow is not null) HostWindow.Title = title;
+        }
+        catch { /* Title is best-effort on headless / unsupported hosts. */ }
+    }
+
+    void OnControllerViewChanged(RexSessionInfo info) =>
+        Reactive.Batch(() =>
+    {
+        WorkspaceLabel = string.IsNullOrEmpty(info.Label) ? "Rex 会话" : info.Label!;
+        Windows = info.Windows;
+        if (info.Sessions is not null) Sessions = info.Sessions;
+        if (!string.IsNullOrEmpty(info.SessionId)) CurrentSessionId = info.SessionId!;
+        ActiveWindowId = info.ActiveWindowId ?? string.Empty;
+    });
+
+    void OnControllerGridChanged(int cols, int rows, double cellWidthPx, double cellHeightPx) =>
+        Reactive.Batch(() =>
+    {
+        Cols = cols;
+        Rows = rows;
+    });
+
+    void OnControllerPanesChanged()
+    {
+        ClearFloatOverrides();
+        Reactive.Batch(() =>
+        {
+            if (_controller is null) return;
+            Panes = _controller.Panes;
+            Dividers = _controller.Dividers;
+            Floats = _controller.Floats;
+            FocusedBlockId = _controller.FocusedBlockId ?? string.Empty;
+        });
+    }
+
+    void OnLayoutCompleted(UIRoot root)
+    {
+        // Real typed characters (Shift case, IME, non-US layouts) arrive via the OS text-input
+        // channel, not KeyEvent.Text. The custom client makes DispatchTextInput deliver them here.
+        var host = _terminalHost.Current;
+        if (host is not null && host.CustomTextInputClient is null)
+        {
+            host.CustomTextInputClient = new TerminalTextInputClient(OnTerminalTextInput);
+            _textInputAttached = true;
+            host.Focus();
+        }
+        // Win32 delivers WM_SIZE inside the interactive border-drag loop and AwAUI raises
+        // LayoutCompleted on that frame. Resize here (not via RequestAfterLayout) so the VT
+        // grid reflows in the same frame as the window instead of trailing behind the drag.
+        RequestResize();
+    }
+
+    void RequestResize()
+    {
+        if (_controller is null) return;
+        var host = _terminalHost.Current;
+        double width = host is not null ? host.BoundingRect.Width : 0;
+        double height = host is not null ? host.BoundingRect.Height : 0;
+        if (width <= 0 || height <= 0)
+        {
+            var viewport = Root?.ViewportSize ?? default;
+            width = viewport.Width;
+            height = Math.Max(0, viewport.Height - 40);
+        }
+        if (width <= 0 || height <= 0) return;
+
+        if (_lastViewportKnown &&
+            Math.Abs(width - _lastViewportWidth) < 1 &&
+            Math.Abs(height - _lastViewportHeight) < 1)
+            return;
+        _lastViewportKnown = true;
+        _lastViewportWidth = width;
+        _lastViewportHeight = height;
+        _ = _controller.ResizeToViewport(width, height);
+    }
+
+    /// <summary>
+    /// Hiding the sidebar does NOT make the tabs disappear — they move to the bar above the
+    /// panes (toolbarLayout:"above"). Showing it moves them back into the sidebar ("right").
+    /// Both states persist.
+    /// </summary>
+    void ToggleSidebar() => SetSidebarVisible(!Reactive.Untrack(() => SidebarOpen));
+
+    void SetSidebarVisible(bool visible) => SetTabPlacement(visible ? "Right" : "Top");
+
+    /// <summary>Applies all four toolbar layouts: Top, Left, Right, Bottom.</summary>
+    void SetTabPlacement(string placement)
+    {
+        bool visible = placement is "Left" or "Right";
+        TabPlacement = placement;
+        SidebarOpen = visible;
+        SettingsStore.SetBool("interface.sidebar_visible", visible);
+        SettingsStore.SetString("interface.tab_placement", placement);
+        _lastViewportKnown = false;
+        Root?.RequestAfterLayout(RequestResize);
+    }
+
+    /// <summary>Settings ▸ Interface ▸ Tab Placement drives the same four layouts.</summary>
+    void ApplyTabPlacementFromSettings(string placement) => SetTabPlacement(placement);
+
+    /// <summary>设置是一个独立弹出窗口；同名窗口已存在时直接激活，不重复打开。</summary>
+    void OpenSettings()
+    {
+        WindowManager?.OpenOrActivate("awaex-settings", () =>
+        {
+            var options = new WindowOptions
+            {
+                Title = "awaex · Settings",
+                    Size = new Size(1080, 760),
+                    StartupLocation = WindowStartupLocation.CenterOwner,
+            };
+            WindowAppearance.Configure(options);
+            return new Window(options) { Content = new SettingsPage() };
+        }, owner: HostWindow);
+    }
+
+    void ApplyFontFromSettings(string family, double fontSizePx, double lineHeight)
+    {
+        _prefs.FontFamily = family;
+        _prefs.FontSizePx = fontSizePx;
+        _prefs.LineHeight = lineHeight;
+        _prefs.Save(Platform);
+        _controller?.SetFont(family, fontSizePx, lineHeight);
+        _lastViewportKnown = false;
+        RequestResize();
+    }
+
+    void ApplyDarkFromSettings(bool dark)
+    {
+        _prefs.Dark = dark;
+        _prefs.Save(Platform);
+        if (Root is not null) ShadcnTheme.SetDark(Root, dark);
+        if (HostWindow is not null) WindowAppearance.ApplyTheme(HostWindow, dark);
+        _ = _controller?.SetDark(dark);
+    }
+
+    /// <summary>Settings ▸ Interface ▸ Window / Themes ▸ Appearance → live window chrome.</summary>
+    void UpdateWindowAppearance()
+    {
+        TitlebarMode = SettingsStore.GetString("interface.titlebar_mode", "Default");
+        ShowWindowControls = SettingsStore.GetBool("interface.show_window_controls", true);
+        TransparentRoot = WindowAppearance.TransparentRoot;
+        if (HostWindow is not null) WindowAppearance.Apply(HostWindow);
+        _controller?.InvalidateCanvases();
+    }
+
+    /// <summary>
+    /// Pure-common settings changed in the settings window: refresh CSS vars / theme on every
+    /// registered root, sync reactive layout state, and re-measure the terminal viewport.
+    /// </summary>
+    void ApplyCommonFromSettings()
+    {
+        CommonSettings.ApplyAll();
+        string placement = SettingsStore.GetString("interface.tab_placement", "Right");
+        bool sidebarVisible = SettingsStore.GetBool("interface.sidebar_visible", placement is "Left" or "Right");
+        bool layoutChanged = TabPlacement != placement || SidebarOpen != sidebarVisible;
+        Reactive.Batch(() =>
+        {
+            TabPlacement = placement;
+            SidebarOpen = sidebarVisible;
+        });
+        UpdateWindowAppearance();
+        NotificationSettingsVersion++;
+        PostToUi(UpdateTaskbarBadge);
+        _controller?.InvalidateCanvases();
+        if (layoutChanged) _lastViewportKnown = false;
+        Root?.RequestAfterLayout(RequestResize);
+    }
+
+    /// <summary>Shared terminal / app options → active session and cached handler options.</summary>
+    void ApplyTerminalOptionsFromSettings(CommonSettings.TerminalOptions options)
+    {
+        options ??= CommonSettings.ReadTerminalOptions();
+        _terminalOptions = options;
+        _controller?.ApplyTerminalOptions(options);
+        _lastViewportKnown = false;
+        RequestResize();
+    }
+
+    void OnHostWindowStateChanged(Window w) => Maximized = w.WindowState == WindowState.Maximized;
+    void OnHostWindowInsetsChanged(Window w) => TitleBarInsets = w.TitleBarInsets;
+
+    static bool Contains(Rect rect, Point pt) =>
+        pt.X >= rect.X && pt.X <= rect.X + rect.Width && pt.Y >= rect.Y && pt.Y <= rect.Y + rect.Height;
+
+    /// <summary>
+    /// Report caption button hit-tests directly to Win32 so hovering the maximize button
+    /// returns HTMAXBUTTON and triggers Windows 11 Snap Layouts reliably.
+    /// </summary>
+    WindowHitTestKind HitTestWindowCaption(Point pt)
+    {
+        if (_maximizeButton.Current is { } max && Contains(max.BoundingRect, pt))
+            return WindowHitTestKind.MaximizeButton;
+        if (_minimizeButton.Current is { } min && Contains(min.BoundingRect, pt))
+            return WindowHitTestKind.MinimizeButton;
+        if (_closeButton.Current is { } close && Contains(close.BoundingRect, pt))
+            return WindowHitTestKind.CloseButton;
+        return WindowHitTestKind.Default;
+    }
+
+    void OnCaptionMinimize() => _ = HostWindow?.Minimize();
+    void OnCaptionToggleMaximize() => _ = HostWindow?.ToggleMaximize();
+    void OnCaptionClose() => HostWindow?.Close();
+
+    void ConnectFromSettings(string endpoint)
+    {
+        Endpoint = endpoint;
+        _prefs.Endpoint = endpoint;
+        _prefs.Save(Platform);
+        _ = _controller?.ConnectAsync(endpoint);
+    }
+
+    /// <summary>Restart the local Rex server: stop over RPC, relaunch via the rex CLI, then reconnect.</summary>
+    async Task<string> RestartLocalServerAsync()
+    {
+        var controller = _controller;
+        if (controller is null) return "Server control is unavailable.";
+        var stop = await controller.StopServerAsync();
+        if (stop != "Server stopped.") return stop;
+        var (ok, output) = await ServerProcess.RunAsync("server start");
+        if (!ok)
+        {
+            ServerCatalog.MarkStopped();
+            return output;
+        }
+        var endpoint = AppPreferences.DefaultEndpoint;
+        for (int i = 0; i < 40 && !RexLocalEndpoint.IsAvailable(endpoint); i++)
+            await Task.Delay(250);
+        ConnectFromSettings(endpoint);
+        return "Server restarted.";
+    }
+
+    void SelectWelcomeTab() => WelcomeSelected = true;
+    void CloseWelcomeTab() => FinishHello();
+
+    void FinishHello()
+    {
+        HelloPage.MarkCompleted();
+        ShowHello = false;
+        WelcomeSelected = false;
+    }
+
+    /// <summary>Selecting a sidebar row focuses the real Rex window and rebinds the data stream.</summary>
+    void OnWindowClick(string id)
+    {
+        WelcomeSelected = false;
+        ActiveWindowId = id;
+        _ = _controller?.FocusWindowAsync(id);
+    }
+
+    /// <summary>Clicking a session group header switches to that session.</summary>
+    void ActivateSession(string sessionId)
+    {
+        if (string.IsNullOrEmpty(sessionId)) return;
+        WelcomeSelected = false;
+        if (string.Equals(sessionId, Reactive.Untrack(() => CurrentSessionId), StringComparison.Ordinal)) return;
+        _ = _controller?.SelectSessionAsync(sessionId);
+    }
+
+    /// <summary>Clicking a window under any session switches session first when needed, then focuses it.</summary>
+    void OnSessionWindowClick(string sessionId, string windowId)
+    {
+        WelcomeSelected = false;
+        ActionHint = string.Empty;
+        _ = _controller?.FocusWindowInSessionAsync(sessionId, windowId);
+    }
+
+    void OnReconnectClick() => _ = ReconnectAsync();
+
+    async Task ReconnectAsync()
+    {
+        if (_controller is null) return;
+        await _controller.ConnectAsync(Reactive.Untrack(() => Endpoint));
+    }
+
+    void AdjustFontSize(double delta)
+    {
+        var c = _controller;
+        if (c is null) return;
+        ApplyFontFromSettings(c.FontFamily, c.FontSizePx + delta, c.LineHeight);
+    }
+
+    void ResetFontSize()
+    {
+        var c = _controller;
+        if (c is null) return;
+        ApplyFontFromSettings(c.FontFamily, 14, c.LineHeight);
+    }
+
+    // ── Multi-pane: rendering helpers, focus, divider drag, zoom/swap/move ──
+
+    const string PaneIdPrefix = "awaex-pane-";
+    const string DividerIdPrefix = "awaex-divider-";
+    const string PaneHandleIdPrefix = "awaex-pane-handle-";
+    const string FloatHeaderIdPrefix = "awaex-float-header-";
+    const string FloatGripIdPrefix = "awaex-float-grip-";
+    const string FloatMinIdPrefix = "awaex-float-min-";
+    const string FloatCloseIdPrefix = "awaex-float-close-";
+    const string FloatRestoreIdPrefix = "awaex-float-restore-";
+
+    static string PaneElementId(string blockId) => PaneIdPrefix + blockId;
+    static string PaneHandleId(string blockId) => PaneHandleIdPrefix + blockId;
+    static string FloatHeaderId(string blockId) => FloatHeaderIdPrefix + blockId;
+    static string FloatGripId(string blockId) => FloatGripIdPrefix + blockId;
+    static string FloatMinId(string blockId) => FloatMinIdPrefix + blockId;
+    static string FloatCloseId(string blockId) => FloatCloseIdPrefix + blockId;
+    static string FloatRestoreId(string blockId) => FloatRestoreIdPrefix + blockId;
+
+    static string? StripIdPrefix(string? id, string prefix) =>
+        id is not null && id.StartsWith(prefix, StringComparison.Ordinal)
+        ? id.Substring(prefix.Length)
+        : null;
+
+    static string? PaneBlockIdFromId(string? id) => StripIdPrefix(id, PaneIdPrefix);
+
+    static string ShortBlockId(string? id)
+    {
+        if (string.IsNullOrEmpty(id)) return "pane";
+        int i = id!.LastIndexOf(':');
+        var tail = i >= 0 && i + 1 < id.Length ? id.Substring(i + 1) : id;
+        return tail.Length > 6 ? tail.Substring(tail.Length - 6) : tail;
+    }
+
+    static string FloatKey(RexFloatInfo f) => f.LayerId ?? f.BlockId ?? "float";
+    string FloatTitle(TerminalPane p) => "浮动 · " + ShortBlockId(p.BlockId);
+    string FloatLabel(RexFloatInfo f) => "浮动 · " + ShortBlockId(f.BlockId);
+
+    int TiledCount()
+    {
+        int n = 0;
+        foreach (var p in Panes)
+            if (p.Float is null) n++;
+        return n;
+    }
+
+    string PaneClass(TerminalPane p)
+    {
+        if (p.Float is not null)
+            return p.IsFocused
+            ? "awaex-terminal-pane awaex-terminal-pane-float awaex-terminal-pane-focused"
+            : "awaex-terminal-pane awaex-terminal-pane-float";
+        return p.IsFocused && Panes.Count > 1
+            ? "awaex-terminal-pane awaex-terminal-pane-focused"
+            : "awaex-terminal-pane";
+    }
+
+    static string PaneStyle(TerminalPane p)
+    {
+        var r = p.Rect;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        int z = p.Float is { } f ? 100 + f.ZIndex : 1;
+        return string.Create(inv,
+            $"left:{r.X:0.##}px;top:{r.Y:0.##}px;width:{r.W:0.##}px;height:{r.H:0.##}px;z-index:{z};display:{(p.Visible ? "block" : "none")};");
+    }
+
+    static string DividerKey(DividerRect d) =>
+        string.Join(".", d.Path) + ":" + d.Index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    static string DividerElementId(DividerRect d) => DividerIdPrefix + DividerKey(d);
+
+    static string DividerClass(DividerRect d) => d.Axis == RexLayoutAxis.Horizontal
+        ? "awaex-pane-divider awaex-pane-divider-horizontal"
+        : "awaex-pane-divider awaex-pane-divider-vertical";
+
+    static string DividerStyle(DividerRect d)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        return string.Create(inv,
+            $"left:{d.X:0.##}px;top:{d.Y:0.##}px;width:{d.W:0.##}px;height:{d.H:0.##}px;");
+    }
+
+    DividerRect? FindDivider(string? elementId)
+    {
+        if (elementId is null || !elementId.StartsWith(DividerIdPrefix, StringComparison.Ordinal)) return null;
+        var key = elementId.Substring(DividerIdPrefix.Length);
+        foreach (var d in Dividers)
+            if (DividerKey(d) == key) return d;
+        return null;
+    }
+
+    void OnPanePointerEnter(string blockId)
+    {
+        if (!SettingsStore.GetBool("interface.focus_follows_mouse", true)) return;
+        if (string.Equals(blockId, Reactive.Untrack(() => FocusedBlockId), StringComparison.Ordinal)) return;
+        _ = _controller?.FocusPaneAsync(blockId);
+    }
+
+    void OnPanePointerDown(PointerEvent e)
+    {
+        ActionHint = string.Empty;
+        e.StopPropagation();
+        var blockId = PaneBlockIdFromId(e.CurrentTarget?.Id);
+        TerminalPane? pane = null;
+        if (!string.IsNullOrEmpty(blockId))
+        {
+            pane = _controller?.GetPane(blockId!);
+            if (pane?.Float is { } f)
+                _ = _controller?.FocusFloatPaneAsync(blockId!, f.LayerId);
+            else
+                _ = _controller?.FocusPaneAsync(blockId!);
+        }
+        _terminalHost.Current?.Focus();
+        _ = _controller?.SendFocusAsync(true);
+
+        if (pane is null || blockId is null) return;
+        // Only the primary mouse button starts a text selection.
+        if ((e.Button & (PointerButtons.Right | PointerButtons.Middle)) != 0) return;
+        if (!TryPaneCell(e, pane, out int row, out int col)) return;
+
+        _selectionBlockId = blockId;
+        _selectionPointerId = e.PointerId;
+        _selectionAnchorRow = row;
+        _selectionAnchorCol = col;
+        _selectionLastRow = row;
+        _selectionLastCol = col;
+        _selectionMoved = false;
+        try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
+        _controller?.SetSelection(row, col, row, col);
+    }
+
+    void OnPanePointerMove(PointerEvent e)
+    {
+        var blockId = _selectionBlockId;
+        if (blockId is null || e.PointerId != _selectionPointerId) return;
+        var pane = _controller?.GetPane(blockId);
+        if (pane is null) return;
+        if (!TryPaneCell(e, pane, out int row, out int col)) return;
+        if (row == _selectionLastRow && col == _selectionLastCol) return;
+        _selectionLastRow = row;
+        _selectionLastCol = col;
+        if (row != _selectionAnchorRow || col != _selectionAnchorCol)
+            _selectionMoved = true;
+        _controller?.SetSelection(_selectionAnchorRow, _selectionAnchorCol, row, col);
+    }
+
+    void OnPanePointerUp(PointerEvent e)
+    {
+        if (_selectionBlockId is null || e.PointerId != _selectionPointerId) return;
+        bool moved = _selectionMoved;
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        ResetSelectionDrag();
+        if (!moved) _controller?.ClearSelection();
+        else if (_terminalOptions.CopyOnSelection) _ = AutoCopySelectionAsync();
+    }
+
+    async Task AutoCopySelectionAsync()
+    {
+        var selected = _controller?.GetSelectedText();
+        if (string.IsNullOrEmpty(selected)) return;
+        try
+        {
+            await Platform.Clipboard.SetTextAsync(selected);
+            _controller?.FlashSelection();
+        }
+        catch { }
+    }
+
+    void OnPanePointerCancel(PointerEvent e)
+    {
+        if (_selectionBlockId is null || e.PointerId != _selectionPointerId) return;
+        bool moved = _selectionMoved;
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        ResetSelectionDrag();
+        if (!moved) _controller?.ClearSelection();
+    }
+
+    void ResetSelectionDrag()
+    {
+        _selectionBlockId = null;
+        _selectionLastRow = -1;
+        _selectionLastCol = -1;
+        _selectionMoved = false;
+    }
+
+    bool TryPaneCell(PointerEvent e, TerminalPane pane, out int row, out int col)
+    {
+        row = 0;
+        col = 0;
+        var host = _terminalHost.Current;
+        var bounds = host?.GetBoundingClientRect();
+        double lx = e.Position.X - (bounds?.X ?? 0);
+        double ly = e.Position.Y - (bounds?.Y ?? 0);
+        double cellW = pane.Canvas.CellWidthPx > 0 ? pane.Canvas.CellWidthPx : (_controller?.CellWidthPx ?? 8);
+        double cellH = pane.Canvas.CellHeightPx > 0 ? pane.Canvas.CellHeightPx : (_controller?.CellHeightPx ?? 16);
+        if (cellW <= 0) cellW = 8;
+        if (cellH <= 0) cellH = 16;
+        double contentX = pane.Rect.X;
+        double contentY = pane.Rect.Y + (pane.Float is not null ? PaneLayout.FloatHeaderHeight : 0);
+        int cols = pane.Cols > 0 ? pane.Cols : (_controller?.Cols ?? 80);
+        int rows = pane.Rows > 0 ? pane.Rows : (_controller?.Rows ?? 24);
+        if (cols <= 0) cols = 1;
+        if (rows <= 0) rows = 1;
+        col = (int)Math.Floor((lx - contentX) / cellW);
+        row = (int)Math.Floor((ly - contentY) / cellH);
+        col = Math.Clamp(col, 0, cols - 1);
+        row = Math.Clamp(row, 0, rows - 1);
+        return true;
+    }
+
+    void StopPointerEvent(PointerEvent e) => e.StopPropagation();
+
+    // ── Floating layer actions & drag ──
+
+    RexFloatInfo? FindFloat(string? blockId)
+    {
+        if (string.IsNullOrEmpty(blockId)) return null;
+        foreach (var f in Reactive.Untrack(() => Floats))
+        {
+            foreach (var id in f.AllBlockIds)
+                if (string.Equals(id, blockId, StringComparison.Ordinal)) return f;
+        }
+        return null;
+    }
+
+    void OnFloatMinimizeClick(PointerEvent e)
+    {
+        e.StopPropagation();
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, FloatMinIdPrefix);
+        var f = FindFloat(blockId);
+        if (f?.LayerId is { Length: > 0 } layerId)
+            _ = _controller?.SetLayerStateAsync(layerId, true);
+    }
+
+    void OnFloatCloseClick(PointerEvent e)
+    {
+        e.StopPropagation();
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, FloatCloseIdPrefix);
+        var f = FindFloat(blockId);
+        if (f?.LayerId is { Length: > 0 } layerId)
+            _ = _controller?.CloseLayerAsync(layerId);
+    }
+
+    void OnFloatRestoreClick(PointerEvent e)
+    {
+        e.StopPropagation();
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, FloatRestoreIdPrefix);
+        var f = FindFloat(blockId);
+        if (f?.LayerId is { Length: > 0 } layerId)
+            _ = _controller?.SetLayerStateAsync(layerId, false, true);
+    }
+
+    void OnFloatHeaderPointerDown(PointerEvent e)
+    {
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, FloatHeaderIdPrefix);
+        var f = FindFloat(blockId);
+        if (f is null || string.IsNullOrEmpty(f.LayerId)) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        e.CurrentTarget?.SetPointerCapture(e.PointerId);
+        BeginFloatDrag(f, blockId!, "move", e);
+    }
+
+    void OnFloatHeaderPointerMove(PointerEvent e)
+    {
+        if (_floatDragMode != "move") return;
+        e.StopPropagation();
+        e.PreventDefault();
+        double dx = (e.Position.X - _floatDragStartX) / Math.Max(1, _floatDragViewportW);
+        double dy = (e.Position.Y - _floatDragStartY) / Math.Max(1, _floatDragViewportH);
+        var b = PaneLayout.MoveFloatBounds(_floatDragOrigX, _floatDragOrigY,
+            _floatDragOrigW, _floatDragOrigH, dx, dy);
+        _floatDragCurX = b.X; _floatDragCurY = b.Y; _floatDragCurW = b.W; _floatDragCurH = b.H;
+        ApplyFloatDragVisual();
+    }
+
+    void OnFloatHeaderPointerUp(PointerEvent e)
+    {
+        if (_floatDragMode != "move") return;
+        EndFloatDrag(e, commit: true);
+    }
+
+    void OnFloatHeaderPointerCancel(PointerEvent e)
+    {
+        if (_floatDragMode != "move") return;
+        EndFloatDrag(e, commit: false);
+    }
+
+    void OnFloatGripPointerDown(PointerEvent e)
+    {
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, FloatGripIdPrefix);
+        var f = FindFloat(blockId);
+        if (f is null || string.IsNullOrEmpty(f.LayerId)) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        e.CurrentTarget?.SetPointerCapture(e.PointerId);
+        BeginFloatDrag(f, blockId!, "resize", e);
+    }
+
+    void OnFloatResizePointerMove(PointerEvent e)
+    {
+        if (_floatDragMode != "resize") return;
+        e.StopPropagation();
+        e.PreventDefault();
+        double dx = (e.Position.X - _floatDragStartX) / Math.Max(1, _floatDragViewportW);
+        double dy = (e.Position.Y - _floatDragStartY) / Math.Max(1, _floatDragViewportH);
+        var b = PaneLayout.ResizeFloatBounds(_floatDragOrigX, _floatDragOrigY,
+            _floatDragOrigW, _floatDragOrigH, dx, dy);
+        _floatDragCurX = b.X; _floatDragCurY = b.Y; _floatDragCurW = b.W; _floatDragCurH = b.H;
+        ApplyFloatDragVisual();
+        _controller?.PreviewFloatBounds(_floatDragLayerId!, b.X, b.Y, b.W, b.H);
+    }
+
+    void OnFloatResizePointerUp(PointerEvent e)
+    {
+        if (_floatDragMode != "resize") return;
+        EndFloatDrag(e, commit: true);
+    }
+
+    void OnFloatResizePointerCancel(PointerEvent e)
+    {
+        if (_floatDragMode != "resize") return;
+        EndFloatDrag(e, commit: false);
+    }
+
+    static Element? FindElementById(Element? root, string id)
+    {
+        if (root is null) return null;
+        if (string.Equals(root.Id, id, StringComparison.Ordinal)) return root;
+        foreach (var child in root.ElementChildren)
+        {
+            var found = FindElementById(child, id);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    void BeginFloatDrag(RexFloatInfo f, string blockId, string mode, PointerEvent e)
+    {
+        ClearFloatOverrides();
+        var host = _terminalHost.Current;
+        double hostW = host is not null ? host.BoundingRect.Width : 0;
+        double hostH = host is not null ? host.BoundingRect.Height : 0;
+        _floatDragViewportW = _lastViewportWidth > 0 ? _lastViewportWidth : Math.Max(1, hostW);
+        _floatDragViewportH = _lastViewportHeight > 0 ? _lastViewportHeight : Math.Max(1, hostH);
+        _floatDragLayerId = f.LayerId;
+        _floatDragBlockId = blockId;
+        _floatDragMode = mode;
+        _floatDragStartX = e.Position.X;
+        _floatDragStartY = e.Position.Y;
+        _floatDragOrigX = _floatDragCurX = f.X;
+        _floatDragOrigY = _floatDragCurY = f.Y;
+        _floatDragOrigW = _floatDragCurW = f.W;
+        _floatDragOrigH = _floatDragCurH = f.H;
+        _floatDragElements = new List<(Element, PaneRect)>();
+        _floatOverrideElements = new List<Element>();
+        if (host is null) return;
+        foreach (var p in Reactive.Untrack(() => Panes))
+        {
+            if (p.Float is null || !string.Equals(p.Float.LayerId, f.LayerId, StringComparison.Ordinal)) continue;
+            if (!p.Visible) continue;
+            var el = FindElementById(host, PaneElementId(p.BlockId));
+            if (el is null) continue;
+            _floatDragElements.Add((el, p.Rect));
+            _floatOverrideElements.Add(el);
+        }
+    }
+
+    void ApplyFloatDragVisual()
+    {
+        if (_floatDragElements is null) return;
+        double vw = _floatDragViewportW, vh = _floatDragViewportH;
+        double origLayerX = _floatDragOrigX * vw, origLayerY = _floatDragOrigY * vh;
+        double newLayerX = _floatDragCurX * vw, newLayerY = _floatDragCurY * vh;
+        double origLayerW = Math.Max(1, _floatDragOrigW * vw);
+        double origLayerH = Math.Max(1, _floatDragOrigH * vh);
+        double fx = _floatDragCurW * vw / origLayerW;
+        double fy = _floatDragCurH * vh / origLayerH;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        bool move = _floatDragMode == "move";
+        foreach (var (el, rect) in _floatDragElements)
+        {
+            double lx, ly, lw, lh;
+            if (move)
+            {
+                lx = rect.X + (newLayerX - origLayerX);
+                ly = rect.Y + (newLayerY - origLayerY);
+                lw = rect.W;
+                lh = rect.H;
+            }
+            else
+            {
+                lx = newLayerX + (rect.X - origLayerX) * fx;
+                ly = newLayerY + (rect.Y - origLayerY) * fy;
+                lw = rect.W * fx;
+                lh = rect.H * fy;
+            }
+            el.SetStyleOverride("left", lx.ToString("0.##", inv) + "px");
+            el.SetStyleOverride("top", ly.ToString("0.##", inv) + "px");
+            el.SetStyleOverride("width", lw.ToString("0.##", inv) + "px");
+            el.SetStyleOverride("height", lh.ToString("0.##", inv) + "px");
+        }
+    }
+
+    void ClearFloatOverrides()
+    {
+        var list = _floatOverrideElements;
+        _floatOverrideElements = null;
+        if (list is null) return;
+        foreach (var el in list)
+        {
+            try
+            {
+                el.SetStyleOverride("left", null);
+                el.SetStyleOverride("top", null);
+                el.SetStyleOverride("width", null);
+                el.SetStyleOverride("height", null);
+            }
+            catch { }
+        }
+    }
+
+    void EndFloatDrag(PointerEvent e, bool commit)
+    {
+        e.StopPropagation();
+        e.PreventDefault();
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        var layerId = _floatDragLayerId;
+        var blockId = _floatDragBlockId;
+        bool changed =
+            Math.Abs(_floatDragCurX - _floatDragOrigX) > 1e-6 ||
+            Math.Abs(_floatDragCurY - _floatDragOrigY) > 1e-6 ||
+            Math.Abs(_floatDragCurW - _floatDragOrigW) > 1e-6 ||
+            Math.Abs(_floatDragCurH - _floatDragOrigH) > 1e-6;
+        double x = _floatDragCurX, y = _floatDragCurY, w = _floatDragCurW, h = _floatDragCurH;
+        _floatDragLayerId = null;
+        _floatDragBlockId = null;
+        _floatDragMode = null;
+        _floatDragElements = null;
+        if (!commit || string.IsNullOrEmpty(layerId) || !changed)
+        {
+            if (!commit && _floatDragMode == "resize" && !string.IsNullOrEmpty(layerId))
+                _controller?.PreviewFloatBounds(layerId!, _floatDragOrigX, _floatDragOrigY,
+                _floatDragOrigW, _floatDragOrigH);
+            ClearFloatOverrides();
+            if (commit && !string.IsNullOrEmpty(blockId))
+            {
+                var f = FindFloat(blockId);
+                _ = _controller?.FocusFloatPaneAsync(blockId!, f?.LayerId);
+            }
+            return;
+        }
+        _ = CommitFloatDragAsync(layerId!, blockId, x, y, w, h);
+    }
+
+    async Task CommitFloatDragAsync(string layerId, string? blockId, double x, double y, double w, double h)
+    {
+        var c = _controller;
+        if (c is not null) await c.ResizeLayerAsync(layerId, x, y, w, h);
+        PostToUi(() =>
+        {
+            ClearFloatOverrides();
+            if (!string.IsNullOrEmpty(blockId))
+            {
+                var f = FindFloat(blockId);
+                _ = _controller?.FocusFloatPaneAsync(blockId!, f?.LayerId);
+            }
+        });
+    }
+
+    // ── Header dock drag for tiled panes (center = swap, edge = move_block) ──
+
+    void OnDockHandlePointerDown(PointerEvent e)
+    {
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, PaneHandleIdPrefix);
+        if (string.IsNullOrEmpty(blockId)) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        e.CurrentTarget?.SetPointerCapture(e.PointerId);
+        _dockDragBlockId = blockId;
+        _dockTargetBlockId = null;
+        _dockZone = null;
+        HideDockGuide();
+        _terminalHost.Current?.Focus();
+    }
+
+    void OnDockHandlePointerMove(PointerEvent e)
+    {
+        var source = _dockDragBlockId;
+        if (source is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        var host = _terminalHost.Current;
+        if (host is null) return;
+        var bounds = host.GetBoundingClientRect();
+        double lx = e.Position.X - bounds.X;
+        double ly = e.Position.Y - bounds.Y;
+        TerminalPane? target = null;
+        string? zone = null;
+        foreach (var p in Reactive.Untrack(() => Panes))
+        {
+            if (p.Float is not null || !p.Visible) continue;
+            if (string.Equals(p.BlockId, source, StringComparison.Ordinal)) continue;
+            var r = p.Rect;
+            if (r.W <= 0 || r.H <= 0) continue;
+            if (lx < r.X || lx > r.X + r.W || ly < r.Y || ly > r.Y + r.H) continue;
+            double rx = (lx - r.X) / r.W;
+            double ry = (ly - r.Y) / r.H;
+            var z = PaneLayout.ClassifyDockZone(rx, ry);
+            if (z is null) continue;
+            target = p;
+            zone = z;
+            break;
+        }
+        if (target is null || zone is null)
+        {
+            _dockTargetBlockId = null;
+            _dockZone = null;
+            HideDockGuide();
+            return;
+        }
+        _dockTargetBlockId = target.BlockId;
+        _dockZone = zone;
+        ShowDockGuide(target.Rect, zone);
+    }
+
+    void OnDockHandlePointerUp(PointerEvent e)
+    {
+        if (_dockDragBlockId is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        var source = _dockDragBlockId;
+        var target = _dockTargetBlockId;
+        var zone = _dockZone;
+        _dockDragBlockId = null;
+        _dockTargetBlockId = null;
+        _dockZone = null;
+        HideDockGuide();
+        if (source is null || target is null || zone is null) return;
+        if (zone == "center")
+        {
+            _ = _controller?.SwapBlocksAsync(source, target);
+            return;
+        }
+        string side = zone is "left" or "top" ? "before" : "after";
+        string direction = zone is "left" or "right" ? "horizontal" : "vertical";
+        _ = _controller?.MoveBlockAsync(source, target, side, direction);
+    }
+
+    void OnDockHandlePointerCancel(PointerEvent e)
+    {
+        if (_dockDragBlockId is null) return;
+        e.StopPropagation();
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        _dockDragBlockId = null;
+        _dockTargetBlockId = null;
+        _dockZone = null;
+        HideDockGuide();
+    }
+
+    void ShowDockGuide(PaneRect r, string zone)
+    {
+        var guide = _dockGuide.Current;
+        if (guide is null) return;
+        double x = r.X, y = r.Y, w = r.W, h = r.H;
+        switch (zone)
+        {
+            case "left": w /= 2; break;
+            case "right": x += w / 2; w /= 2; break;
+            case "top": h /= 2; break;
+            case "bottom": y += h / 2; h /= 2; break;
+        }
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        guide.SetStyleOverride("display", "block");
+        guide.SetStyleOverride("left", x.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("top", y.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("width", w.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("height", h.ToString("0.##", inv) + "px");
+    }
+
+    void HideDockGuide() => _dockGuide.Current?.SetStyleOverride("display", "none");
+
+    void OnDividerPointerDown(PointerEvent e)
+    {
+        var d = FindDivider(e.CurrentTarget?.Id);
+        if (d is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        e.CurrentTarget?.SetPointerCapture(e.PointerId);
+        _dragDivider = d;
+        _dragStart = d.Axis == RexLayoutAxis.Horizontal ? e.Position.X : e.Position.Y;
+        _dragShares = d.Shares.ToArray();
+    }
+
+    void OnDividerPointerMove(PointerEvent e)
+    {
+        var d = _dragDivider;
+        if (d is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        double pos = d.Axis == RexLayoutAxis.Horizontal ? e.Position.X : e.Position.Y;
+        var shares = PaneLayout.DragShares(d.Shares, d.Index, pos - _dragStart, d.Length, PaneLayout.MinPaneSize);
+        _dragShares = shares;
+        // Live preview: reflow panes and their VT grids on every pointer move, not just on release.
+        _controller?.PreviewLayoutShares(d.Path, shares);
+    }
+
+    void OnDividerPointerUp(PointerEvent e)
+    {
+        var d = _dragDivider;
+        if (d is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        var shares = _dragShares ?? d.Shares.ToArray();
+        double ratio = shares.Length > d.Index ? shares[d.Index] : 0.5;
+        var before = d.BeforeBlockId;
+        var after = d.AfterBlockId;
+        EndDividerDrag(e);
+        if (!string.IsNullOrEmpty(before) && !string.IsNullOrEmpty(after))
+        {
+            string direction = d.Axis == RexLayoutAxis.Horizontal ? "horizontal" : "vertical";
+            _ = CommitDividerDragAsync(d.Path, d.Shares, before!, after!, direction, ratio);
+        }
+    }
+
+    async Task CommitDividerDragAsync(IReadOnlyList<int> path, IReadOnlyList<double> originalShares,
+        string before, string after, string direction, double ratio)
+    {
+        var c = _controller;
+        if (c is null) return;
+        bool ok = await c.ResizePaneAsync(before, after, direction, ratio);
+        if (!ok)
+        {
+            // Server rejected the split change: roll back the live preview.
+            c.PreviewLayoutShares(path, originalShares);
+            _ = c.RefreshViewAsync();
+        }
+    }
+
+    void OnDividerPointerCancel(PointerEvent e)
+    {
+        var d = _dragDivider;
+        if (d is null) return;
+        e.StopPropagation();
+        _controller?.PreviewLayoutShares(d.Path, d.Shares);
+        EndDividerDrag(e);
+    }
+
+    void EndDividerDrag(PointerEvent e)
+    {
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        _dragDivider = null;
+        _dragShares = null;
+        _dragGuide.Current?.SetStyleOverride("display", "none");
+    }
+
+    void ShowDragGuide(DividerRect d, double delta)
+    {
+        var guide = _dragGuide.Current;
+        if (guide is null) return;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        double left = d.Axis == RexLayoutAxis.Horizontal ? d.X + delta : d.X;
+        double top = d.Axis == RexLayoutAxis.Horizontal ? d.Y : d.Y + delta;
+        guide.SetStyleOverride("display", "block");
+        guide.SetStyleOverride("left", left.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("top", top.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("width", d.W.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("height", d.H.ToString("0.##", inv) + "px");
+    }
+
+    void TogglePaneZoom()
+    {
+        var blockId = Reactive.Untrack(() => FocusedBlockId);
+        _ = _controller?.ZoomBlockAsync(string.IsNullOrEmpty(blockId) ? null : blockId, null);
+    }
+
+    void SwapFocusedWithNext()
+    {
+        var blockId = Reactive.Untrack(() => FocusedBlockId);
+        var panes = Reactive.Untrack(() => Panes);
+        if (panes.Count < 2 || string.IsNullOrEmpty(blockId)) return;
+        int index = -1;
+        for (int i = 0; i < panes.Count; i++)
+            if (string.Equals(panes[i].BlockId, blockId, StringComparison.Ordinal)) { index = i; break; }
+        if (index < 0) return;
+        var next = panes[(index + 1) % panes.Count].BlockId;
+        if (string.Equals(next, blockId, StringComparison.Ordinal)) return;
+        _ = _controller?.SwapBlocksAsync(blockId, next);
+    }
+
+    void MoveFocusedBesideNext(string direction)
+    {
+        var blockId = Reactive.Untrack(() => FocusedBlockId);
+        var panes = Reactive.Untrack(() => Panes);
+        if (panes.Count < 2 || string.IsNullOrEmpty(blockId)) return;
+        int index = -1;
+        for (int i = 0; i < panes.Count; i++)
+            if (string.Equals(panes[i].BlockId, blockId, StringComparison.Ordinal)) { index = i; break; }
+        if (index < 0) return;
+        var anchor = panes[(index + 1) % panes.Count].BlockId;
+        if (string.Equals(anchor, blockId, StringComparison.Ordinal)) return;
+        _ = _controller?.MoveBlockAsync(blockId, anchor, "after", direction);
+    }
+
+    void OnTerminalPointerDown(PointerEvent e)
+    {
+        if (WelcomeSelected) return;
+        ActionHint = string.Empty;
+        e.CurrentTarget?.Focus();
+        _terminalHost.Current?.Focus();
+        _ = _controller?.SendFocusAsync(true);
+    }
+
+    /// <summary>
+    /// Keyboard routing: application shortcuts first, then the OS text-input channel for real
+    /// characters, then client.key for every other key (Ctrl+C/D/L/A/E/U/W/K/Z, arrows, Tab,
+    /// Esc, F-keys, Alt combos...) so Rex's Lua bindings and the terminal receive them.
+    /// </summary>
+    void OnKeyDown(KeyEvent e)
+    {
+        // Find Bar owns Escape/Enter and lets the focused input handle typing/editing.
+        if (FindOpen)
+        {
+            if (e.PhysicalKey == PhysicalKey.Escape)
+            {
+                e.PreventDefault();
+                e.StopPropagation();
+                CloseFind();
+                return;
+            }
+            if (e.PhysicalKey is PhysicalKey.Enter or PhysicalKey.NumpadEnter)
+            {
+                e.PreventDefault();
+                e.StopPropagation();
+                FindStep((e.Modifiers & KeyModifiers.Shift) != 0);
+                return;
+            }
+            return;
+        }
+        // InputManager.PreviewKeyDown handler (registered in OnMount): window-level and
+        // independent of which child has focus. Stop the bubble so element handlers don't
+        // run the same shortcut twice.
+        e.StopPropagation();
+        // Palette / session switcher / tab editor have their own Root-level PreviewKeyDown
+        // handlers and own every key while open.
+        if (PaletteOpen || SessionSwitcherOpen || TabEditorOpen) return;
+
+        if (SettingsStore.GetBool("interface.show_tab_shortcuts_modifiers", true) &&
+            (e.Modifiers & (KeyModifiers.Control | KeyModifiers.Meta | KeyModifiers.Alt)) != 0)
+            FlashTabShortcutBadges();
+
+        var chord = CommandCatalog.ChordOf(e.PhysicalKey, e.Key, e.Modifiers);
+        // Rex server-side Lua (init.lua) bindings see their keys first.
+        if (MatchesLuaBinding(chord))
+        {
+            var luaKey = SessionController.FormatKey(e);
+            if (luaKey.Length != 0)
+            {
+                e.PreventDefault();
+                _ = _controller?.SendKeyAsync(luaKey);
+                return;
+            }
+        }
+        var id = ShortcutStore.Resolve(chord);
+        if (id is not null && RunCommand(id))
+        {
+            e.PreventDefault();
+            return;
+        }
+        if (ActivityOpen || WelcomeSelected) return; // overlays / welcome tab keep keys out of the terminal
+        if (!IsTerminalEvent(e.Target)) return;
+
+        var mods = e.Modifiers;
+        bool command = (mods & (KeyModifiers.Control | KeyModifiers.Meta | KeyModifiers.Alt)) != 0;
+        string key = SessionController.FormatKey(e);
+        if (key.Length == 0) return;
+        e.PreventDefault();
+
+        // Printable characters are delivered by TerminalTextInputClient.Commit; sending them
+        // again through client.key would double every keystroke.
+        if (_textInputAttached && !command && (key.Length == 1 || key == "space")) return;
+        _ = _controller?.SendKeyAsync(key);
+    }
+
+    System.Threading.Timer? _modifierHintTimer;
+
+    void FlashTabShortcutBadges()
+    {
+        var root = Root;
+        if (root is null) return;
+        root.RootElement.SetAttributeOverride("data-awaex-modifiers-held", "true");
+        int delay = (int)Math.Clamp(SettingsStore.GetDouble("interface.tab_shortcut_delay", 700), 100, 2000);
+        if (_modifierHintTimer is null)
+            _modifierHintTimer = new System.Threading.Timer(_ =>
+                PostToUi(() => Root?.RootElement.SetAttributeOverride("data-awaex-modifiers-held", "false")),
+                null, delay, System.Threading.Timeout.Infinite);
+        else
+            _modifierHintTimer.Change(delay, System.Threading.Timeout.Infinite);
+    }
+
+    /// <summary>
+    /// Single dispatch point for the command table: shortcuts, palette rows and buttons all
+    /// land here, so a key has exactly one meaning.
+    /// </summary>
+    bool RunCommand(string id)
+    {
+        var cmd = CommandCatalog.Find(id);
+        if (cmd is null) return false;
+        ActionHint = _terminalOptions.ShowKeySequenceHints ? cmd.Title : string.Empty;
+        switch (id)
+        {
+            case "window.toggleFullScreen": ToggleFullScreen(); break;
+            case "window.close": case "tab.close": CloseFocusedPaneOrWindow(); break;
+            case "app.commandPalette": OpenPalette(); break;
+            case "app.settings": OpenSettings(); break;
+            case "app.diagnostics": OpenSettings(); break;
+            case "app.reloadPlugins": _ = ReloadClientLuaAsync(); break;
+            case "app.refreshView": RefreshView(); break;
+            case "app.undoClose": UndoClose(); break;
+            case "session.new": NewSession(); break;
+            case "session.change": OpenSessionSwitcher(); break;
+            case "session.next": CycleSession(1); break;
+            case "session.previous": CycleSession(-1); break;
+            case "session.rename": OpenSessionSwitcher(); break;
+            case "session.close": CloseCurrentSession(); break;
+            case "tab.new": NewWindow(); break;
+            case "tab.rename": OpenTabEditor(); break;
+            case "tab.closeOthers": CloseOtherWindows(Reactive.Untrack(() => ActiveWindowId)); break;
+            case "tab.next": _ = _controller?.CycleWindowAsync(true); break;
+            case "tab.previous": _ = _controller?.CycleWindowAsync(false); break;
+            case "tab.moveBackward": MoveActiveWindow(-1); break;
+            case "tab.moveForward": MoveActiveWindow(1); break;
+            case "tab.goTo1": GoToWindow(0); break;
+            case "tab.goTo2": GoToWindow(1); break;
+            case "tab.goTo3": GoToWindow(2); break;
+            case "tab.goTo4": GoToWindow(3); break;
+            case "tab.goTo5": GoToWindow(4); break;
+            case "tab.goTo6": GoToWindow(5); break;
+            case "tab.goTo7": GoToWindow(6); break;
+            case "tab.goTo8": GoToWindow(7); break;
+            case "tab.goTo9": GoToWindow(8); break;
+            case "pane.splitRight": SplitHorizontal(); break;
+            case "pane.splitLeft": SplitDirection("left"); break;
+            case "pane.splitDown": SplitVertical(); break;
+            case "pane.splitUp": SplitDirection("up"); break;
+            case "pane.splitBestFit": SplitDirection("auto"); break;
+            case "pane.focusLeft": _ = _controller?.FocusDirectionAsync("left"); break;
+            case "pane.focusRight": _ = _controller?.FocusDirectionAsync("right"); break;
+            case "pane.focusUp": _ = _controller?.FocusDirectionAsync("up"); break;
+            case "pane.focusDown": _ = _controller?.FocusDirectionAsync("down"); break;
+            case "pane.focusNext": _ = _controller?.FocusNextPaneAsync(false); break;
+            case "pane.focusPrevious": _ = _controller?.FocusNextPaneAsync(true); break;
+            case "pane.zoom": TogglePaneZoom(); break;
+            case "pane.swapNext": SwapFocusedWithNext(); break;
+            case "pane.moveLeft": SwapFocusedWithDirection("left"); break;
+            case "pane.moveRight": SwapFocusedWithDirection("right"); break;
+            case "pane.moveUp": SwapFocusedWithDirection("up"); break;
+            case "pane.moveDown": SwapFocusedWithDirection("down"); break;
+            case "pane.closeOthers": CloseOtherPanes(); break;
+            case "pane.shrinkWidth": ResizeFocusedPane(true, -0.05); break;
+            case "pane.growWidth": ResizeFocusedPane(true, 0.05); break;
+            case "pane.shrinkHeight": ResizeFocusedPane(false, -0.05); break;
+            case "pane.growHeight": ResizeFocusedPane(false, 0.05); break;
+            case "pane.balance": _ = BalancePanesAsync(); break;
+            case "pane.float": FloatFocusedPane(); break;
+            case "pane.close": CloseFocusedPaneOrWindow(); break;
+            case "pane.clear": ClearFocusedTerminal(); break;
+            case "pane.reset": ResetFocusedTerminal(); break;
+            case "pane.copyId": CopyFocusedPaneId(); break;
+            case "pane.scrollTop": _controller?.ScrollToTop(); break;
+            case "pane.scrollBottom": _controller?.ScrollToBottom(); break;
+            case "pane.pageUp": _controller?.ScrollBy(Reactive.Untrack(() => Rows)); break;
+            case "pane.pageDown": _controller?.ScrollBy(-Reactive.Untrack(() => Rows)); break;
+            case "pane.selectAll":
+            ActionHint = string.Empty;
+            _controller?.SelectAll();
+            if (_controller?.HasSelection != true) ActionHint = "Select All 需终端选择支持";
+            break;
+            case "pane.copy": _ = CopySelectionAsync(); break;
+            case "pane.paste": _ = PasteFromClipboardAsync(); break;
+            case "view.fontBigger": AdjustFontSize(1); break;
+            case "view.fontSmaller": AdjustFontSize(-1); break;
+            case "view.fontReset": ResetFontSize(); break;
+            case "view.toggleSidebar": ToggleSidebar(); break;
+            case "view.toggleToolbarLayout": ToggleSidebar(); break;
+            case "view.toggleActivity": ToggleActivity(); break;
+            case "view.switchAppearance": SwitchAppearance(); break;
+            case "view.changeTheme": OpenSettings(); break;
+            case "find.find": OpenFind(); break;
+            case "find.next": FindStep(false); break;
+            case "find.previous": FindStep(true); break;
+            default: return false;
+        }
+        return true;
+    }
+
+    // ── Shortcut action helpers ──
+
+    void CloseFocusedPaneOrWindow()
+    {
+        var panes = Reactive.Untrack(() => Panes);
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        if (focused.Length != 0)
+        {
+            var pane = _controller?.GetPane(focused);
+            if (pane?.Float is { LayerId: { Length: > 0 } layerId })
+            {
+                _ = _controller?.CloseLayerAsync(layerId);
+                return;
+            }
+            if (panes.Count > 1)
+            {
+                _ = CloseBlockAndMaybeBalanceAsync(focused);
+                return;
+            }
+        }
+        CloseActiveWindow();
+    }
+
+    async Task BalancePanesAsync()
+    {
+        var c = _controller;
+        if (c is null) return;
+        bool ok = await c.BalancePanesAsync();
+        if (!ok) PostToUi(() => ActionHint = "Balance Splits 失败");
+    }
+
+    void FloatFocusedPane()
+    {
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        if (string.IsNullOrEmpty(focused)) { ActionHint = "没有可浮动的面板"; return; }
+        var pane = _controller?.GetPane(focused);
+        if (pane is null || pane.IsFloat) { ActionHint = "当前面板已是浮动面板"; return; }
+        var corner = SettingsStore.GetString("interface.floating_taskbar_corner", "Bottom Right");
+        double width = 0.7, height = 0.65, margin = 0.02;
+        double x = corner.Contains("Left", StringComparison.OrdinalIgnoreCase) ? margin : 1 - margin - width;
+        double y = corner.Contains("Top", StringComparison.OrdinalIgnoreCase) ? margin : 1 - margin - height;
+        _ = _controller?.FloatBlockAsync(focused, x, y, width, height);
+    }
+
+    void GoToWindow(int index)
+    {
+        if (!SettingsStore.GetBool("interface.keep_go_to_tab_current_session", false))
+        {
+            var all = new List<(string SessionId, string WindowId)>();
+            foreach (var group in BuildSessionGroups())
+                foreach (var w in group.Windows)
+                    all.Add((group.Id, w.Id));
+            if (all.Count == 0) return;
+            int j = index == 8 ? all.Count - 1 : index;
+            if (j < 0 || j >= all.Count) return;
+            OnSessionWindowClick(all[j].SessionId, all[j].WindowId);
+            return;
+        }
+        var windows = Reactive.Untrack(() => Windows);
+        if (windows.Count == 0) return;
+        int i = index == 8 ? windows.Count - 1 : index;
+        if (i < 0 || i >= windows.Count) return;
+        OnWindowClick(windows[i].Id);
+    }
+
+    void MoveActiveWindow(int delta)
+    {
+        var windows = Reactive.Untrack(() => Windows);
+        var active = Reactive.Untrack(() => ActiveWindowId);
+        int i = -1;
+        for (int k = 0; k < windows.Count; k++)
+            if (string.Equals(windows[k].Id, active, StringComparison.Ordinal)) { i = k; break; }
+        if (i < 0) return;
+        int target = i + delta;
+        if (target < 0 || target >= windows.Count) return;
+        string? before = delta < 0
+            ? windows[target].Id
+            : (target + 1 < windows.Count ? windows[target + 1].Id : null);
+        _ = _controller?.MoveWindowAsync(active, before);
+    }
+
+    void CycleSession(int delta)
+    {
+        var sessions = Reactive.Untrack(() => Sessions);
+        if (sessions.Count < 2) return;
+        var current = Reactive.Untrack(() => CurrentSessionId);
+        int i = 0;
+        for (int k = 0; k < sessions.Count; k++)
+            if (string.Equals(sessions[k].Id, current, StringComparison.Ordinal)) { i = k; break; }
+        int next = ((i + delta) % sessions.Count + sessions.Count) % sessions.Count;
+        _ = _controller?.SelectSessionAsync(sessions[next].Id);
+    }
+
+    void CloseCurrentSession()
+    {
+        var sid = Reactive.Untrack(() => CurrentSessionId);
+        if (sid.Length != 0) _ = _controller?.CloseSessionAsync(sid);
+    }
+
+    void SplitDirection(string direction)
+    {
+        if (direction != "auto")
+        {
+            _ = _controller?.NewSplitAsync(direction);
+            return;
+        }
+        // Best fit: split along the focused pane's longer side.
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        var panes = Reactive.Untrack(() => Panes);
+        foreach (var p in panes)
+        {
+            if (!string.Equals(p.BlockId, focused, StringComparison.Ordinal)) continue;
+            _ = _controller?.NewSplitAsync(p.Rect.W >= p.Rect.H ? "right" : "down");
+            return;
+        }
+        _ = _controller?.NewSplitAsync("right");
+    }
+
+    void SwapFocusedWithDirection(string direction)
+    {
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        var panes = Reactive.Untrack(() => Panes);
+        if (panes.Count < 2 || string.IsNullOrEmpty(focused)) return;
+        TerminalPane? self = null;
+        foreach (var p in panes)
+            if (string.Equals(p.BlockId, focused, StringComparison.Ordinal)) { self = p; break; }
+        if (self is null) return;
+        double cx = self.Rect.X + self.Rect.W / 2;
+        double cy = self.Rect.Y + self.Rect.H / 2;
+        TerminalPane? best = null;
+        double bestDist = double.MaxValue;
+        foreach (var p in panes)
+        {
+            if (string.Equals(p.BlockId, focused, StringComparison.Ordinal)) continue;
+            double px = p.Rect.X + p.Rect.W / 2;
+            double py = p.Rect.Y + p.Rect.H / 2;
+            bool aligned = direction switch
+            {
+                "left" => px < cx - 1 && py > self.Rect.Y && py < self.Rect.Y + self.Rect.H,
+                    "right" => px > cx + 1 && py > self.Rect.Y && py < self.Rect.Y + self.Rect.H,
+                    "up" => py < cy - 1 && px > self.Rect.X && px < self.Rect.X + self.Rect.W,
+                    "down" => py > cy + 1 && px > self.Rect.X && px < self.Rect.X + self.Rect.W,
+                    _ => false,
+            };
+            if (!aligned) continue;
+            double d = Math.Abs(px - cx) + Math.Abs(py - cy);
+            if (d < bestDist) { bestDist = d; best = p; }
+        }
+        if (best is not null) _ = _controller?.SwapBlocksAsync(focused, best.BlockId);
+    }
+
+    void CloseOtherPanes()
+    {
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        var panes = Reactive.Untrack(() => Panes);
+        foreach (var p in panes)
+        {
+            if (string.Equals(p.BlockId, focused, StringComparison.Ordinal)) continue;
+            if (p.Float is { LayerId: { Length: > 0 } layerId })
+                _ = _controller?.CloseLayerAsync(layerId);
+            else
+                _ = _controller?.CloseBlockAsync(p.BlockId);
+        }
+    }
+
+    void ResizeFocusedPane(bool horizontal, double delta)
+    {
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        var dividers = Reactive.Untrack(() => Dividers);
+        if (string.IsNullOrEmpty(focused)) return;
+        foreach (var d in dividers)
+        {
+            if (d.Axis != (horizontal ? RexLayoutAxis.Horizontal : RexLayoutAxis.Vertical)) continue;
+            if (!string.Equals(d.BeforeBlockId, focused, StringComparison.Ordinal) &&
+                !string.Equals(d.AfterBlockId, focused, StringComparison.Ordinal)) continue;
+            if (d.Index >= d.Shares.Count) continue;
+            if (string.IsNullOrEmpty(d.BeforeBlockId) || string.IsNullOrEmpty(d.AfterBlockId)) continue;
+            double ratio = d.Shares[d.Index];
+            bool isBefore = string.Equals(d.BeforeBlockId, focused, StringComparison.Ordinal);
+            double next = Math.Clamp(ratio + (isBefore ? delta : -delta), 0.05, 0.95);
+            _ = _controller?.ResizePaneAsync(d.BeforeBlockId!, d.AfterBlockId!,
+                horizontal ? "horizontal" : "vertical", next);
+            return;
+        }
+    }
+
+    void ClearFocusedTerminal()
+    {
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        if (focused.Length != 0) _ = _controller?.ClearTerminalAsync(focused);
+    }
+
+    void ResetFocusedTerminal()
+    {
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        if (focused.Length != 0) _ = _controller?.ResetTerminalAsync(focused);
+    }
+
+    void CopyFocusedPaneId()
+    {
+        var focused = Reactive.Untrack(() => FocusedBlockId);
+        if (focused.Length == 0) return;
+        try { _ = Platform.Clipboard.SetTextAsync(focused); } catch { }
+    }
+
+    void SwitchAppearance()
+    {
+        bool dark = !Reactive.Untrack(() => _prefs.Dark);
+        ThemePalette.SetAppearance(dark ? "Dark" : "Light");
+    }
+
+    // ── Find Bar (libghostty-vt ghostty_search_*, covers scrollback) ──
+
+    void OpenFind()
+    {
+        FindOpen = true;
+        PaletteOpen = false;
+        ActivityOpen = false;
+        SessionSwitcherOpen = false;
+        TabEditorOpen = false;
+        _controller?.SetSearchMode(Reactive.Untrack(() => FindRegex), Reactive.Untrack(() => FindCaseSensitive));
+        RerunFind(selectFirst: true);
+    }
+
+    void CloseFind()
+    {
+        FindOpen = false;
+        _controller?.SetSearchNeedle(null);
+        _controller?.RunSearch();
+        _controller?.ClearSelection();
+        FindTotal = 0;
+        FindSelected = -1;
+    }
+
+    void OnFindQueryChanged(string query)
+    {
+        FindQuery = query ?? string.Empty;
+        RerunFind(selectFirst: true);
+    }
+
+    void OnFindRegexChanged(bool regex)
+    {
+        FindRegex = regex;
+        _controller?.SetSearchMode(Reactive.Untrack(() => FindRegex), Reactive.Untrack(() => FindCaseSensitive));
+        RerunFind(selectFirst: true);
+    }
+
+    void OnFindCaseSensitiveChanged(bool caseSensitive)
+    {
+        FindCaseSensitive = caseSensitive;
+        _controller?.SetSearchMode(Reactive.Untrack(() => FindRegex), Reactive.Untrack(() => FindCaseSensitive));
+        RerunFind(selectFirst: true);
+    }
+
+    void RerunFind(bool selectFirst)
+    {
+        _controller?.SetSearchNeedle(Reactive.Untrack(() => FindQuery));
+        _controller?.RunSearch();
+        int total = _controller?.SearchTotalMatches ?? 0;
+        int selected = _controller?.SearchSelectedIndex ?? -1;
+        if (selectFirst && total > 0 && selected < 0)
+            _controller?.SearchSelect(false);
+        RefreshFindCounts();
+    }
+
+    void FindNext() => FindStep(false);
+    void FindPrevious() => FindStep(true);
+
+    void FindStep(bool backwards)
+    {
+        bool open = Reactive.Untrack(() => FindOpen);
+        if (!open)
+        {
+            string query = Reactive.Untrack(() => FindQuery);
+            if (query.Length == 0)
+            {
+                OpenFind();
+                return;
+            }
+            _controller?.SetSearchMode(Reactive.Untrack(() => FindRegex), Reactive.Untrack(() => FindCaseSensitive));
+            _controller?.SetSearchNeedle(query);
+            _controller?.RunSearch();
+            int total = _controller?.SearchTotalMatches ?? 0;
+            if (total > 0)
+                _controller?.SearchSelect(backwards);
+            RefreshFindCounts();
+            return;
+        }
+        _controller?.SearchSelect(backwards);
+        RefreshFindCounts();
+    }
+
+    void RefreshFindCounts()
+    {
+        FindTotal = _controller?.SearchTotalMatches ?? 0;
+        FindSelected = _controller?.SearchSelectedIndex ?? -1;
+    }
+
+    void RunCommandFromPalette(string id)
+    {
+        ClosePalette();
+        if (RunCommand(id)) return;
+        // A Lua action from client.keymap (rex.action in init.lua / configuration).
+        foreach (var a in ClientLuaStore.Actions)
+        {
+            if (string.Equals(a.Name, id, StringComparison.Ordinal))
+            {
+                _ = ClientLuaBridge.PerformAction?.Invoke(id);
+                return;
+            }
+        }
+    }
+
+    void OnTerminalTextInput(string text)
+    {
+        ActionHint = string.Empty;
+        _ = _controller?.SendTextAsync(text);
+    }
+
+    void NewSession() => _ = _controller?.CreateSessionAsync();
+    void NewWindow() => _ = _controller?.NewWindowAsync();
+    async Task CloseBlockAndMaybeBalanceAsync(string blockId)
+    {
+        if (_controller is null) return;
+        await _controller.CloseBlockAsync(blockId);
+        if (SettingsStore.GetBool("interface.autobalance_splits", true))
+            await _controller.BalancePanesAsync();
+    }
+
+    async Task<bool> ConfirmCloseTabAsync()
+    {
+        if (!SettingsStore.GetBool("interface.warn_before_closing_tabs", true)) return true;
+        var dialogs = Platform?.Dialogs;
+        if (dialogs is null || !dialogs.IsSupported) return true;
+        return await dialogs.ConfirmAsync(
+            LanguageService.T("Close tab"),
+            LanguageService.T("Are you sure you want to close this tab?"),
+            LanguageService.T("Close"),
+            LanguageService.T("Cancel"),
+            destructive: true);
+    }
+
+    async Task CloseWindowIfAllowed(string id)
+    {
+        if (id.Length == 0 || !await ConfirmCloseTabAsync()) return;
+        var last = Reactive.Untrack(() => Windows).Count <= 1;
+        bool destroyEmptySession = true;
+        if (last)
+        {
+            var behavior = SettingsStore.GetString("interface.closing_last_tab", "Close Session");
+            if (behavior == "Keep Open") return;
+            if (behavior == "Close Window") destroyEmptySession = false;
+        }
+        _ = _controller?.CloseWindowAsync(id, destroyEmptySession);
+    }
+
+    void CloseActiveWindow()
+    {
+        var id = Reactive.Untrack(() => ActiveWindowId);
+        _ = CloseWindowIfAllowed(id);
+    }
+    async Task SplitAndMaybeBalanceAsync(string direction)
+    {
+        if (_controller is null) return;
+        await _controller.NewSplitAsync(direction);
+        if (SettingsStore.GetBool("interface.autobalance_splits", true))
+            await _controller.BalancePanesAsync();
+    }
+
+    void SplitHorizontal() => _ = SplitAndMaybeBalanceAsync("horizontal");
+    void SplitVertical() => _ = SplitAndMaybeBalanceAsync("vertical");
+    void UndoClose() => _ = _controller?.UndoCloseAsync();
+    void RefreshView() => _ = _controller?.RefreshViewAsync();
+
+    /// <summary>OS window maximize/restore.</summary>
+    void ToggleFullScreen()
+    {
+        var w = HostWindow;
+        if (w is null) return;
+        w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    void CopyConnectionInfo()
+    {
+        try { _ = Platform.Clipboard.SetTextAsync(Reactive.Untrack(() => Endpoint)); }
+        catch { }
+    }
+
+    void ToggleAppMenu()
+    {
+        MenuOpen = !Reactive.Untrack(() => MenuOpen);
+        PaletteOpen = false;
+        ActivityOpen = false;
+        SessionSwitcherOpen = false;
+        TabEditorOpen = false;
+    }
+    void CloseMenu() => MenuOpen = false;
+    void RunMenuCommand(string id) => _ = RunCommand(id);
+
+    void ToggleActivity()
+    {
+        ActivityOpen = !Reactive.Untrack(() => ActivityOpen);
+        PaletteOpen = false;
+        MenuOpen = false;
+        if (ActivityOpen) _ = _controller?.RefreshViewAsync();
+    }
+    void OpenPalette()
+    {
+        PaletteOpen = true;
+        ActivityOpen = false;
+        MenuOpen = false;
+    }
+    void ClosePalette() => PaletteOpen = false;
+    void CloseActivity() => ActivityOpen = false;
+    void SelectActivityWindow(string id)
+    {
+        CloseActivity();
+        OnWindowClick(id);
+    }
+
+    // ── Session switching / multi-tab editing ──
+    void OpenSessionSwitcher()
+    {
+        SessionSwitcherOpen = true;
+        PaletteOpen = false;
+        ActivityOpen = false;
+        TabEditorOpen = false;
+        _ = _controller?.ListSessionsAsync();
+    }
+    void CloseSessionSwitcher() => SessionSwitcherOpen = false;
+    void SelectSession(string id)
+    {
+        CloseSessionSwitcher();
+        _ = _controller?.SelectSessionAsync(id);
+    }
+    void OpenTabEditor()
+    {
+        TabEditorOpen = true;
+        PaletteOpen = false;
+        ActivityOpen = false;
+        SessionSwitcherOpen = false;
+    }
+    void CloseTabEditor() => TabEditorOpen = false;
+    void RenameWindow(string id, string label) => _ = _controller?.RenameWindowAsync(id, label);
+    void CloseWindowById(string id) => _ = CloseWindowIfAllowed(id);
+    void CloseOtherWindows(string keep) => _ = _controller?.CloseOtherWindowsAsync(keep);
+    void MoveWindow(string id, string? before) => _ = _controller?.MoveWindowAsync(id, before);
+
+    bool IsTerminalEvent(Element? target)
+    {
+        var host = _terminalHost.Current;
+        if (host is null) return true;
+        for (var cur = target; cur is not null; cur = cur.Parent)
+            if (ReferenceEquals(cur, host)) return true;
+        return false;
+    }
+
+    void OnWheel(WheelEvent e)
+    {
+        // Welcome tab scrolls natively; do not turn its wheel into terminal scrollback.
+        if (WelcomeSelected) return;
+        if (!IsTerminalEvent(e.Target)) return;
+        if (Math.Abs(e.DeltaY) < 0.01f) return;
+        e.PreventDefault();
+        var options = _terminalOptions;
+        if ((e.Modifiers & KeyModifiers.Control) != 0 && options.CtrlScrollFontSize)
+        {
+            var c = _controller;
+            if (c is not null)
+                ApplyFontFromSettings(c.FontFamily,
+                Math.Clamp(c.FontSizePx + (e.DeltaY > 0 ? 1 : -1),
+                AppPreferences.MinFontSizePx, AppPreferences.MaxFontSizePx),
+                c.LineHeight);
+            return;
+        }
+        double speed = Math.Clamp(options.ScrollSpeedMultiplier, 0.1, 10.0);
+        int lines = (int)Math.Sign(e.DeltaY) * Math.Max(1, (int)(Math.Abs(e.DeltaY) * speed / 24f));
+        _controller?.ScrollBy(-lines);
+    }
+
+    void ShowCopyPasteToast(string title)
+    {
+        if (!_terminalOptions.ShowCopyPasteToasts) return;
+        ToastCenter.PushTo(_toastStore, new ToastItem(
+            "clipboard-" + Guid.NewGuid().ToString("N"), ToastKind.Info, title, string.Empty, null, null,
+            Environment.TickCount64));
+    }
+
+    async Task PasteFromClipboardAsync()
+    {
+        try
+        {
+            var text = await Platform.Clipboard.GetTextAsync();
+            if (string.IsNullOrEmpty(text) || _controller is null) return;
+            var options = _terminalOptions;
+            if (options.TrimTrailingWhitespaceWhenPasting)
+                text = text.TrimEnd();
+            if (options.WarnBeforePasting && (text.Contains('\n') || text.Contains('\r')))
+            {
+                bool proceed = await Platform.Dialogs.ConfirmAsync(
+                    "Paste multi-line text",
+                    "Pasting multiple lines into the terminal may execute commands. Continue?",
+                    "Paste", "Cancel");
+                if (!proceed) return;
+            }
+            await _controller.SendPasteAsync(text);
+            ShowCopyPasteToast("Pasted");
+        }
+        catch { }
+    }
+
+    async Task CopySelectionAsync()
+    {
+        try
+        {
+            var selected = _controller?.GetSelectedText();
+            if (string.IsNullOrEmpty(selected))
+                selected = Root?.Selection?.SelectedText;
+            if (!string.IsNullOrEmpty(selected))
+            {
+                await Platform.Clipboard.SetTextAsync(selected);
+                _controller?.FlashSelection();
+                ShowCopyPasteToast("Copied");
+            }
+        }
+        catch { }
+    }
+}

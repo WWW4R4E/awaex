@@ -1,0 +1,329 @@
+@* Developer 分类：分组 / 行布局（无效果图，按同一视觉语言补齐）。 *@
+
+@namespace awaex.Pages
+@using System.IO
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("developer.diagnostics"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Diagnostics")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("developer.diagnostics.log_level"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Log level")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@LogLevel" ValueChanged="SetLogLevel">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("选择")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="error">@T("Error")</SelectItem>
+                                    <SelectItem Value="info">@T("Info")</SelectItem>
+                                    <SelectItem Value="debug">@T("Debug")</SelectItem>
+                                    <SelectItem Value="trace">@T("Trace")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("developer.diagnostics.api_revision"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("API revision")</text>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@T("31")</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("developer.diagnostics.endpoint"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Endpoint")</text>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@SettingsBridge.GetStatusText?.Invoke()</text>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="awaex-set-actions">
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="CopyDebugInfo">@T("Copy Debug Info")</Button>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OpenLogs">@T("Open logs folder…")</Button>
+            </div>
+            <text class="awaex-set-hint">@Hint</text>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("developer.protocol"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Protocol")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("developer.protocol.log_control_messages"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Log control messages")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@LogControl" CheckedChanged="SetLogControl" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("developer.protocol.log_raw_vt_stream"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Log raw VT stream")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@LogVt" CheckedChanged="SetLogVt" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("developer.protocol.filter_rex1_apc_sequences"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Filter rex1 APC sequences")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@FilterApc" CheckedChanged="SetFilterApc" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("developer.protocol.snapshot_decoder"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Snapshot decoder")</text>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@T("libghostty-vt")</text>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("developer.performance"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Performance")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("developer.performance.show_fps_overlay"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Show FPS overlay")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@FpsOverlay" CheckedChanged="SetFpsOverlay" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("developer.performance.frame_budget_ms"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Frame budget (ms)")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@SettingsStore.Format(FrameBudget, "0")</text>
+                            <Slider Class="awaex-set-slider" Min="4" Max="33" Step="1" Value="@FrameBudget" ValueChanged="SetFrameBudget" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("developer.experimental"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Experimental")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("developer.experimental.devtools_panel_f12"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("DevTools panel (F12)")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@DevTools" CheckedChanged="SetDevTools" />
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="awaex-set-actions">
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ResetHints">@T("Reset local state")</Button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] string _logLevel = SettingsStore.GetString("developer.log_level", "info");
+    [State] bool _logControl = SettingsStore.GetBool("developer.log_control", false);
+    [State] bool _logVt = SettingsStore.GetBool("developer.log_vt", false);
+    [State] bool _filterApc = SettingsStore.GetBool("developer.filter_apc", true);
+    [State] bool _fpsOverlay = SettingsStore.GetBool("developer.fps_overlay", false);
+    [State] double _frameBudget = SettingsStore.GetDouble("developer.frame_budget", 16);
+    [State] bool _devTools = SettingsStore.GetBool("developer.devtools", false);
+    [State] string _hint = string.Empty;
+
+    void SetLogLevel(string v)
+    {
+        LogLevel = v;
+        SettingsStore.SetString("developer.log_level", v);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetLogControl(bool v)
+    {
+        LogControl = v;
+        SettingsStore.SetBool("developer.log_control", v);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetLogVt(bool v)
+    {
+        LogVt = v;
+        SettingsStore.SetBool("developer.log_vt", v);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetFilterApc(bool v)
+    {
+        FilterApc = v;
+        SettingsStore.SetBool("developer.filter_apc", v);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetFpsOverlay(bool v)
+    {
+        FpsOverlay = v;
+        SettingsStore.SetBool("developer.fps_overlay", v);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetFrameBudget(double v)
+    {
+        FrameBudget = v;
+        SettingsStore.SetDouble("developer.frame_budget", v);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetDevTools(bool v)
+    {
+        DevTools = v;
+        SettingsStore.SetBool("developer.devtools", v);
+        Hint = v
+            ? T("DevTools preference saved; the F12 panel is available in DEBUG desktop/browser builds.")
+            : T("DevTools preference saved.");
+    }
+
+    /// <summary>Short, platform-neutral diagnostic summary suitable for pasting into a bug report.</summary>
+    internal static string BuildDebugSummary(PlatformServices? platform) => string.Join("\n",
+        "awaex " + AppVersion.Current,
+        "platform: " + (platform?.PlatformName ?? "unknown"),
+        "endpoint: " + (SettingsBridge.GetStatusText?.Invoke() ?? "disconnected"),
+        "log level: " + SettingsStore.GetString("developer.log_level", "info"),
+        "theme: " + SettingsStore.GetString("themes.appearance", "Auto")
+        + " (" + (CommonSettings.ResolveDark() ? "Dark" : "Light") + ")");
+
+    async void CopyDebugInfo()
+    {
+        var clipboard = Platform?.Clipboard;
+        if (clipboard is null || !clipboard.IsSupported)
+        {
+            Hint = T("Clipboard is not available on this platform.");
+            return;
+        }
+        try
+        {
+            await clipboard.SetTextAsync(BuildDebugSummary(Platform));
+            Hint = T("Debug info copied to clipboard.");
+        }
+        catch (Exception ex)
+        {
+            Hint = TFormat("Could not copy debug info: {0}", ex.Message);
+        }
+    }
+
+    async void OpenLogs()
+    {
+        var launcher = Platform?.Launcher;
+        if (launcher is null || !launcher.IsSupported)
+        {
+            Hint = T("Revealing folders is not supported on this platform.");
+            return;
+        }
+
+        string? configDir = null;
+        try { configDir = Platform?.Paths?.Config; } catch { }
+        if (string.IsNullOrWhiteSpace(configDir)) configDir = ClientLuaConfig.ResolveConfigDirectory();
+
+        string? logsDir = null;
+        if (!string.IsNullOrWhiteSpace(configDir))
+        {
+            try
+            {
+                var candidate = Path.Combine(configDir!, "logs");
+                if (Directory.Exists(candidate)) logsDir = candidate;
+            }
+            catch { }
+        }
+
+        var target = logsDir ?? configDir;
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            Hint = T("No logs or config directory is available on this platform.");
+            return;
+        }
+        try
+        {
+            await launcher.RevealAsync(target);
+            Hint = TFormat("Revealed {0}", target);
+        }
+        catch (Exception ex)
+        {
+            Hint = TFormat("Could not open logs folder: {0}", ex.Message);
+        }
+    }
+
+    void ResetHints()
+    {
+        SettingsStore.SetString("developer.log_level", "info");
+        SettingsStore.SetBool("developer.log_control", false);
+        SettingsStore.SetBool("developer.log_vt", false);
+        SettingsStore.SetBool("developer.filter_apc", true);
+        SettingsStore.SetBool("developer.fps_overlay", false);
+        SettingsStore.SetDouble("developer.frame_budget", 16);
+        SettingsStore.SetBool("developer.devtools", false);
+        Reactive.Batch(() =>
+        {
+            LogLevel = "info";
+            LogControl = false;
+            LogVt = false;
+            FilterApc = true;
+            FpsOverlay = false;
+            FrameBudget = 16;
+            DevTools = false;
+        });
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+        Hint = "Developer settings reset to defaults.";
+    }
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

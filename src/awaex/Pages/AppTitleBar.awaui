@@ -1,0 +1,163 @@
+@* awaex 扩展标题栏：遵循 AwAUI WindowDecorations.ExtendClientArea 的自定义标题栏范式，
+   使用 data-window-region 保留原生拖动、双击最大化、系统菜单与 Win11 Snap Layouts。 *@
+
+@namespace awaex.Pages
+
+<div class="@BarClass" style="@PaddingStyle" data-window-region="caption">
+    @if (Mode != "Hidden")
+    {
+        <div class="awaex-titlebar-brand" data-window-region="client">
+            <div class="awaex-titlebar-logo" data-window-region="sysmenu" title="系统菜单">
+                <img src="@LogoSource" class="awaex-titlebar-logo-img" alt="awaex" />
+            </div>
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnMenu" aria-label="菜单">
+                <Icon Document="@MenuGlyph" Size="18px" />
+            </Button>
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnActivity" aria-label="Agent 活动">
+                <Icon Document="@EyeGlyph" Size="18px" />
+            </Button>
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="awaex-titlebar-palette" @onclick="OnPalette" aria-label="命令面板">
+                <Icon Document="@PaletteGlyph" Size="18px" />
+            </Button>
+            @if (Mode == "Expanded")
+            {
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnCopyConnection" aria-label="连接信息">
+                    <Icon Document="@BriefcaseGlyph" Size="18px" />
+                </Button>
+            }
+        </div>
+        @if (Mode == "Expanded")
+        {
+            <div class="awaex-titlebar-title" data-window-region="client">
+                <text class="awaex-titlebar-title-text">@Title</text>
+            </div>
+        }
+    }
+    <div class="awaex-titlebar-spacer"></div>
+    @if (ShowControls && !OperatingSystem.IsMacOS())
+    {
+        <div class="awaex-caption-controls">
+            <div class="awaex-caption-slot" @ref="MinimizeButtonRef" data-window-region="minimize">
+                <AwAUI.UI.Button Class="awaex-caption-btn" aria-label="最小化" @onclick="OnMinimize">
+                    @if (UseWindowsGlyphs)
+                    {
+                        <text class="awaex-caption-glyph">@GlyphMinimize</text>
+                    }
+                    else
+                    {
+                        <Icon Document="@LucideIcons.Minus" Size="14px" />
+                    }
+                </AwAUI.UI.Button>
+            </div>
+            <div class="awaex-caption-slot" @ref="MaximizeButtonRef" data-window-region="maximize">
+                <AwAUI.UI.Button Class="awaex-caption-btn" aria-label="最大化或还原" @onclick="OnToggleMaximize">
+                    @if (UseWindowsGlyphs)
+                    {
+                        <text class="awaex-caption-glyph">@(Maximized ? GlyphRestore : GlyphMaximize)</text>
+                    }
+                    else
+                    {
+                        <Icon Document="@(Maximized ? RestoreGlyph : MaximizeGlyph)" Size="14px" />
+                    }
+                </AwAUI.UI.Button>
+            </div>
+            <div class="awaex-caption-slot awaex-caption-close" @ref="CloseButtonRef" data-window-region="close">
+                <AwAUI.UI.Button Class="awaex-caption-btn awaex-caption-close" aria-label="关闭" @onclick="OnClose">
+                    @if (UseWindowsGlyphs)
+                    {
+                        <text class="awaex-caption-glyph">@GlyphClose</text>
+                    }
+                    else
+                    {
+                        <Icon Document="@LucideIcons.X" Size="14px" />
+                    }
+                </AwAUI.UI.Button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    static readonly AwAUI.UI.ImageSource LogoSource = AppIcon.ImageSource;
+
+    static readonly SvgDocument MenuGlyph = SettingsIcons.Glyph(
+        "<path d=\"M4 7h16\"/><path d=\"M4 12h16\"/><path d=\"M4 17h16\"/>");
+    static readonly SvgDocument EyeGlyph = SettingsIcons.Glyph(
+        "<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z\"/>" +
+        "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/>");
+    // Same command glyph as the sidebar toolbar (⌘ four-loop mark).
+    static readonly SvgDocument PaletteGlyph = SettingsIcons.Glyph(
+        "<path d=\"M18 8a3 3 0 1 0-3-3v14a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V5a3 3 0 1 0-3 3Z\"/>");
+    static readonly SvgDocument BriefcaseGlyph = SettingsIcons.Glyph(
+        "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/>" +
+        "<path d=\"M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2\"/>");
+    static readonly SvgDocument MaximizeGlyph = SettingsIcons.Glyph(
+        "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/><path d=\"M16 3h3a2 2 0 0 1 2 2v3\"/>" +
+        "<path d=\"M8 21H5a2 2 0 0 1-2-2v-3\"/><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>");
+    static readonly SvgDocument RestoreGlyph = SettingsIcons.Glyph(
+        "<rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"2\"/>" +
+        "<path d=\"M7 21h10a4 4 0 0 0 4-4V7\"/>");
+
+    // Windows 11 Segoe Fluent Icons (also present in Segoe MDL2 Assets on Windows 10).
+    const string GlyphMinimize = "\uE921"; // ChromeMinimize
+    const string GlyphMaximize = "\uE922"; // ChromeMaximize
+    const string GlyphRestore = "\uE923";  // ChromeRestore
+    const string GlyphClose = "\uE8BB";    // ChromeClose
+
+    /// <summary>Window caption text.</summary>
+    public string Title { get; set; } = "awaex · Rex";
+
+    /// <summary>Default | Expanded | Compact (from interface.titlebar_mode; legacy Hidden still works).</summary>
+    public string Mode { get; set; } = "Default";
+
+    /// <summary>Show OS caption buttons (from interface.show_window_controls).</summary>
+    public bool ShowControls { get; set; } = true;
+
+    public bool Maximized { get; set; }
+
+    /// <summary>Windows uses native Segoe Fluent Icons caption glyphs; other platforms use SVG.</summary>
+    public bool UseWindowsGlyphs { get; set; } = OperatingSystem.IsWindows();
+
+    /// <summary>Native traffic lights / system button insets (from HostWindow.TitleBarInsets).</summary>
+    public Thickness Insets { get; set; }
+
+    /// <summary>Element refs exposed so the host window can report native HT* hit-tests (Snap Layouts).</summary>
+    public Ref<Element> MinimizeButtonRef { get; set; } = new();
+    public Ref<Element> MaximizeButtonRef { get; set; } = new();
+    public Ref<Element> CloseButtonRef { get; set; } = new();
+
+    public Action? OnMenu { get; set; }
+    public Action? OnActivity { get; set; }
+    public Action? OnPalette { get; set; }
+    public Action? OnCopyConnection { get; set; }
+    public Action? OnMinimize { get; set; }
+    public Action? OnToggleMaximize { get; set; }
+    public Action? OnClose { get; set; }
+
+    string BarClass => "awaex-titlebar flex shrink-0 items-center gap-2 px-3 " + (Mode switch
+    {
+        "Compact" => "awaex-titlebar-compact",
+            "Hidden" => "awaex-titlebar-hidden",
+            "Expanded" => "awaex-titlebar-expanded",
+            _ => "awaex-titlebar-default",
+    });
+
+    /// <summary>
+    /// TitleBarInsets keeps macOS traffic lights / HarmonyOS buttons clear;
+    /// a small top padding keeps the caption buttons clear of the Win11 top resize edge.
+    /// </summary>
+    string PaddingStyle
+    {
+        get
+        {
+            if (Mode == "Hidden") return "padding: 0;";
+            double top = Math.Max(Insets.Top, 4);
+            string style = "padding-top: " + top.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+            if (Insets.Left > 0)
+                style += " padding-left: " + (Insets.Left + 12).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+            if (Insets.Right > 0)
+                style += " padding-right: " + (Insets.Right + 12).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+            return style;
+        }
+    }
+}

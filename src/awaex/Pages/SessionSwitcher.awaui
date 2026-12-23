@@ -1,0 +1,229 @@
+@namespace awaex.Pages
+
+@* 会话切换弹层：键盘优先（Root 级 PreviewKeyDown），由 MainPage 的定位遮罩容器承载。 *@
+@{
+    var visible = Filter(Query);
+    var activeRow = ActiveRowOf(visible.Count, ActiveIndex);
+}
+<div class="flex flex-col gap-2 awaex-switch-card">
+    <div class="flex items-center gap-2">
+        <text class="shrink-0 text-sm text-muted-foreground">⌕</text>
+        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Search sessions…" Class="awaex-switch-input" />
+    </div>
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        @foreach (var s in visible)
+        {
+            <div @key="s.Id" class="@RowClass(s.Id, visible, activeRow)" @onclick="() => Select(s.Id)">
+                <text class="w-5 shrink-0 text-xs text-muted-foreground tabular-nums">@(IndexOf(visible, s.Id) + 1)</text>
+                @if (IsCurrent(s.Id))
+                {
+                    <span class="awaex-dot awaex-dot-connected"></span>
+                    <text class="shrink-0 text-xs text-muted-foreground">✓</text>
+                }
+                <div class="flex min-w-0 flex-1 flex-col">
+                    <text class="min-w-0 truncate text-sm">@(s.Label ?? string.Empty)</text>
+                    <text class="min-w-0 truncate text-xs text-muted-foreground">@ShortId(s.Id)</text>
+                </div>
+            </div>
+        }
+        @if (visible.Count == 0)
+        {
+            <text class="awaex-switch-empty">@EmptyTextOf(Query)</text>
+        }
+        <div class="@NewRowClassOf(visible.Count, activeRow)" @onclick="NewSession">
+            <text class="shrink-0 text-sm text-muted-foreground">+</text>
+            <text class="min-w-0 flex-1 truncate text-sm">@NewSessionTitleOf(visible.Count, Query)</text>
+        </div>
+    </div>
+    <div class="flex items-center gap-2 awaex-switch-hint">
+        <text>↑ ↓ · ↵ · Esc · 1–9</text>
+    </div>
+</div>
+
+@code {
+    /// <summary>Sessions reported by session.list, in display order.</summary>
+    public IReadOnlyList<RexSessionEntryInfo> Sessions { get; set; } = [];
+
+    public string CurrentSessionId { get; set; } = string.Empty;
+
+    public Action<string>? OnSelect { get; set; }
+
+    public Action? OnNewSession { get; set; }
+
+    public Action? OnClose { get; set; }
+
+    [State] string _query = string.Empty;
+    [State] int _activeIndex = 0;
+
+    /// <summary>Substring or in-order subsequence match against Label / Id (case-insensitive).</summary>
+    IReadOnlyList<RexSessionEntryInfo> Filter(string? query)
+    {
+        var sessions = Sessions ?? [];
+        var q = query?.Trim() ?? string.Empty;
+        var result = new List<RexSessionEntryInfo>();
+        foreach (var s in sessions)
+        {
+            if (s is null) continue;
+            if (q.Length == 0 || Matches(s, q)) result.Add(s);
+        }
+        return result;
+    }
+
+    static bool Matches(RexSessionEntryInfo s, string q)
+    {
+        var label = s.Label ?? string.Empty;
+        var id = s.Id ?? string.Empty;
+        return label.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || id.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || IsSubsequence(q, label)
+            || IsSubsequence(q, id);
+    }
+
+    static bool IsSubsequence(string q, string text)
+    {
+        int at = 0;
+        foreach (var ch in text)
+        {
+            if (at >= q.Length) return true;
+            if (char.ToLowerInvariant(ch) == char.ToLowerInvariant(q[at])) at++;
+        }
+        return at >= q.Length;
+    }
+
+    static int IndexOf(IReadOnlyList<RexSessionEntryInfo> rows, string? id)
+    {
+        for (int i = 0; i < rows.Count; i++)
+            if (rows[i] is not null && string.Equals(rows[i].Id ?? string.Empty, id ?? string.Empty, StringComparison.Ordinal))
+            return i;
+        return -1;
+    }
+
+    /// <summary>Rows are the filtered sessions plus the fixed "New Session" row.</summary>
+    static int ActiveRowOf(int count, int index) => Math.Clamp(index, 0, count);
+
+    static string RowClass(string? id, IReadOnlyList<RexSessionEntryInfo> rows, int active)
+        => (id?.Length ?? 0) > 0
+        && active < rows.Count
+        && string.Equals(rows[active].Id ?? string.Empty, id ?? string.Empty, StringComparison.Ordinal)
+        ? "awaex-switch-row awaex-switch-row-active"
+        : "awaex-switch-row";
+
+    static string NewRowClassOf(int count, int active)
+        => active == count ? "awaex-switch-row awaex-switch-row-active" : "awaex-switch-row";
+
+    static string NewSessionTitleOf(int count, string? query)
+    {
+        var q = query?.Trim() ?? string.Empty;
+        return count == 0 && q.Length > 0 ? "New Session \"" + q + "\"" : "New Session";
+    }
+
+    static string EmptyTextOf(string? query)
+    {
+        var q = query?.Trim() ?? string.Empty;
+        return q.Length == 0 ? "No sessions yet" : "No sessions match \"" + q + "\"";
+    }
+
+    static string ShortId(string? id)
+    {
+        var value = id ?? string.Empty;
+        return value.Length <= 12 ? value : value[..8] + "…" + value[^4..];
+    }
+
+    bool IsCurrent(string? id)
+        => (id?.Length ?? 0) > 0
+        && string.Equals(id ?? string.Empty, CurrentSessionId ?? string.Empty, StringComparison.Ordinal);
+
+    void OnQueryChanged(string? value) => Reactive.Batch(() =>
+    {
+        Query = value ?? string.Empty;
+        ActiveIndex = 0;
+    });
+
+    void Select(string? id)
+    {
+        var value = id ?? string.Empty;
+        if (value.Length == 0) return;
+        OnSelect?.Invoke(value);
+        OnClose?.Invoke();
+    }
+
+    void NewSession()
+    {
+        OnNewSession?.Invoke();
+        OnClose?.Invoke();
+    }
+
+    void Move(int delta)
+    {
+        var rows = Filter(Reactive.Untrack(() => Query));
+        var total = rows.Count + 1;
+        var current = Math.Clamp(Reactive.Untrack(() => ActiveIndex), 0, total - 1);
+        ActiveIndex = (current + delta + total) % total;
+    }
+
+    void RunActive()
+    {
+        var rows = Filter(Reactive.Untrack(() => Query));
+        var index = Math.Clamp(Reactive.Untrack(() => ActiveIndex), 0, rows.Count);
+        if (index >= rows.Count) { NewSession(); return; }
+        Select(rows[index].Id);
+    }
+
+    void SelectByNumber(int number)
+    {
+        var rows = Filter(Reactive.Untrack(() => Query));
+        var index = number - 1;
+        if (index < 0 || index >= rows.Count) return;
+        Select(rows[index].Id);
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        // Root-level capture keeps the switcher keyboard-first regardless of element focus.
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
+        base.OnUnmount();
+    }
+
+    /// <summary>Handled keys are always consumed so terminal/shortcut routing cannot reuse them.</summary>
+    void OnKey(KeyEvent e)
+    {
+        switch (e.PhysicalKey)
+        {
+            case PhysicalKey.ArrowUp:
+            e.PreventDefault();
+            e.StopPropagation();
+            Move(-1);
+            break;
+            case PhysicalKey.ArrowDown:
+            e.PreventDefault();
+            e.StopPropagation();
+            Move(1);
+            break;
+            case PhysicalKey.Enter:
+            case PhysicalKey.NumpadEnter:
+            e.PreventDefault();
+            e.StopPropagation();
+            RunActive();
+            break;
+            case PhysicalKey.Escape:
+            e.PreventDefault();
+            e.StopPropagation();
+            OnClose?.Invoke();
+            break;
+            default:
+            if (e.PhysicalKey is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit9)
+            {
+                e.PreventDefault();
+                e.StopPropagation();
+                SelectByNumber((int)(e.PhysicalKey - PhysicalKey.Digit1) + 1);
+            }
+            break;
+        }
+    }
+}

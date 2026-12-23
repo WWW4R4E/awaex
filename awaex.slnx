@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/awaex/awaex.csproj" />
+    <Project Path="src/awaex.Desktop/awaex.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/awaex.Tests/awaex.Tests.csproj" />
+    <Project Path="tests/awaex.Desktop.Tests/awaex.Desktop.Tests.csproj" />
+  </Folder>
+</Solution>

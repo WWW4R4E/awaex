@@ -1,0 +1,59 @@
+@* 终端内查找条：搜索 libghostty-vt scrollback，Enter/Shift+Enter 下一个/上一个，Esc 关闭。 *@
+
+@namespace awaex.Pages
+
+<div class="awaex-findbar" id="awaex-findbar">
+    <Input Id="awaex-find-input" Class="awaex-findbar-input" Value="@Query" ValueChanged="HandleQueryChanged" Placeholder="Find" AutoFocus="true" aria-label="Find" />
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="@RegexClass" @onclick="HandleRegex" aria-label="Regular expression">
+        <text class="awaex-findbar-toggle-label">.*</text>
+    </Button>
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="@CaseClass" @onclick="HandleCaseSensitive" aria-label="Match case">
+        <text class="awaex-findbar-toggle-label">Aa</text>
+    </Button>
+    <text class="awaex-findbar-count">@Counter</text>
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="HandlePrevious" aria-label="Previous match">
+        <Icon Document="@ChevronUpGlyph" Size="14px" />
+    </Button>
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="HandleNext" aria-label="Next match">
+        <Icon Document="@ChevronDownGlyph" Size="14px" />
+    </Button>
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="HandleClose" aria-label="Close find">
+        <Icon Document="@LucideIcons.X" Size="14px" />
+    </Button>
+</div>
+
+@code {
+    static readonly SvgDocument ChevronUpGlyph = SettingsIcons.Glyph("<path d=\"m18 15-6-6-6 6\"/>");
+    static readonly SvgDocument ChevronDownGlyph = SettingsIcons.Glyph("<path d=\"m6 9 6 6 6-6\"/>");
+
+    public string Query { get; set; } = string.Empty;
+    public int Total { get; set; }
+    public int Selected { get; set; } = -1;
+    public bool Regex { get; set; }
+    public bool CaseSensitive { get; set; }
+    public Action<string>? QueryChanged { get; set; }
+    public Action? Next { get; set; }
+    public Action? Previous { get; set; }
+    public Action? Close { get; set; }
+    public Action<bool>? RegexChanged { get; set; }
+    public Action<bool>? CaseSensitiveChanged { get; set; }
+
+    string Counter => Query.Length == 0
+        ? string.Empty
+        : Total <= 0 ? "No results" : $"{Selected + 1}/{Total}";
+
+    string RegexClass => Regex
+        ? "awaex-findbar-toggle awaex-findbar-toggle-active"
+        : "awaex-findbar-toggle";
+
+    string CaseClass => CaseSensitive
+        ? "awaex-findbar-toggle awaex-findbar-toggle-active"
+        : "awaex-findbar-toggle";
+
+    void HandleQueryChanged(string value) => QueryChanged?.Invoke(value ?? string.Empty);
+    void HandleNext() => Next?.Invoke();
+    void HandlePrevious() => Previous?.Invoke();
+    void HandleClose() => Close?.Invoke();
+    void HandleRegex() => RegexChanged?.Invoke(!Regex);
+    void HandleCaseSensitive() => CaseSensitiveChanged?.Invoke(!CaseSensitive);
+}

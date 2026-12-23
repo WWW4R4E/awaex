@@ -1,0 +1,311 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    @* ── Appearance ── *@
+    @if (SettingsVisibility.IsVisible("themes.appearance"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Appearance")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("themes.appearance.appearance"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Appearance")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@Appearance" ValueChanged="SetAppearance">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Auto")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Auto">@T("Auto")</SelectItem>
+                                    <SelectItem Value="Light">@T("Light")</SelectItem>
+                                    <SelectItem Value="Dark">@T("Dark")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("themes.appearance.use_system_accent_color"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Use System Accent Color")</text>
+                        <div class="awaex-set-control">
+                            <span class="bg-blue-500 awaex-set-swatch"></span>
+                            <Switch Checked="@UseSystemAccentColor" CheckedChanged="SetUseSystemAccentColor" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("themes.appearance.adaptive_color_palette"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Adaptive Color Palette")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@AdaptiveColorPalette" CheckedChanged="SetAdaptiveColorPalette" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("themes.appearance.use_transparent_background"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Use Transparent Background")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@UseTransparentBackground" CheckedChanged="SetUseTransparentBackground" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("themes.appearance.window_backdrop"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Window Backdrop")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@WindowBackdrop" ValueChanged="SetWindowBackdrop">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Acrylic")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Acrylic">@T("Acrylic")</SelectItem>
+                                    <SelectItem Value="Mica">@T("Mica")</SelectItem>
+                                    <SelectItem Value="None">@T("None")</SelectItem>
+                                    <SelectItem Value="Solid">@T("Solid")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("themes.appearance.background_opacity"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Background Opacity")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@SettingsStore.Format(BackgroundOpacity, "0.00")</text>
+                            <Slider Class="awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@BackgroundOpacity" ValueChanged="SetBackgroundOpacity" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("themes.appearance.tint_with_theme"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Tint With Theme")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@TintWithTheme" CheckedChanged="SetTintWithTheme" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @* ── Light Mode ── *@
+    @if (SettingsVisibility.IsVisible("themes.light-mode"))
+    {
+        <div class="awaex-set-section">
+            <div class="flex items-center justify-between">
+                <text class="awaex-set-section-title">@T("Light Mode")</text>
+                @if (SettingsVisibility.IsVisible("themes.light-mode.open") || SettingsVisibility.IsVisible("themes.light-mode.add"))
+                {
+                    <div class="flex items-center gap-1">
+                        @if (SettingsVisibility.IsVisible("themes.light-mode.open"))
+                        {
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnLightOpen" aria-label="Open light themes">
+                                <Icon Document="@ExternalGlyph" Size="14px" />
+                            </Button>
+                        }
+                        @if (SettingsVisibility.IsVisible("themes.light-mode.add"))
+                        {
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnLightAdd" aria-label="Add light theme">
+                                <Icon Document="@LucideIcons.Plus" Size="14px" />
+                            </Button>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="awaex-set-theme-row">
+                @foreach (var theme in ThemePalette.LightCards)
+                {
+                    <div @key="theme.Id" class="flex shrink-0 flex-col gap-2" @onclick="() => SelectTheme(theme.Id)">
+                        <div class="@ThemeCardClass(theme)">
+                            <div class="flex items-center justify-between">
+                                <text class="text-lg font-semibold">@T("Aa")</text>
+                                <div class="flex items-center gap-1">
+                                    <span class="@theme.ChipClass">~/</span>
+                                    <span class="@theme.AccentClass"></span>
+                                </div>
+                            </div>
+                            <div class="awaex-set-theme-dots">
+                                @foreach (var dot in theme.Dots)
+                                {
+                                    <span @key="dot" class="@dot"></span>
+                                }
+                            </div>
+                        </div>
+                        <text class="awaex-set-theme-name">@theme.Name</text>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @* ── Dark Mode ── *@
+    @if (SettingsVisibility.IsVisible("themes.dark-mode-active"))
+    {
+        <div class="awaex-set-section">
+            <div class="flex items-center justify-between">
+                <text class="awaex-set-section-title">@T("Dark Mode")</text>
+                @if (SettingsVisibility.IsVisible("themes.dark-mode-active.open") || SettingsVisibility.IsVisible("themes.dark-mode-active.add"))
+                {
+                    <div class="flex items-center gap-1">
+                        @if (SettingsVisibility.IsVisible("themes.dark-mode-active.open"))
+                        {
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnDarkOpen" aria-label="Open dark themes">
+                                <Icon Document="@ExternalGlyph" Size="14px" />
+                            </Button>
+                        }
+                        @if (SettingsVisibility.IsVisible("themes.dark-mode-active.add"))
+                        {
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnDarkAdd" aria-label="Add dark theme">
+                                <Icon Document="@LucideIcons.Plus" Size="14px" />
+                            </Button>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="awaex-set-theme-row">
+                @foreach (var theme in ThemePalette.DarkCards)
+                {
+                    <div @key="theme.Id" class="flex shrink-0 flex-col gap-2" @onclick="() => SelectTheme(theme.Id)">
+                        <div class="@ThemeCardClass(theme)">
+                            <div class="flex items-center justify-between">
+                                <text class="text-lg font-semibold">@T("Aa")</text>
+                                <div class="flex items-center gap-1">
+                                    <span class="@theme.ChipClass">~/</span>
+                                    <span class="@theme.AccentClass"></span>
+                                </div>
+                            </div>
+                            <div class="awaex-set-theme-dots">
+                                @foreach (var dot in theme.Dots)
+                                {
+                                    <span @key="dot" class="@dot"></span>
+                                }
+                            </div>
+                        </div>
+                        <text class="awaex-set-theme-name">@theme.Name</text>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+
+    static readonly SvgDocument ExternalGlyph = SettingsIcons.Glyph(
+        "<path d=\"M14 3h7v7\"/><path d=\"M10 14 21 3\"/>" +
+        "<path d=\"M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5\"/>");
+
+    [State] string _appearance = SettingsStore.GetString(ThemePalette.KeyAppearance, "Auto");
+    [State] bool _useSystemAccentColor = SettingsStore.GetBool("themes.use_system_accent_color", true);
+    [State] bool _adaptiveColorPalette = SettingsStore.GetBool("themes.adaptive_color_palette", true);
+    [State] bool _useTransparentBackground = SettingsStore.GetBool("themes.use_transparent_background", true);
+    [State] string _windowBackdrop = SettingsStore.GetString("themes.window_backdrop", "Acrylic");
+    [State] double _backgroundOpacity = SettingsStore.GetDouble("themes.background_opacity", 0.70);
+    [State] bool _tintWithTheme = SettingsStore.GetBool("themes.tint_with_theme", true);
+    [State] string _lightTheme = ThemePalette.ForMode(false);
+    [State] string _darkTheme = ThemePalette.ForMode(true);
+
+    string ThemeCardClass(ThemeCard theme)
+    {
+        string baseClass = "awaex-set-theme-card " + theme.CardClass;
+        return (theme.IsDark ? DarkTheme : LightTheme) == theme.Id
+            ? baseClass + " awaex-set-theme-card-active"
+            : baseClass;
+    }
+
+    void SetAppearance(string value)
+    {
+        Appearance = value ?? string.Empty;
+        ThemePalette.SetAppearance(Appearance);
+        if (Root is not null) ShadcnTheme.SetDark(Root, CommonSettings.ResolveDark());
+    }
+
+    void SetUseSystemAccentColor(bool value)
+    {
+        UseSystemAccentColor = value;
+        SettingsStore.SetBool("themes.use_system_accent_color", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SetAdaptiveColorPalette(bool value)
+    {
+        AdaptiveColorPalette = value;
+        SettingsStore.SetBool("themes.adaptive_color_palette", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SetUseTransparentBackground(bool value)
+    {
+        UseTransparentBackground = value;
+        SettingsStore.SetBool("themes.use_transparent_background", value);
+        SettingsBridge.ApplyWindowAppearance?.Invoke();
+    }
+
+    void SetWindowBackdrop(string value)
+    {
+        WindowBackdrop = value ?? string.Empty;
+        SettingsStore.SetString("themes.window_backdrop", WindowBackdrop);
+        SettingsBridge.ApplyWindowAppearance?.Invoke();
+    }
+
+    void SetBackgroundOpacity(double value)
+    {
+        BackgroundOpacity = value;
+        SettingsStore.SetDouble("themes.background_opacity", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SetTintWithTheme(bool value)
+    {
+        TintWithTheme = value;
+        SettingsStore.SetBool("themes.tint_with_theme", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SelectTheme(string id)
+    {
+        if (!ThemePalette.Select(id)) return;
+        bool dark = ThemePalette.IsDarkTheme(id);
+        if (dark) DarkTheme = id;
+        else LightTheme = id;
+    }
+
+    // The two small header buttons open/add previews; until a theme editor exists they
+    // select the first / last preview of their row (persisted through SelectTheme).
+    void OnLightOpen() => SelectTheme(ThemePalette.LightCards[0].Id);
+    void OnLightAdd() => SelectTheme(ThemePalette.LightCards[ThemePalette.LightCards.Count - 1].Id);
+    void OnDarkOpen() => SelectTheme(ThemePalette.DarkCards[0].Id);
+    void OnDarkAdd() => SelectTheme(ThemePalette.DarkCards[ThemePalette.DarkCards.Count - 1].Id);
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

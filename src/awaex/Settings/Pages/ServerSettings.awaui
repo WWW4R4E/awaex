@@ -1,0 +1,397 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("server.rex-server"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Rex Server")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("server.rex-server.status"))
+                {
+                    <div class="awaex-set-row">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <div class="flex items-center gap-2">
+                                <span class="@StatusDotClass"></span>
+                                <text class="awaex-set-label">@T("Connected to the Rex server on this computer")</text>
+                            </div>
+                            <text class="awaex-set-hint">@StatusHint</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnRestart">@T("Restart Server")</Button>
+                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStop">@T("Stop Server")</Button>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("server.rex-server.system_service"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Install Rex Server as a System Service")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@SystemService" CheckedChanged="OnSystemServiceChanged" />
+                        </div>
+                    </div>
+                }
+            </div>
+            <text class="awaex-set-hint">@Hint</text>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("server.tailscale"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Tailscale")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("server.tailscale.sign_in"))
+                {
+                    <div class="awaex-set-row">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@TailscaleTitle</text>
+                            <text class="awaex-set-hint">@TailscaleHint</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            @if (TailscaleSignedIn)
+                            {
+                                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OnTailscaleSignOut">@T("Sign Out")</Button>
+                            }
+                            else
+                            {
+                                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnTailscaleSignIn">@T("Sign In…")</Button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("server.server-version"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Server Version")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("server.server-version.installed"))
+                {
+                    <div class="awaex-set-row">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("Installed")</text>
+                            <text class="awaex-set-hint">@T("Bundled with Rex.")</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@InstalledVersion</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("server.server-version.compatibility"))
+                {
+                    <div class="awaex-set-row">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("Works with this app")</text>
+                            <text class="awaex-set-hint">@CompatibilityHint</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            @if (IsCompatible == true)
+                            {
+                                <Icon Document="@LucideIcons.Check" Size="16px" />
+                            }
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("server.server-version.executable_path"))
+                {
+                    <div class="awaex-set-row">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("Executable Path")</text>
+                            <text class="awaex-set-hint">@T("The rex executable Rex runs for the local server and SSH hosts. Empty uses the default server that comes with Rex.")</text>
+                        </div>
+                        <div class="min-w-0 flex items-center gap-1 awaex-set-control">
+                            <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@BundledPath" Class="min-w-0 font-mono text-xs awaex-set-select" />
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
+                                <Icon Document="@LucideIcons.Folder" Size="16px" />
+                            </Button>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("server.server-version.channel"))
+                {
+                    <div class="awaex-set-row">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("Server Channel")</text>
+                            <text class="awaex-set-hint">@ChannelHint</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            <Select Value="@Channel" ValueChanged="OnChannelChanged">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T(ServerCatalog.ChannelBundled)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Bundled">@T("Bundled")</SelectItem>
+                                    <SelectItem Value="Stable">@T("Stable")</SelectItem>
+                                    <SelectItem Value="Preview">@T("Preview")</SelectItem>
+                                    <SelectItem Value="Snapshot">@T("Snapshot")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] int _revision;
+    [State] string _executablePath = ServerCatalog.ExecutablePath;
+    [State] string _channel = ServerCatalog.Channel;
+    [State] bool _systemService = ServerCatalog.SystemService;
+    [State] string _hint = string.Empty;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        ServerCatalog.Changed += OnCatalogChanged;
+        _ = Language;
+        _ = RefreshAsync();
+        if (ServerBridge.SetSystemService is not null) _ = DetectServiceAsync();
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        ServerCatalog.Changed -= OnCatalogChanged;
+        base.OnUnmount();
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+    void OnCatalogChanged() => Revision = Revision + 1;
+
+    async Task RefreshAsync()
+    {
+        if (ServerBridge.Refresh is null) return;
+        try { await ServerBridge.Refresh(); }
+        catch { }
+    }
+
+    async Task DetectServiceAsync()
+    {
+        var installed = await ServerProcess.DetectSystemServiceAsync();
+        if (installed) SystemService = true;
+    }
+
+    [Computed] bool IsConnected => ServerCatalog.Connection == Awaex.RexConnectionState.Connected;
+
+    [Computed] string StatusDotClass
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.Connection switch
+            {
+                Awaex.RexConnectionState.Connected => "awaex-dot awaex-dot-connected",
+                Awaex.RexConnectionState.Connecting or Awaex.RexConnectionState.Reconnecting => "awaex-dot awaex-dot-pending",
+                Awaex.RexConnectionState.Error => "awaex-dot awaex-dot-error",
+                _ => "awaex-dot awaex-dot-idle",
+            };
+        }
+    }
+
+    [Computed] string StatusHint
+    {
+        get
+        {
+            _ = Revision;
+            var status = ServerCatalog.Status;
+            if (IsConnected && status is not null)
+                return TFormat("PID {0} · {1} sessions · {2}", status.Pid, status.SessionCount, ServerCatalog.Endpoint);
+            if (ServerCatalog.Connection == Awaex.RexConnectionState.Connecting)
+                return T("Connecting to the local Rex server…");
+            return ServerCatalog.LastError.Length > 0 ? T(ServerCatalog.LastError) : T("Server is not running.");
+        }
+    }
+
+    [Computed] string InstalledVersion
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.Version?.RexVersion ?? "—";
+        }
+    }
+
+    [Computed] bool? IsCompatible
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.IsCompatible;
+        }
+    }
+
+    [Computed] string CompatibilityHint => IsCompatible switch
+    {
+        true => T("Rex and this server understand each other fully."),
+        false => T("This server's API revision is not compatible with awaex."),
+        _ => T("Checking server API revision…"),
+    };
+
+    [Computed] string BundledPath => ServerCatalog.BundledExecutablePath(Environment.GetEnvironmentVariable);
+
+    [Computed] string ChannelHint
+    {
+        get
+        {
+            _ = Language;
+            return ServerCatalog.DescribeChannel(Channel);
+        }
+    }
+
+    [Computed] bool TailscaleSignedIn
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.Status?.Tailscale?.State is "running" or "needs_login" or "needs_machine_approval";
+        }
+    }
+
+    [Computed] string TailscaleTitle => TailscaleSignedIn ? T("Signed in to Tailscale") : T("Sign in to Tailscale");
+
+    [Computed] string TailscaleHint
+    {
+        get
+        {
+            _ = Revision;
+            var ts = ServerCatalog.Status?.Tailscale;
+            if (ts is null) return T("Built-in Tailscale is not available on this server.");
+            if (ts.State == "running")
+                return ts.HttpsUrl ?? ts.DnsName ?? T("Access Rex securely from your other devices.");
+            if (ts.Error is { Length: > 0 }) return T(ts.Error);
+            return T("Access Rex securely from your other devices.");
+        }
+    }
+
+    async void OnRestart()
+    {
+        if (ServerBridge.Restart is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Restarting Server…");
+        try { Hint = T(await ServerBridge.Restart()); }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    async void OnStop()
+    {
+        if (ServerBridge.Stop is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Stopping Server…");
+        try { Hint = T(await ServerBridge.Stop()); }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    async void OnSystemServiceChanged(bool value)
+    {
+        if (ServerBridge.SetSystemService is null)
+        {
+            Hint = T("Server commands are not available on this platform.");
+            return;
+        }
+        Hint = T(value ? "Installing Rex Server as a system service…" : "Uninstalling the Rex Server system service…");
+        try
+        {
+            Hint = T(await ServerBridge.SetSystemService(value));
+            SystemService = ServerCatalog.SystemService;
+        }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    async void OnTailscaleSignIn()
+    {
+        if (ServerBridge.TailscaleSignIn is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Requesting Tailscale sign-in link…");
+        try
+        {
+            Hint = T(await ServerBridge.TailscaleSignIn());
+            var url = ServerCatalog.TailscaleAuthUrl;
+            if (!string.IsNullOrWhiteSpace(url) &&
+                Platform?.Launcher is { IsSupported: true } launcher &&
+                Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                _ = launcher.LaunchUriAsync(uri);
+                ServerCatalog.PublishTailscaleAuthUrl(null);
+            }
+        }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    async void OnTailscaleSignOut()
+    {
+        if (ServerBridge.TailscaleSignOut is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Signing out of Tailscale…");
+        try { Hint = T(await ServerBridge.TailscaleSignOut()); }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    void OnExecutablePathChanged(string? value)
+    {
+        ExecutablePath = value ?? string.Empty;
+        ServerCatalog.ExecutablePath = ExecutablePath;
+    }
+
+    async void OnBrowseExecutable()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            Hint = T("File selection is not supported on this platform.");
+            return;
+        }
+        var result = await files.PickFilesAsync(new FilePickerOptions
+        {
+            Title = T("Choose the rex executable…"),
+            AllowMultiple = false,
+        });
+        if (!result.IsOk)
+        {
+            if (result.Status != PickerStatus.Cancelled) Hint = T("Could not choose the rex executable.");
+            return;
+        }
+        string? path = null;
+        if (result.Value is not null)
+            foreach (var file in result.Value) { path = file.Path; break; }
+        if (string.IsNullOrWhiteSpace(path)) return;
+        ExecutablePath = path;
+        ServerCatalog.ExecutablePath = path;
+        Hint = string.Empty;
+    }
+
+    void OnChannelChanged(string value)
+    {
+        Channel = value;
+        ServerCatalog.Channel = value;
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+}

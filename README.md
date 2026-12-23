@@ -1,0 +1,73 @@
+# awaex
+
+基于 **AwAUI 0.3.13 + .NET 11** 的 [Rex](https://www.superlogical.com/rex) 桌面终端客户端，支持 Windows / macOS / Linux。
+
+连接本机(本应用不捆绑安装rex)或远程 Rex Server 后，awaex 使用 `libghostty-vt` 渲染实时 VT 流，提供多会话、多窗口、分屏与浮动面板、scrollback 查找、Kitty 图形、init.lua 插件、系统通知与托盘，以及可搜索的图形化设置窗口。设置统一保存在单个 JSON 文件（`%APPDATA%\awaex\settings.json`），无外部数据库。
+
+```bash
+dotnet run --project src/awaex.Desktop
+```
+
+默认自动发现本机 Rex 服务；也可用 `REX_SERVER` 或 `--endpoint` 指定（支持 `npipe://`、`unix://`、`ws://`、`wss://`）。
+
+## 快捷键
+
+默认键位见 `src/awaex/Commands/CommandCatalog.cs`，可在 **设置 ▸ Shortcuts** 中录制、解绑或重置。以下为常用组合：
+
+| 功能                              | Windows / Linux                            | macOS                                                                 |
+| --------------------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| 命令面板                          | `Ctrl+Shift+P`                             | `Cmd+Shift+P`                                                         |
+| 设置                              | `Ctrl+,`                                   | `Cmd+,`                                                               |
+| 新建窗口 / 新建会话               | `Ctrl+Shift+T` / `Ctrl+Shift+N`            | `Cmd+T` / `Cmd+Shift+N`                                               |
+| 切换窗口                          | `Ctrl+Tab` / `Ctrl+Shift+Tab`              | `Cmd+Shift+]` / `Cmd+Shift+[`                                         |
+| 跳到第 1–9 个窗口（9 = 最后一个） | `Ctrl+Alt+1..9`                            | `Cmd+1..9`                                                            |
+| 会话切换器 / 上、下一个会话       | `Ctrl+Shift+K` / `Ctrl+Alt+PgUp,PgDn`      | `Cmd+K`                                                               |
+| 分屏：右 / 下 / 左 / 上 / 自动    | `Ctrl+Shift+D` / `E` / `←` / `↑` / `Enter` | `Cmd+D` / `Cmd+Shift+D` / `Cmd+Shift+←` / `Cmd+Shift+↑` / `Cmd+Enter` |
+| 分屏焦点 / 下一个分屏             | `Ctrl+Alt+方向` / `Ctrl+Alt+]`、`[`        | `Cmd+Alt+方向` / `Cmd+]`、`[`                                         |
+| 缩放分屏                          | `Ctrl+Alt+Z`                               | `Cmd+Alt+Z`                                                           |
+| 复制 / 粘贴 / 全选                | `Ctrl+Shift+C` / `V` / `A`                 | `Cmd+C` / `V` / `A`                                                   |
+| 查找 / 下一个 / 上一个            | `Ctrl+Shift+F` / `F3` / `Shift+F3`         | `Cmd+F` / `Cmd+G` / `Cmd+Shift+G`                                     |
+| 增大 / 减小 / 重置字号            | `Ctrl+=` / `Ctrl+-` / `Ctrl+0`             | `Cmd+=` / `Cmd+-` / `Cmd+0`                                           |
+| 关闭窗口 / 撤销关闭               | `Ctrl+Shift+W` / `Ctrl+Shift+Z`            | `Cmd+W` / `Cmd+Shift+Z`                                               |
+| 切换侧栏 / 活动面板               | `Ctrl+Shift+/` / `Ctrl+Shift+.`            | `Cmd+/` / `Cmd+.`                                                     |
+
+其余终端按键直接转发给 Rex，服务端 `init.lua` 的单键绑定优先于本地快捷键。
+
+## 开发
+
+```bash
+# 指定远端服务器（Tailscale 等走 wss://）
+dotnet run --project src/awaex.Desktop -- --endpoint wss://rex.tail1234.ts.net
+
+# 强制软件渲染 / 打开 DevTools（仅 Debug）
+dotnet run --project src/awaex.Desktop -- --software --devtools
+
+# 检查与测试
+awaui check src/awaex
+dotnet build awaex.slnx
+dotnet test awaex.slnx
+```
+
+## 部署
+
+推送 `v*` 标签会触发 `.github/workflows/release.yml`，用 NativeAOT 自包含发布三个 RID，并将安装包与 `SHA256SUMS.txt` 上传到 GitHub Release；同时把 `solidjs2` 前端构建部署到 GitHub Pages。手动在 Actions 里运行 `workflow_dispatch` 只做构建检查，不会创建 Release。
+
+| 平台        | Release 资产（`awaex-<tag>-...`）                                         |
+| ----------- | ------------------------------------------------------------------------- |
+| Windows x64 | `win-x64.zip`、`win-x64-setup.exe`（NSIS 安装器）                         |
+| Linux x64   | `linux-x64.tar.gz`、`linux-x64.AppImage`、`linux-x64.deb`                 |
+| macOS arm64 | `osx-arm64.tar.gz`、`osx-arm64.dmg`、`osx-arm64.pkg`、`osx-arm64-app.zip` |
+
+本地发布示例：
+
+```bash
+dotnet publish src/awaex.Desktop/awaex.Desktop.csproj -c Release -r win-x64 \
+  --self-contained true -p:PublishAot=true
+```
+
+macOS 产物为 ad-hoc 签名，首次打开需右键 → 打开放行。打包脚本位于 `packaging/`，图标由 `scripts/generate-icons.py` 从根目录 `icon.png` 生成。
+
+
+## 已知问题
+window下存在系统按钮没有隐藏,截图会出现白底,awaui新版已经修复,等nuget包发布,为避免项目复杂度故不在应用侧修复
+mac没经过测试无法保障功能正常

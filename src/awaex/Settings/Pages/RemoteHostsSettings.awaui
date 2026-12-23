@@ -1,0 +1,270 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("remote-hosts.hosts"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Hosts")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("remote-hosts.hosts.this_computer"))
+                {
+                    <div class="awaex-set-row">
+                        <div class="flex items-center gap-2">
+                            <span class="awaex-dot awaex-dot-connected"></span>
+                            <text class="awaex-set-label">@T("This Computer")</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@T("Connected")</text>
+                        </div>
+                    </div>
+                }
+                @foreach (var h in Hosts)
+                {
+                    @if (SettingsVisibility.IsVisible("remote-hosts.hosts.host"))
+                    {
+                        <div @key="h.Id" class="awaex-set-row">
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="@DotClass(h)"></span>
+                                    <text class="awaex-set-label">@h.Label</text>
+                                </div>
+                                <text class="awaex-set-hint">@HostHint(h)</text>
+                            </div>
+                            <div class="min-w-0 awaex-set-control">
+                                <text class="truncate font-mono text-xs awaex-set-value">@EndpointText(h)</text>
+                                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => ConnectHost(h.Id)">@T("Connect")</Button>
+                                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => RemoveHost(h.Id)">@T("Remove")</Button>
+                            </div>
+                        </div>
+                    }
+                }
+                @if (Hosts.Count == 0)
+                {
+                    @if (SettingsVisibility.IsVisible("remote-hosts.hosts.no_hosts"))
+                    {
+                        <div class="awaex-set-row">
+                            <text class="awaex-set-label">@T("No hosts")</text>
+                            <div class="min-w-0 awaex-set-control">
+                                <text class="awaex-set-value">@T("Connect to Rex to load hosts.list")</text>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+            <div class="awaex-set-actions">
+                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="ToggleAddHost">@T("Add Remote Host…")</Button>
+                @if (SettingsVisibility.IsVisible("remote-hosts.hosts.refresh"))
+                {
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="RefreshHosts">@T("Refresh")</Button>
+                }
+            </div>
+            <text class="awaex-set-hint">@Hint</text>
+        </div>
+    }
+    @if (AddingHost && SettingsVisibility.IsVisible("remote-hosts.add-host"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Add Host")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("remote-hosts.add-host.label"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Label")</text>
+                        <div class="min-w-0 awaex-set-control">
+                            <Input Value="@NewLabel" ValueChanged="SetNewLabel" Placeholder="@T("My remote machine")" Class="min-w-0 awaex-set-select" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("remote-hosts.add-host.endpoints"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Endpoints")</text>
+                        <div class="min-w-0 awaex-set-control">
+                            <Input Value="@NewEndpoints" ValueChanged="SetNewEndpoints" Placeholder="user@host:22; ssh://other-host" Class="min-w-0 font-mono text-xs awaex-set-select" />
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="awaex-set-actions">
+                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="AddHost">@T("Add")</Button>
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="ToggleAddHost">@T("Cancel")</Button>
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("remote-hosts.ssh"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("SSH")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("SSH agent")</text>
+                        <div class="min-w-0 awaex-set-control">
+                            <Select Value="@SshAgent" ValueChanged="SetSshAgent">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("System")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="System">@T("System")</SelectItem>
+                                    <SelectItem Value="None">@T("None")</SelectItem>
+                                    <SelectItem Value="Custom">@T("Custom")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent_socket"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("SSH agent socket")</text>
+                        <div class="min-w-0 awaex-set-control">
+                            <text class="awaex-set-value">@SshAgentSocket</text>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] IReadOnlyList<RexHostInfo> _hosts = HostCatalog.Hosts;
+    [State] bool _addingHost;
+    [State] string _newLabel = string.Empty;
+    [State] string _newEndpoints = string.Empty;
+    [State] string _hint = string.Empty;
+    [State] string _activeEndpoint = HostCatalog.ActiveEndpoint;
+    [State] string _sshAgent = SettingsStore.GetString("remote_hosts.ssh_agent", "System");
+    [State] string _sshAgentSocket = SettingsStore.GetString("remote_hosts.ssh_agent_socket", "default");
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+        HostCatalog.Changed += OnHostCatalogChanged;
+        ReloadHosts();
+        _ = RunAsync(HostBridge.Refresh?.Invoke());
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        HostCatalog.Changed -= OnHostCatalogChanged;
+        base.OnUnmount();
+    }
+
+    void OnHostCatalogChanged() => ReloadHosts();
+
+    void ReloadHosts() => Hosts = HostCatalog.Hosts;
+
+    /// <summary>Await a bridge call (null-safe) and then re-read the published hosts.list data.</summary>
+    async Task RunAsync(Task? task)
+    {
+        if (task is not null)
+        {
+            try { await task; } catch { }
+        }
+        ReloadHosts();
+    }
+
+    void RefreshHosts()
+    {
+        Hint = T("Refreshing hosts.list…");
+        _ = RunAsync(HostBridge.Refresh?.Invoke());
+    }
+
+    void ConnectHost(string id)
+    {
+        var host = Reactive.Untrack(() => Hosts).FirstOrDefault(h => h.Id == id);
+        var endpoint = host is null ? null : EndpointOf(host);
+        if (string.IsNullOrWhiteSpace(endpoint))
+        {
+            Hint = T("This host has no endpoint.");
+            return;
+        }
+        ActiveEndpoint = endpoint;
+        HostCatalog.SetActiveEndpoint(endpoint);
+        Hint = TFormat("Connecting to {0}…", endpoint);
+        _ = RunAsync(HostBridge.Connect?.Invoke(endpoint));
+    }
+
+    void RemoveHost(string id)
+    {
+        Hint = TFormat("Removing {0}…", id);
+        _ = RunAsync(HostBridge.Remove?.Invoke(id));
+    }
+
+    void AddHost()
+    {
+        var label = Reactive.Untrack(() => NewLabel).Trim();
+        var endpoints = ParseEndpoints(Reactive.Untrack(() => NewEndpoints));
+        if (label.Length == 0 || endpoints.Count == 0)
+        {
+            Hint = T("Enter a label and at least one endpoint.");
+            return;
+        }
+        var task = HostBridge.Add?.Invoke(label, endpoints);
+        Hint = task is null ? T("Host bridge is unavailable.") : TFormat("Adding {0}…", label);
+        Reactive.Batch(() =>
+        {
+            NewLabel = string.Empty;
+            NewEndpoints = string.Empty;
+            AddingHost = false;
+        });
+        _ = RunAsync(task);
+    }
+
+    void ToggleAddHost() => AddingHost = !AddingHost;
+
+    void SetNewLabel(string? value) => NewLabel = value ?? string.Empty;
+    void SetNewEndpoints(string? value) => NewEndpoints = value ?? string.Empty;
+
+    void SetSshAgent(string value)
+    {
+        SshAgent = value;
+        SettingsStore.SetString("remote_hosts.ssh_agent", value);
+    }
+
+    static IReadOnlyList<string> ParseEndpoints(string value) =>
+        value.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    static string? EndpointOf(RexHostInfo h) =>
+        h.Endpoints is null ? null : HostCatalog.PreferredEndpoint(h);
+
+    static string EndpointText(RexHostInfo h) =>
+        h.Endpoints is null || h.Endpoints.Count == 0 ? "—" : string.Join(", ", h.Endpoints);
+
+    static string HostHint(RexHostInfo h)
+    {
+        var parts = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(h.HostId)) parts.Add("host_id: " + h.HostId);
+        if (!string.IsNullOrWhiteSpace(h.Source)) parts.Add("source: " + h.Source);
+        if (parts.Count == 0) parts.Add(h.Id);
+        return string.Join(" · ", parts);
+    }
+
+    string DotClass(RexHostInfo h)
+    {
+        var endpoint = EndpointOf(h);
+        if (endpoint is null) return "awaex-dot awaex-dot-idle";
+        return endpoint == ActiveEndpoint
+            ? "awaex-dot awaex-dot-connected"
+            : "awaex-dot awaex-dot-pending";
+    }
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

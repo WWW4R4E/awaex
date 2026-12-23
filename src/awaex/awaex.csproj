@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    共享跨端 UI 核心库：所有已选平台头项目（Desktop / Browser / iOS / Android / HarmonyOS）共同引用此项目。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>awaex</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- libc geteuid() via [LibraryImport] for Linux personal-server socket discovery -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AwAUIMarkupBuiltInNamespaces>none</AwAUIMarkupBuiltInNamespaces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwAUI" Version="0.3.13" />
+    <PackageReference Include="AwAUI.Markup" Version="0.3.13" />
+    <PackageReference Include="AwAUI.Shadcn" Version="0.3.13" />
+    <PackageReference Include="AwAUI.Tailwind" Version="0.3.13" />
+    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AwAUITailwindStylesheet Include="Styles/app.css" />
+    <EmbeddedResource Include="Assets/app-icon.png" LogicalName="awaex.Assets.app-icon.png" />
+    <EmbeddedResource Include="Settings/settings-visibility.json" LogicalName="awaex.Settings.settings-visibility.json" />
+  </ItemGroup>
+</Project>

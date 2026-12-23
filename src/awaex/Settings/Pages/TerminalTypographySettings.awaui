@@ -1,0 +1,600 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("terminal.typography"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Typography")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.typography.terminal_font_family"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Terminal font family")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@PresetFont" ValueChanged="OnPresetFontChanged">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("monospace (default)")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    @foreach (var font in FontOptions)
+                                    {
+                                        <SelectItem @key="font" Value="@font">@(font == DefaultFontValue ? "monospace (default)" : font)</SelectItem>
+                                    }
+                                    <SelectItem Value="__custom__">@T("Custom font…")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            @if (CustomFontSelected)
+                            {
+                                <Input Value="@CustomFont" ValueChanged="OnCustomFontChanged" Placeholder="@T("Custom font family…")" Class="awaex-set-select" />
+                            }
+                        </div>
+                    </div>
+                }
+                @if (FontHint.Length != 0)
+                {
+                    <text class="awaex-set-hint">@FontHint</text>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.typography.show_all_fonts"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Show all fonts")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@ShowAllFonts" CheckedChanged="SetShowAllFonts" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.typography.font_style"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Font style")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@FontStyle" ValueChanged="SetFontStyle">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("ExtraBold")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Regular">@T("Regular")</SelectItem>
+                                    <SelectItem Value="Bold">@T("Bold")</SelectItem>
+                                    <SelectItem Value="ExtraBold">@T("ExtraBold")</SelectItem>
+                                    <SelectItem Value="Italic">@T("Italic")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.typography.font_size"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Font size")</text>
+                        <div class="awaex-set-control">
+                            <Kbd>@FontSizePx.ToString("0")</Kbd>
+                            <div class="awaex-set-stepper">
+                                <div id="font-size-step-up" class="awaex-set-stepper-btn" @onclick="StepFontSizeUp" aria-label="Increase font size">
+                                    <Icon Document="@LucideIcons.ChevronUp" Size="12px" />
+                                </div>
+                                <div id="font-size-step-down" class="awaex-set-stepper-btn" @onclick="StepFontSizeDown" aria-label="Decrease font size">
+                                    <Icon Document="@LucideIcons.ChevronDown" Size="12px" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.typography.font_weight"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Font weight")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@FontWeight.ToString("0")</text>
+                            <Slider Class="awaex-set-slider" Min="100" Max="900" Step="100" Value="@FontWeight" ValueChanged="SetFontWeight" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.typography.line_height"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Line height")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@LineHeight.ToString("0.00")</text>
+                            <Slider Class="awaex-set-slider" Min="1.0" Max="1.6" Step="0.05" Value="@LineHeight" ValueChanged="OnLineHeightChanged" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.typography.render_bold_and_italic"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Render bold and italic")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@RenderBoldItalic" ValueChanged="SetRenderBoldItalic">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Both")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Both">@T("Both")</SelectItem>
+                                    <SelectItem Value="Bold Only">@T("Bold Only")</SelectItem>
+                                    <SelectItem Value="Italic Only">@T("Italic Only")</SelectItem>
+                                    <SelectItem Value="Neither">@T("Neither")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.typography.force_bold_and_italic_styles"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Force bold and italic styles")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@ForceBoldItalicStyles" CheckedChanged="SetForceBoldItalicStyles" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.colors"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Colors")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.colors.bold_text_uses_bright_colors"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Bold text uses bright colors")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@BoldBrightColors" ValueChanged="SetBoldBrightColors">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Off")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Off">@T("Off")</SelectItem>
+                                    <SelectItem Value="On">@T("On")</SelectItem>
+                                    <SelectItem Value="Auto">@T("Auto")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.cursor"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Cursor")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.cursor.cursor_style"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Cursor style")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@CursorStyle" ValueChanged="SetCursorStyle">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Block")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Block">@T("Block")</SelectItem>
+                                    <SelectItem Value="Beam">@T("Beam")</SelectItem>
+                                    <SelectItem Value="Underline">@T("Underline")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.cursor.force_style"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Force style")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@ForceCursorStyle" CheckedChanged="SetForceCursorStyle" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.cursor.blink_cursor"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Blink cursor")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@BlinkCursor" CheckedChanged="SetBlinkCursor" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.cursor.blink_speed"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Blink speed")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@BlinkSpeed" ValueChanged="SetBlinkSpeed">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("System")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="System">@T("System")</SelectItem>
+                                    <SelectItem Value="Fast">@T("Fast")</SelectItem>
+                                    <SelectItem Value="Slow">@T("Slow")</SelectItem>
+                                    <SelectItem Value="Off">@T("Off")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.cursor.blink_interval"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Blink interval")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@BlinkInterval.ToString("0")</text>
+                            <Slider Class="awaex-set-slider" Min="100" Max="2000" Step="50" Value="@BlinkInterval" ValueChanged="SetBlinkInterval" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.cursor.adjust_thickness"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Adjust thickness")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@CursorThickness.ToString("0.00")</text>
+                            <Slider Class="awaex-set-slider" Min="0.5" Max="4" Step="0.05" Value="@CursorThickness" ValueChanged="SetCursorThickness" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.cursor.rounded_corners"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Rounded corners")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@RoundedCorners" CheckedChanged="SetRoundedCorners" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.cursor.cursor_shader"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Cursor shader")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@CursorShader" ValueChanged="SetCursorShader">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Off")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Off">@T("Off")</SelectItem>
+                                    <SelectItem Value="Glow">@T("Glow")</SelectItem>
+                                    <SelectItem Value="Blur">@T("Blur")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.cursor.hide_mouse_while_typing"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Hide mouse while typing")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@HideMouseWhileTyping" CheckedChanged="SetHideMouseWhileTyping" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.scrolling"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Scrolling")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.scrolling.smooth_scrolling"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Smooth scrolling")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@SmoothScrolling" CheckedChanged="SetSmoothScrolling" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.scrolling.scroll_speed_multiplier"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Scroll speed multiplier")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@ScrollSpeedMultiplier.ToString("0.0")</text>
+                            <Slider Class="awaex-set-slider" Min="0.1" Max="5" Step="0.1" Value="@ScrollSpeedMultiplier" ValueChanged="SetScrollSpeedMultiplier" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.scrolling.scroll_with_wheel_click"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Scroll with wheel click")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@ScrollWithWheelClick" CheckedChanged="SetScrollWithWheelClick" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.scrolling.ctrl_scroll_changes_font_size"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Ctrl+scroll changes font size")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@CtrlScrollFontSize" CheckedChanged="SetCtrlScrollFontSize" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    const string DefaultFontValue = "monospace";
+    const string CustomFontValue = "__custom__";
+
+    [State] string _fontFamily = DefaultFontValue;
+    [State] double _fontSizePx = 14;
+    [State] double _lineHeight = 1.2;
+    [State] bool _customFontSelected;
+    [State] string _customFont = string.Empty;
+
+    [State] string _presetFont = DefaultFontValue;
+    [State] IReadOnlyList<string> _fontOptions = [];
+    [State] string _fontHint = string.Empty;
+    [State] bool _showAllFonts = SettingsStore.GetBool("terminal.show_all_fonts", true);
+    [State] string _fontStyle = SettingsStore.GetString("terminal.font_style", "ExtraBold");
+    [State] double _fontWeight = SettingsStore.GetDouble("terminal.font_weight", 900);
+    [State] string _renderBoldItalic = SettingsStore.GetString("terminal.render_bold_italic", "Both");
+    [State] bool _forceBoldItalicStyles = SettingsStore.GetBool("terminal.force_bold_italic_styles", true);
+    [State] string _boldBrightColors = SettingsStore.GetString("terminal.bold_text_bright_colors", "Off");
+    [State] string _cursorStyle = SettingsStore.GetString("terminal.cursor_style", "Block");
+    [State] bool _forceCursorStyle = SettingsStore.GetBool("terminal.cursor_force_style", false);
+    [State] bool _blinkCursor = SettingsStore.GetBool("terminal.blink_cursor", true);
+    [State] string _blinkSpeed = SettingsStore.GetString("terminal.blink_speed", "System");
+    [State] double _blinkInterval = SettingsStore.GetDouble("terminal.blink_interval", 500);
+    [State] double _cursorThickness = SettingsStore.GetDouble("terminal.adjust_thickness", 1.0);
+    [State] bool _roundedCorners = SettingsStore.GetBool("terminal.rounded_corners", false);
+    [State] string _cursorShader = SettingsStore.GetString("terminal.cursor_shader", "Off");
+    [State] bool _hideMouseWhileTyping = SettingsStore.GetBool("terminal.hide_mouse_while_typing", true);
+    [State] bool _smoothScrolling = SettingsStore.GetBool("terminal.smooth_scrolling", true);
+    [State] double _scrollSpeedMultiplier = SettingsStore.GetDouble("terminal.scroll_speed_multiplier", 1.0);
+    [State] bool _scrollWithWheelClick = SettingsStore.GetBool("terminal.scroll_with_wheel_click", true);
+    [State] bool _ctrlScrollFontSize = SettingsStore.GetBool("terminal.ctrl_scroll_font_size", true);
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+        // Platform and the runtime TextEngine are only available after mount.
+        SystemFontCatalog.Refresh(Root);
+        var showAll = Reactive.Untrack(() => ShowAllFonts);
+        var options = BuildOptions(showAll);
+        var prefs = AppPreferences.Load(Platform);
+        var preset = InitialPresetFont(options, prefs.FontFamily);
+        Reactive.Batch(() =>
+        {
+            FontOptions = options;
+            FontFamily = prefs.FontFamily;
+            FontSizePx = prefs.FontSizePx;
+            LineHeight = prefs.LineHeight;
+            PresetFont = preset;
+            FontHint = FontHintFor(prefs.FontFamily);
+            CustomFontSelected = preset == CustomFontValue;
+            if (preset == CustomFontValue) CustomFont = prefs.FontFamily;
+        });
+    }
+
+    static IReadOnlyList<string> BuildOptions(bool showAll)
+    {
+        var fromCatalog = SystemFontCatalog.FamiliesFor(showAll);
+        var options = new List<string>(fromCatalog.Count + 1) { DefaultFontValue };
+        foreach (var font in fromCatalog)
+            if (!string.Equals(font, DefaultFontValue, StringComparison.OrdinalIgnoreCase)) options.Add(font);
+        return options;
+    }
+
+    static string InitialPresetFont(IReadOnlyList<string> options, string family)
+    {
+        foreach (var font in options)
+            if (string.Equals(font, family, StringComparison.OrdinalIgnoreCase)) return font;
+        return CustomFontValue;
+    }
+
+    string FontHintFor(string family)
+    {
+        _ = Language;
+        return SystemFontCatalog.IsLoaded && !SystemFontCatalog.Contains(family)
+            ? T("This font is not installed; the terminal falls back to the system default.")
+            : string.Empty;
+    }
+
+    void OnPresetFontChanged(string value)
+    {
+        PresetFont = value;
+        SettingsStore.SetString("terminal.font_family_preset", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+        if (value == CustomFontValue)
+        {
+            CustomFontSelected = true;
+            if (string.IsNullOrWhiteSpace(Reactive.Untrack(() => CustomFont)))
+                CustomFont = Reactive.Untrack(() => FontFamily);
+            return;
+        }
+        CustomFontSelected = false;
+        ApplyFont(value, Reactive.Untrack(() => FontSizePx), Reactive.Untrack(() => LineHeight));
+    }
+    void OnCustomFontChanged(string? value)
+    {
+        CustomFont = value ?? string.Empty;
+        SettingsStore.SetString("terminal.custom_font", CustomFont);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+        if (!string.IsNullOrWhiteSpace(CustomFont)) ApplyFont(CustomFont, Reactive.Untrack(() => FontSizePx), Reactive.Untrack(() => LineHeight));
+    }
+    void OnFontSizeChanged(double value) => ApplyFont(Reactive.Untrack(() => FontFamily), value, Reactive.Untrack(() => LineHeight));
+    void OnLineHeightChanged(double value) => ApplyFont(Reactive.Untrack(() => FontFamily), Reactive.Untrack(() => FontSizePx), value);
+    void ApplyFont(string family, double fontSizePx, double lineHeight)
+    {
+        var size = Math.Clamp(fontSizePx, AppPreferences.MinFontSizePx, AppPreferences.MaxFontSizePx);
+        var lh = Math.Clamp(lineHeight, AppPreferences.MinLineHeight, AppPreferences.MaxLineHeight);
+        Reactive.Batch(() =>
+        {
+            FontFamily = family;
+            FontSizePx = size;
+            LineHeight = lh;
+            FontHint = FontHintFor(family);
+        });
+        SettingsStore.SetString("terminal.font_family", family);
+        SettingsStore.SetDouble("terminal.font_size_px", size);
+        SettingsStore.SetDouble("terminal.line_height", lh);
+        SettingsBridge.ApplyFont?.Invoke(family, size, lh);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void StepFontSizeUp() => StepFontSize(1);
+    void StepFontSizeDown() => StepFontSize(-1);
+
+    void StepFontSize(double delta)
+    {
+        var next = Math.Clamp(Reactive.Untrack(() => FontSizePx) + delta,
+            AppPreferences.MinFontSizePx, AppPreferences.MaxFontSizePx);
+        if (next != Reactive.Untrack(() => FontSizePx)) OnFontSizeChanged(next);
+    }
+
+    void SetShowAllFonts(bool value)
+    {
+        ShowAllFonts = value;
+        SettingsStore.SetBool("terminal.show_all_fonts", value);
+        SystemFontCatalog.Refresh(Root);
+        var options = BuildOptions(value);
+        var current = Reactive.Untrack(() => FontFamily);
+        var preset = InitialPresetFont(options, current);
+        Reactive.Batch(() =>
+        {
+            FontOptions = options;
+            PresetFont = preset;
+            CustomFontSelected = preset == CustomFontValue;
+            if (preset == CustomFontValue) CustomFont = current;
+            FontHint = FontHintFor(current);
+        });
+    }
+    void SetFontStyle(string value)
+    {
+        FontStyle = value;
+        SettingsStore.SetString("terminal.font_style", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetFontWeight(double value)
+    {
+        FontWeight = value;
+        SettingsStore.SetDouble("terminal.font_weight", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetRenderBoldItalic(string value)
+    {
+        RenderBoldItalic = value;
+        SettingsStore.SetString("terminal.render_bold_italic", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetForceBoldItalicStyles(bool value)
+    {
+        ForceBoldItalicStyles = value;
+        SettingsStore.SetBool("terminal.force_bold_italic_styles", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetBoldBrightColors(string value)
+    {
+        BoldBrightColors = value;
+        SettingsStore.SetString("terminal.bold_text_bright_colors", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetCursorStyle(string value)
+    {
+        CursorStyle = value;
+        SettingsStore.SetString("terminal.cursor_style", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetForceCursorStyle(bool value)
+    {
+        ForceCursorStyle = value;
+        SettingsStore.SetBool("terminal.cursor_force_style", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetBlinkCursor(bool value)
+    {
+        BlinkCursor = value;
+        SettingsStore.SetBool("terminal.blink_cursor", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetBlinkSpeed(string value)
+    {
+        BlinkSpeed = value;
+        SettingsStore.SetString("terminal.blink_speed", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetBlinkInterval(double value)
+    {
+        BlinkInterval = value;
+        SettingsStore.SetDouble("terminal.blink_interval", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetCursorThickness(double value)
+    {
+        CursorThickness = value;
+        SettingsStore.SetDouble("terminal.adjust_thickness", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetRoundedCorners(bool value)
+    {
+        RoundedCorners = value;
+        SettingsStore.SetBool("terminal.rounded_corners", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetCursorShader(string value)
+    {
+        CursorShader = value;
+        SettingsStore.SetString("terminal.cursor_shader", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetHideMouseWhileTyping(bool value)
+    {
+        HideMouseWhileTyping = value;
+        SettingsStore.SetBool("terminal.hide_mouse_while_typing", value);
+    }
+    void SetSmoothScrolling(bool value)
+    {
+        SmoothScrolling = value;
+        SettingsStore.SetBool("terminal.smooth_scrolling", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetScrollSpeedMultiplier(double value)
+    {
+        ScrollSpeedMultiplier = value;
+        SettingsStore.SetDouble("terminal.scroll_speed_multiplier", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetScrollWithWheelClick(bool value)
+    {
+        ScrollWithWheelClick = value;
+        SettingsStore.SetBool("terminal.scroll_with_wheel_click", value);
+    }
+    void SetCtrlScrollFontSize(bool value)
+    {
+        CtrlScrollFontSize = value;
+        SettingsStore.SetBool("terminal.ctrl_scroll_font_size", value);
+    }
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

@@ -1,0 +1,615 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("terminal.selection"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Selection")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.selection.copy_on_selection"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Copy on selection")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@CopyOnSelection" CheckedChanged="SetCopyOnSelection" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.selection.play_animation_on_copy"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Play animation on copy")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@PlayAnimationOnCopy" CheckedChanged="SetPlayAnimationOnCopy" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.selection.paste_on_right_click"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Paste on right click")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@PasteOnRightClick" CheckedChanged="SetPasteOnRightClick" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.selection.paste_on_middle_click"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Paste on middle click")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@PasteOnMiddleClick" CheckedChanged="SetPasteOnMiddleClick" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.selection.warn_before_pasting"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Warn before pasting")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@WarnBeforePasting" CheckedChanged="SetWarnBeforePasting" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.selection.use_compose_input_on_unsafe_paste"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Use Compose Input on unsafe paste")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@UseComposeInputOnUnsafePaste" CheckedChanged="SetUseComposeInputOnUnsafePaste" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.selection.trim_trailing_whitespace_when_pasting"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Trim trailing whitespace when pasting")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@TrimTrailingWhitespaceWhenPasting" CheckedChanged="SetTrimTrailingWhitespaceWhenPasting" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.selection-colors"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Selection Colors")</text>
+            <div class="awaex-set-group">
+                <div class="awaex-set-row">
+                    <div class="awaex-selection-preview">
+                        <text>@T("On branch")</text>
+                        <span class="awaex-selection-preview-sample" style="@SelectionSampleStyle">feature/tabs</span>
+                    </div>
+                </div>
+                @if (SettingsVisibility.IsVisible("terminal.selection-colors.selection_foreground"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Selection Foreground")</text>
+                        <div class="awaex-set-control">
+                            <span class="awaex-set-swatch" style="@("background: " + CommonSettings.SelectionColorCss(SelectionForeground, true))"></span>
+                            <Select Value="@SelectionForegroundChoice" ValueChanged="OnSelectionForegroundChoiceChanged">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Theme")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Theme">@T("Theme")</SelectItem>
+                                    @foreach (var preset in SelectionColorPresets)
+                                    {
+                                        <SelectItem @key="preset.Hex" Value="@preset.Hex">@T(preset.Label)</SelectItem>
+                                    }
+                                    <SelectItem Value="__custom__">@T("Custom")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            @if (SelectionForegroundCustom)
+                            {
+                                <Input Value="@CustomForegroundHex" ValueChanged="OnCustomForegroundHexChanged"
+                                       Placeholder="#FFFFFF" Class="awaex-set-hex" aria-label="Custom selection foreground color" />
+                            }
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.selection-colors.selection_background"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Selection Background")</text>
+                        <div class="awaex-set-control">
+                            <span class="awaex-set-swatch" style="@("background: " + CommonSettings.SelectionColorCss(SelectionBackground, false))"></span>
+                            <Select Value="@SelectionBackgroundChoice" ValueChanged="OnSelectionBackgroundChoiceChanged">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Theme")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Theme">@T("Theme")</SelectItem>
+                                    @foreach (var preset in SelectionColorPresets)
+                                    {
+                                        <SelectItem @key="preset.Hex" Value="@preset.Hex">@T(preset.Label)</SelectItem>
+                                    }
+                                    <SelectItem Value="__custom__">@T("Custom")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            @if (SelectionBackgroundCustom)
+                            {
+                                <Input Value="@CustomBackgroundHex" ValueChanged="OnCustomBackgroundHexChanged"
+                                       Placeholder="#60A5FA" Class="awaex-set-hex" aria-label="Custom selection background color" />
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.uploads"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Uploads")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.uploads.files_to_upload_at_once"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Files to upload at once")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@FilesToUploadAtOnce.ToString("0")</text>
+                            <Slider Class="awaex-set-slider" Min="1" Max="16" Step="1" Value="@FilesToUploadAtOnce" ValueChanged="SetFilesToUploadAtOnce" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.compose-input"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Compose Input")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.compose-input.send_with"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Send with")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@SendWith" ValueChanged="SetSendWith">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Ctrl+Enter")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Ctrl+Enter">@T("Ctrl+Enter")</SelectItem>
+                                    <SelectItem Value="Enter">@T("Enter")</SelectItem>
+                                    <SelectItem Value="Ctrl+Shift+Enter">@T("Ctrl+Shift+Enter")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.compose-input.use_terminal_font"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Use terminal font")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@UseTerminalFont" CheckedChanged="SetUseTerminalFont" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.titles"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Titles")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.titles.prefer_generated_titles"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Prefer generated titles")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@PreferGeneratedTitles" CheckedChanged="SetPreferGeneratedTitles" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.new-sessions"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("New Sessions")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.new-sessions.default_folder"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Default folder")</text>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@DefaultFolder</text>
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="Choose default folder" @onclick="OnChooseFolder">
+                                <Icon Document="@LucideIcons.Folder" Size="16px" />
+                            </Button>
+                        </div>
+                    </div>
+                }
+            </div>
+            <text class="awaex-set-hint">@FolderHint</text>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("terminal.advanced"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Advanced")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("terminal.advanced.icon_fallback_font"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Icon fallback font")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@IconFallbackFont" ValueChanged="SetIconFallbackFont">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Default")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Default">@T("Default")</SelectItem>
+                                    <SelectItem Value="Segoe UI Emoji">@T("Segoe UI Emoji")</SelectItem>
+                                    <SelectItem Value="Noto Color Emoji">@T("Noto Color Emoji")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.advanced.fallback_fonts"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Fallback fonts")</text>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@FallbackFonts</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.advanced.character_spacing"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Character spacing")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@SettingsStore.Format(CharacterSpacing, "0")</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.advanced.ligatures"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Ligatures")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Ligatures" CheckedChanged="SetLigatures" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.advanced.font_features"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Font features")</text>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@FontFeatures</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.advanced.use_cleartype"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Use ClearType")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@UseClearType" CheckedChanged="SetUseClearType" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.advanced.cleartype_gamma"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("ClearType gamma")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@SettingsStore.Format(ClearTypeGamma, "0.#")</text>
+                            <Slider Class="awaex-set-slider" Min="0" Max="4" Step="0.1" Value="@ClearTypeGamma" ValueChanged="SetClearTypeGamma" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.advanced.cleartype_contrast"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("ClearType contrast")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@SettingsStore.Format(ClearTypeContrast, "0.##")</text>
+                            <Slider Class="awaex-set-slider" Min="0" Max="2" Step="0.05" Value="@ClearTypeContrast" ValueChanged="SetClearTypeContrast" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("terminal.advanced.use_transparent_terminal_background"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Use Transparent Terminal Background")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@UseTransparentTerminalBackground" CheckedChanged="SetUseTransparentTerminalBackground" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] bool _copyOnSelection = SettingsStore.GetBool("terminal.copy_on_selection", true);
+    [State] bool _playAnimationOnCopy = SettingsStore.GetBool("terminal.play_animation_on_copy", true);
+    [State] string _selectionForeground = NormalizeSelectionColor(SettingsStore.GetString("terminal.selection_foreground", "Theme"));
+    [State] string _selectionBackground = NormalizeSelectionColor(SettingsStore.GetString("terminal.selection_background", "Theme"));
+    [State] string _customForegroundHex = "#FFFFFF";
+    [State] string _customBackgroundHex = "#60A5FA";
+
+    const string SelectionCustomValue = "__custom__";
+    static readonly (string Label, string Hex)[] SelectionColorPresets =
+    [
+        ("White", "#FFFFFF"),
+        ("Black", "#000000"),
+        ("Blue", "#60A5FA"),
+        ("Green", "#4ADE80"),
+        ("Orange", "#FB923C"),
+        ("Purple", "#C084FC"),
+        ("Red", "#F87171"),
+    ];
+
+    [Computed] string SelectionForegroundChoice => SelectionChoiceFor(SelectionForeground);
+    [Computed] bool SelectionForegroundCustom => SelectionForegroundChoice == SelectionCustomValue;
+    [Computed] string SelectionBackgroundChoice => SelectionChoiceFor(SelectionBackground);
+    [Computed] bool SelectionBackgroundCustom => SelectionBackgroundChoice == SelectionCustomValue;
+    [Computed] string SelectionSampleStyle =>
+        "background: " + CommonSettings.SelectionColorCss(SelectionBackground, false) +
+        "; color: " + CommonSettings.SelectionColorCss(SelectionForeground, true);
+
+    static string NormalizeSelectionColor(string value) => CommonSettings.TryParseHexRgb(value, out _)
+        ? CommonSettings.NormalizeHexRgb(value)
+        : "Theme";
+
+    static string SelectionChoiceFor(string value)
+    {
+        if (value == "Theme") return "Theme";
+        foreach (var preset in SelectionColorPresets)
+            if (string.Equals(preset.Hex, value, StringComparison.OrdinalIgnoreCase)) return preset.Hex;
+        return SelectionCustomValue;
+    }
+
+    void OnSelectionForegroundChoiceChanged(string value)
+    {
+        if (value == SelectionCustomValue)
+        {
+            var hex = CommonSettings.TryParseHexRgb(SelectionForeground, out _) ? SelectionForeground : "#FFFFFF";
+            CustomForegroundHex = hex;
+            SetSelectionForeground(hex);
+            return;
+        }
+        SetSelectionForeground(value == "Theme" ? "Theme" : CommonSettings.NormalizeHexRgb(value));
+    }
+
+    void SetSelectionForeground(string value)
+    {
+        SelectionForeground = value;
+        SettingsStore.SetString("terminal.selection_foreground", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void OnCustomForegroundHexChanged(string? value)
+    {
+        CustomForegroundHex = value ?? string.Empty;
+        if (CommonSettings.TryParseHexRgb(CustomForegroundHex, out _))
+            SetSelectionForeground(CommonSettings.NormalizeHexRgb(CustomForegroundHex));
+    }
+
+    void OnSelectionBackgroundChoiceChanged(string value)
+    {
+        if (value == SelectionCustomValue)
+        {
+            var hex = CommonSettings.TryParseHexRgb(SelectionBackground, out _) ? SelectionBackground : "#60A5FA";
+            CustomBackgroundHex = hex;
+            SetSelectionBackground(hex);
+            return;
+        }
+        SetSelectionBackground(value == "Theme" ? "Theme" : CommonSettings.NormalizeHexRgb(value));
+    }
+
+    void SetSelectionBackground(string value)
+    {
+        SelectionBackground = value;
+        SettingsStore.SetString("terminal.selection_background", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void OnCustomBackgroundHexChanged(string? value)
+    {
+        CustomBackgroundHex = value ?? string.Empty;
+        if (CommonSettings.TryParseHexRgb(CustomBackgroundHex, out _))
+            SetSelectionBackground(CommonSettings.NormalizeHexRgb(CustomBackgroundHex));
+    }
+
+    [State] bool _pasteOnRightClick = SettingsStore.GetBool("terminal.paste_on_right_click", true);
+    [State] bool _pasteOnMiddleClick = SettingsStore.GetBool("terminal.paste_on_middle_click", false);
+    [State] bool _warnBeforePasting = SettingsStore.GetBool("terminal.warn_before_pasting", true);
+    [State] bool _useComposeInputOnUnsafePaste = SettingsStore.GetBool("terminal.use_compose_input_on_unsafe_paste", true);
+    [State] bool _trimTrailingWhitespaceWhenPasting = SettingsStore.GetBool("terminal.trim_trailing_whitespace_when_pasting", true);
+    [State] double _filesToUploadAtOnce = SettingsStore.GetDouble("terminal.files_to_upload_at_once", 4);
+    [State] string _sendWith = SettingsStore.GetString("terminal.send_with", "Ctrl+Enter");
+    [State] bool _useTerminalFont = SettingsStore.GetBool("terminal.use_terminal_font", false);
+    [State] bool _preferGeneratedTitles = SettingsStore.GetBool("terminal.prefer_generated_titles", true);
+    [State] string _defaultFolder = SettingsStore.GetString("terminal.default_folder", "~");
+    [State] string _folderHint = string.Empty;
+    [State] string _iconFallbackFont = SettingsStore.GetString("terminal.icon_fallback_font", "Default");
+    [State] string _fallbackFonts = SettingsStore.GetString("terminal.fallback_fonts", "[\"Segoe UI Emoji\", \"Segoe UI Symbol\"]");
+    [State] double _characterSpacing = SettingsStore.GetDouble("terminal.character_spacing", 0);
+    [State] bool _ligatures = SettingsStore.GetBool("terminal.ligatures", true);
+    [State] string _fontFeatures = SettingsStore.GetString("terminal.font_features", "[]");
+    [State] bool _useClearType = SettingsStore.GetBool("terminal.use_cleartype", false);
+    [State] double _clearTypeGamma = SettingsStore.GetDouble("terminal.cleartype_gamma", 1.8);
+    [State] double _clearTypeContrast = SettingsStore.GetDouble("terminal.cleartype_contrast", 0.5);
+    [State] bool _useTransparentTerminalBackground = SettingsStore.GetBool("terminal.use_transparent_terminal_background", true);
+
+    void SetCopyOnSelection(bool value)
+    {
+        CopyOnSelection = value;
+        SettingsStore.SetBool("terminal.copy_on_selection", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetPlayAnimationOnCopy(bool value)
+    {
+        PlayAnimationOnCopy = value;
+        SettingsStore.SetBool("terminal.play_animation_on_copy", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetPasteOnRightClick(bool value)
+    {
+        PasteOnRightClick = value;
+        SettingsStore.SetBool("terminal.paste_on_right_click", value);
+    }
+
+    void SetPasteOnMiddleClick(bool value)
+    {
+        PasteOnMiddleClick = value;
+        SettingsStore.SetBool("terminal.paste_on_middle_click", value);
+    }
+
+    void SetWarnBeforePasting(bool value)
+    {
+        WarnBeforePasting = value;
+        SettingsStore.SetBool("terminal.warn_before_pasting", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetUseComposeInputOnUnsafePaste(bool value)
+    {
+        UseComposeInputOnUnsafePaste = value;
+        SettingsStore.SetBool("terminal.use_compose_input_on_unsafe_paste", value);
+    }
+
+    void SetTrimTrailingWhitespaceWhenPasting(bool value)
+    {
+        TrimTrailingWhitespaceWhenPasting = value;
+        SettingsStore.SetBool("terminal.trim_trailing_whitespace_when_pasting", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetFilesToUploadAtOnce(double value)
+    {
+        FilesToUploadAtOnce = value;
+        SettingsStore.SetDouble("terminal.files_to_upload_at_once", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetSendWith(string value)
+    {
+        SendWith = value;
+        SettingsStore.SetString("terminal.send_with", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetUseTerminalFont(bool value)
+    {
+        UseTerminalFont = value;
+        SettingsStore.SetBool("terminal.use_terminal_font", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetPreferGeneratedTitles(bool value)
+    {
+        PreferGeneratedTitles = value;
+        SettingsStore.SetBool("terminal.prefer_generated_titles", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    async void OnChooseFolder()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            FolderHint = T("Folder selection is not supported on this platform.");
+            return;
+        }
+        var result = await files.PickFolderAsync(new FilePickerOptions
+        {
+            Title = T("Choose a default folder for new sessions…"),
+        });
+        if (!result.IsOk)
+        {
+            if (result.Status == PickerStatus.Cancelled) return;
+            FolderHint = T("Could not choose the default folder.");
+            return;
+        }
+        var path = result.Value?.Path;
+        if (string.IsNullOrWhiteSpace(path)) return;
+        DefaultFolder = path;
+        SettingsStore.SetString("terminal.default_folder", path);
+        FolderHint = string.Empty;
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetIconFallbackFont(string value)
+    {
+        IconFallbackFont = value;
+        SettingsStore.SetString("terminal.icon_fallback_font", value);
+    }
+
+    void SetLigatures(bool value)
+    {
+        Ligatures = value;
+        SettingsStore.SetBool("terminal.ligatures", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetUseClearType(bool value)
+    {
+        UseClearType = value;
+        SettingsStore.SetBool("terminal.use_cleartype", value);
+    }
+
+    void SetClearTypeGamma(double value)
+    {
+        ClearTypeGamma = value;
+        SettingsStore.SetDouble("terminal.cleartype_gamma", value);
+    }
+
+    void SetClearTypeContrast(double value)
+    {
+        ClearTypeContrast = value;
+        SettingsStore.SetDouble("terminal.cleartype_contrast", value);
+    }
+
+    void SetUseTransparentTerminalBackground(bool value)
+    {
+        UseTransparentTerminalBackground = value;
+        SettingsStore.SetBool("terminal.use_transparent_terminal_background", value);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

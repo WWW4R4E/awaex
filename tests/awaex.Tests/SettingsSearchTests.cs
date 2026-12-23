@@ -1,0 +1,126 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using AwAUI.UI;
+using awaex.Pages;
+using awaex.Settings;
+using Xunit;
+
+namespace awaex.Tests;
+
+/// <summary>Full-text search over all settings rows and the settings window results view.</summary>
+public sealed class SettingsSearchTests
+{
+	[Fact]
+	public void Catalog_covers_every_settings_category_and_commands()
+	{
+		Assert.True(SettingsSearchCatalog.Entries.Count >= 150);
+		foreach (var category in SettingsIcons.Categories)
+			if (SettingsVisibility.IsVisible(category.Id))
+				Assert.Contains(SettingsSearchCatalog.Entries, e => e.CategoryId == category.Id);
+		Assert.Contains(SettingsSearchCatalog.Entries, e => e.CategoryId == "shortcuts" && e.Id.StartsWith("shortcuts.commands."));
+	}
+
+	[Fact]
+	public void Hidden_plugins_category_is_excluded_from_nav_and_search()
+	{
+		Assert.False(SettingsIcons.IsCategoryVisible("plugins"));
+		Assert.DoesNotContain(SettingsIcons.Categories, c => c.Id == "plugins" && SettingsIcons.IsCategoryVisible(c.Id));
+		Assert.DoesNotContain(SettingsSearchCatalog.Search("plugins"), e => e.CategoryId == "plugins");
+		Assert.DoesNotContain(SettingsSearchCatalog.Search("init.lua"), e => e.CategoryId == "plugins");
+	}
+
+	[Fact]
+	public void Search_finds_setting_labels_case_insensitively()
+	{
+		var hits = SettingsSearchCatalog.Search("font");
+		Assert.Contains(hits, e => e.Label == "Terminal font family");
+		Assert.Contains(hits, e => e.Label == "UI Font Family");
+		Assert.Contains(hits, e => e.Label == "Font size");
+		Assert.Contains(hits, e => e.Label == "Font weight");
+	}
+
+	[Fact]
+	public void Search_supports_chinese_keywords()
+	{
+		Assert.Contains(SettingsSearchCatalog.Search("字体"), e => e.Label == "Terminal font family");
+		Assert.Contains(SettingsSearchCatalog.Search("透明"), e => e.Label == "Use Transparent Background");
+		Assert.Contains(SettingsSearchCatalog.Search("标题栏"), e => e.Label == "Titlebar Mode");
+		Assert.Contains(SettingsSearchCatalog.Search("快捷键"), e => e.CategoryId == "shortcuts");
+		Assert.Contains(SettingsSearchCatalog.Search("选择颜色"), e => e.Id == "terminal.selection-colors.selection_foreground");
+		Assert.Contains(SettingsSearchCatalog.Search("选择颜色"), e => e.Id == "terminal.selection-colors.selection_background");
+	}
+
+	[Fact]
+	public void Search_finds_selection_colors_rows()
+	{
+		var hits = SettingsSearchCatalog.Search("Selection Colors");
+		Assert.Contains(hits, e => e.Label == "Selection Foreground" && e.Id == "terminal.selection-colors.selection_foreground");
+		Assert.Contains(hits, e => e.Label == "Selection Background" && e.Id == "terminal.selection-colors.selection_background");
+	}
+
+	[Fact]
+	public void Search_ranks_exact_match_first_and_handles_multiple_tokens()
+	{
+		var hits = SettingsSearchCatalog.Search("Window Backdrop");
+		Assert.Equal("Window Backdrop", hits[0].Label);
+		Assert.Contains(SettingsSearchCatalog.Search("terminal font"), e => e.Label == "Terminal font family");
+		Assert.Empty(SettingsSearchCatalog.Search("zzz-no-such-setting"));
+	}
+
+	[Fact]
+	public void SettingsPage_shows_matching_results_and_opens_target_category()
+	{
+		var page = new SettingsPage();
+		var root = new UIRoot();
+		root.Mount(page);
+		root.RunFrame();
+
+		var prop = typeof(SettingsPage).GetProperty("SettingsSearch",
+			BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+		Assert.NotNull(prop);
+		prop!.SetValue(page, "透明");
+		root.RunFrame();
+
+		var text = root.RootElement.TextContent;
+		Assert.Contains("Search results", text);
+		Assert.Contains("Use Transparent Background", text);
+		Assert.Contains("Use Transparent Terminal Background", text);
+		Assert.DoesNotContain("Installed Version", text);
+
+		prop.SetValue(page, string.Empty);
+		root.RunFrame();
+		Assert.DoesNotContain("Search results", root.RootElement.TextContent);
+		Assert.Contains("Installation", root.RootElement.TextContent);
+	}
+
+	static Element? Find(Element element, Func<Element, bool> predicate)
+	{
+		if (predicate(element)) return element;
+		foreach (var child in element.ElementChildren)
+		{
+			var found = Find(child, predicate);
+			if (found is not null) return found;
+		}
+		return null;
+	}
+
+	[Fact]
+	public void Typing_in_search_input_updates_results()
+	{
+		var root = new UIRoot();
+		root.Mount(new SettingsPage());
+		root.RunFrame();
+
+		var input = Find(root.RootElement, e => e.Tag == "input" &&
+			e.GetAttribute("placeholder") == "Search Settings");
+		Assert.NotNull(input);
+		Assert.True(root.FocusManager.Focus(input!));
+		root.Input.DispatchTextInput("font");
+		root.RunFrame();
+
+		Assert.Contains("Search results", root.RootElement.TextContent);
+		Assert.Contains("Terminal font family", root.RootElement.TextContent);
+		Assert.Contains("UI Font Family", root.RootElement.TextContent);
+	}
+}

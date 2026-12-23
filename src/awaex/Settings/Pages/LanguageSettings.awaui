@@ -1,0 +1,58 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    <div class="awaex-set-section">
+        <text class="awaex-set-section-title">@L("settings.language.section")</text>
+        <div class="awaex-set-group">
+            <div class="awaex-set-row">
+                <text class="awaex-set-label">@L("settings.language.display")</text>
+                <div class="awaex-set-control">
+                    <Select Value="@Language" ValueChanged="OnDisplayLanguageChanged">
+                        <SelectTrigger Class="awaex-set-select">
+                            <SelectValue Placeholder="@L("settings.language.display")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            @foreach (var option in LanguageService.Supported)
+                            {
+                                <SelectItem @key="option.Id" Value="@option.Id">@option.DisplayName</SelectItem>
+                            }
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            <div class="awaex-set-row">
+                <text class="awaex-set-label">@L("settings.language.system")</text>
+                <div class="awaex-set-control">
+                    <text class="awaex-set-value">@LanguageService.GetOption(LanguageService.DetectSystemLanguage()).DisplayName</text>
+                </div>
+            </div>
+        </div>
+        <text class="awaex-set-hint">@L("settings.language.hint")</text>
+    </div>
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    string L(string key)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.T(key, Language);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+    void OnDisplayLanguageChanged(string id) => LanguageService.SetLanguage(id);
+}

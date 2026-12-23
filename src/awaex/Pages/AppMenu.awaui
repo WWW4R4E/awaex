@@ -1,0 +1,410 @@
+@* 左上角菜单按钮触发的 Rex 风格级联菜单（结构取自 Rex for Windows 主菜单）。 *@
+
+@namespace awaex.Pages
+
+<div class="awaex-app-menu-cascade" @onpointerleave="OnMenuLeave">
+    <div class="awaex-app-menu" @ref="MainMenuRef">
+        <div class="awaex-menu-search">
+            <Icon Document="@LucideIcons.Search" Size="14px" />
+            <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Search" Class="awaex-menu-search-input" />
+        </div>
+        <div class="awaex-menu-scroll">
+            @if (Query.Trim().Length > 0)
+            {
+                @foreach (var c in SearchResults)
+                {
+                    <div @key="c.Id" class="awaex-menu-row" @onclick="() => Run(c.Id)">
+                        <MenuGlyph Glyph="@AppMenuCatalog.Search" Icon="@LucideIcons.Search" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                        <text class="min-w-0 flex-1 truncate">@c.Title</text>
+                        @if (Shortcut(c.Id).Length > 0)
+                        {
+                            <text class="awaex-menu-key">@Shortcut(c.Id)</text>
+                        }
+                    </div>
+                }
+                @if (SearchResults.Count == 0)
+                {
+                    <text class="awaex-menu-empty">No matches for “@Query”</text>
+                }
+            }
+            else
+            {
+                <div class="awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdNewTab)">
+                    <MenuGlyph Glyph="@AppMenuCatalog.Add" Icon="@LucideIcons.Plus" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                    <text class="min-w-0 flex-1 truncate">New Tab</text>
+                    <text class="awaex-menu-key">@Shortcut(AppMenuCatalog.CmdNewTab)</text>
+                </div>
+                <div class="awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdNewWindow)">
+                    <MenuGlyph Glyph="@AppMenuCatalog.NewWindow" Icon="@LucideIcons.Copy" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                    <text class="min-w-0 flex-1 truncate">New Window</text>
+                    <text class="awaex-menu-key">Alt+N</text>
+                </div>
+                <div class="awaex-menu-row @GroupClass(GroupOpenNewTab)" @onpointerenter="e => EnterGroup(GroupOpenNewTab, e)" @onclick="() => ToggleGroup(GroupOpenNewTab)">
+                    <text class="min-w-0 flex-1 truncate">Open New Tab</text>
+                    <text class="awaex-menu-arrow">›</text>
+                </div>
+                <div class="awaex-menu-sep"></div>
+                @foreach (var g in AppMenuCatalog.GroupKeys)
+                {
+                    <div @key="g" class="awaex-menu-row @GroupClass(g)" @onpointerenter="e => EnterGroup(g, e)" @onclick="() => ToggleGroup(g)">
+                        <text class="min-w-0 flex-1 truncate">@g</text>
+                        <text class="awaex-menu-arrow">›</text>
+                    </div>
+                }
+                <div class="awaex-menu-sep"></div>
+                <div class="awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdSettings)">
+                    <MenuGlyph Glyph="@AppMenuCatalog.Settings" Icon="@LucideIcons.Settings" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                    <text class="min-w-0 flex-1 truncate">Settings …</text>
+                    <text class="awaex-menu-key">@Shortcut(AppMenuCatalog.CmdSettings)</text>
+                </div>
+                <div class="awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdPalette)">
+                    <div class="awaex-menu-glyph">
+                        <Icon Document="@CommandPaletteIcon" Size="14px" />
+                    </div>
+                    <text class="min-w-0 flex-1 truncate">Command Palette …</text>
+                    <text class="awaex-menu-key">@Shortcut(AppMenuCatalog.CmdPalette)</text>
+                </div>
+                @if (SettingsVisibility.IsVisible("app-menu.check_for_updates"))
+                {
+                    <div class="awaex-menu-sep"></div>
+                    <div class="awaex-menu-row" @onclick="Close">
+                        <MenuGlyph Glyph="@AppMenuCatalog.Download" Icon="@UpdateIcon" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                        <text class="min-w-0 flex-1 truncate">Check for Updates …</text>
+                    </div>
+                }
+                <div class="awaex-menu-row" @onclick="OpenAboutAwaex">
+                    <MenuGlyph Glyph="@AppMenuCatalog.Info" Icon="@LucideIcons.Info" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                    <text class="min-w-0 flex-1 truncate">About awaex</text>
+                    <text class="awaex-menu-key">F1</text>
+                </div>
+                <div class="awaex-menu-sep"></div>
+                <div class="awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdCloseWindow)">
+                    <MenuGlyph Glyph="@AppMenuCatalog.CloseWindow" Icon="@LucideIcons.X" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                    <text class="min-w-0 flex-1 truncate">Close Window</text>
+                    <text class="awaex-menu-key">Alt+F4</text>
+                </div>
+            }
+        </div>
+        @if (ActiveGroup.Length > 0 && Query.Trim().Length == 0)
+        {
+            <div class="awaex-menu-submenu" @ref="SubmenuRef" style="@SubmenuStyle">
+                @foreach (var row in SubmenuRows(ActiveGroup))
+                {
+                    @if (row.Divider)
+                    {
+                        <div @key="row" class="awaex-menu-sep"></div>
+                    }
+                    else
+                    {
+                        <div @key="row" class="awaex-menu-row @(row.Disabled ? "awaex-menu-row-disabled" : "") @(row.Submenu == ActiveSubmenu && ActiveSubmenu.Length > 0 ? "awaex-menu-row-active" : "")" @onpointerenter="e => EnterSubmenu(row, e)" @onclick="() => RunRow(row)">
+                            @if (row.ShellIcon is not null)
+                            {
+                                <div class="awaex-menu-glyph">
+                                    <Icon Document="@row.ShellIcon" Size="15px" />
+                                </div>
+                            }
+                            else if (row.Dot)
+                            {
+                                <text class="awaex-menu-dot">●</text>
+                            }
+                            else
+                            {
+                                <MenuGlyph Glyph="@row.Glyph" Icon="@row.Icon" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                            }
+                            <text class="min-w-0 flex-1 truncate">@row.Label</text>
+                            @if (row.Shortcut is { Length: > 0 })
+                            {
+                                <text class="awaex-menu-key">@row.Shortcut</text>
+                            }
+                            @if (row.Arrow)
+                            {
+                                <text class="awaex-menu-arrow">›</text>
+                            }
+                        </div>
+                    }
+                }
+                @if (ActiveSubmenu.Length > 0 && Query.Trim().Length == 0)
+                {
+                    <div class="awaex-menu-submenu awaex-menu-submenu-3" style="@ThirdSubmenuStyle">
+                        @foreach (var row in AppMenuCatalog.Rows(ActiveSubmenu))
+                        {
+                            @if (row.Divider)
+                            {
+                                <div @key="row" class="awaex-menu-sep"></div>
+                            }
+                            else
+                            {
+                                <div @key="ActiveSubmenu + row.Label" class="awaex-menu-row @(row.Disabled ? "awaex-menu-row-disabled" : "")" @onclick="() => RunRow(row)">
+                                    <MenuGlyph Glyph="@row.Glyph" Icon="@row.Icon" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                                    <text class="min-w-0 flex-1 truncate">@row.Label</text>
+                                    @if (row.Shortcut is { Length: > 0 })
+                                    {
+                                        <text class="awaex-menu-key">@row.Shortcut</text>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    const string GroupOpenNewTab = "__openNewTab";
+
+    // Lucide 0.3.14 ships a curated icon set; draw the two missing glyphs with path-only SVGs.
+    static readonly SvgDocument CommandPaletteIcon = SettingsIcons.Glyph(
+        "<path d=\"M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3Z\"/>");
+
+    static readonly SvgDocument UpdateIcon = SettingsIcons.Glyph(
+        "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>" +
+        "<path d=\"M7 10l5 5 5-5\"/><path d=\"M12 15V3\"/>");
+
+    public Func<string, string>? Describe { get; set; }
+    public Action<string>? OnCommand { get; set; }
+    public Action<string>? OnSelectWindow { get; set; }
+    public Action<string>? OnSelectSession { get; set; }
+    public Action? OnClose { get; set; }
+
+    /// <summary>Windows list for the Tab submenu.</summary>
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+
+    /// <summary>Session list for the Session / Open New Tab submenus.</summary>
+    public IReadOnlyList<RexSessionEntryInfo> Sessions { get; set; } = [];
+
+    public string? ActiveWindowId { get; set; }
+    public string? CurrentSessionId { get; set; }
+
+    /// <summary>Use native Segoe Fluent Icons glyphs on Windows, SVG icons elsewhere.</summary>
+    public bool UseWindowsGlyphs { get; set; } = OperatingSystem.IsWindows();
+
+    [State] string _query = string.Empty;
+    [State] string _activeGroup = string.Empty;
+    [State] string _activeSubmenu = string.Empty;
+    [State] double _submenuTop;
+    [State] double _thirdSubmenuTop;
+
+    public Ref<Element> MainMenuRef { get; set; } = new();
+    public Ref<Element> SubmenuRef { get; set; } = new();
+
+    static string TopStyle(double top) =>
+        "top: " + top.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+
+    string SubmenuStyle => TopStyle(SubmenuTop);
+    string ThirdSubmenuStyle => TopStyle(ThirdSubmenuTop);
+
+    [Computed] IReadOnlyList<CommandDef> SearchResults => BuildSearchResults(Query);
+
+    static IReadOnlyList<CommandDef> BuildSearchResults(string query)
+    {
+        var q = query.Trim();
+        if (q.Length == 0) return [];
+        var list = new List<CommandDef>();
+        foreach (var c in CommandCatalog.All)
+        {
+            if (c.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                c.Id.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                c.Group.Contains(q, StringComparison.OrdinalIgnoreCase))
+                list.Add(c);
+        }
+        return list;
+    }
+
+    string GroupClass(string key) => ActiveGroup == key ? "awaex-menu-row-active" : string.Empty;
+
+    string Shortcut(string id) => Describe?.Invoke(id) ?? string.Empty;
+
+    string ShortcutFor(MenuRow row)
+    {
+        if (row.Shortcut is { Length: > 0 }) return row.Shortcut;
+        return row.CommandId is null ? string.Empty : Shortcut(row.CommandId);
+    }
+
+    IReadOnlyList<MenuRow> SubmenuRows(string group)
+    {
+        var rows = new List<MenuRow>();
+        foreach (var row in AppMenuCatalog.Rows(group))
+        {
+            if (row.Dynamic == "tabs")
+            {
+                var windows = Windows ?? [];
+                for (int i = 0; i < windows.Count && i < 9; i++)
+                {
+                    var w = windows[i];
+                    string goTo = "tab.goTo" + (i + 1);
+                    rows.Add(new MenuRow(
+                        w.Title ?? w.Label,
+                        goTo,
+                        "Ctrl+Shift+" + (i + 1),
+                        Dot: string.Equals(w.Id, ActiveWindowId, StringComparison.Ordinal),
+                        Dynamic: "tab:" + w.Id));
+                }
+            }
+            else if (row.Dynamic == "openNewTab")
+            {
+                foreach (var shell in ShellCatalog.Available())
+                {
+                    rows.Add(new MenuRow(shell.Label,
+                        AppMenuCatalog.CmdNewTab,
+                        shell.Shortcut,
+                        Dynamic: "shell:" + shell.Id,
+                        ShellIcon: shell.Icon));
+                }
+            }
+            else if (row.Dynamic == "sessions")
+            {
+                var sessions = Sessions ?? [];
+                if (sessions.Count == 0)
+                {
+                    rows.Add(new MenuRow("No Sessions", Disabled: true));
+                    continue;
+                }
+                foreach (var s in sessions)
+                {
+                    rows.Add(new MenuRow(s.Label,
+                        Dot: string.Equals(s.Id, CurrentSessionId, StringComparison.Ordinal),
+                        Dynamic: "session:" + s.Id));
+                }
+            }
+            else
+            {
+                rows.Add(row with { Shortcut = ShortcutFor(row) });
+            }
+        }
+        return rows;
+    }
+
+    void OnQueryChanged(string? value) => Reactive.Batch(() =>
+    {
+        Query = value ?? string.Empty;
+        ActiveGroup = string.Empty;
+        ActiveSubmenu = string.Empty;
+    });
+
+    static double RelativeTop(Ref<Element>? container, PointerEvent e)
+    {
+        var row = e.CurrentTarget?.BoundingRect;
+        var menu = container?.Current?.BoundingRect;
+        if (row is null || menu is null) return 0;
+        // Align the cascading panel's top edge with the hovered row, clamped to the viewport.
+        return Math.Clamp(row.Value.Y - menu.Value.Y, 0, Math.Max(0, menu.Value.Height - 48));
+    }
+
+    void EnterGroup(string key, PointerEvent e)
+    {
+        if (string.Equals(ActiveGroup, key, StringComparison.Ordinal)) return;
+        Reactive.Batch(() =>
+        {
+            ActiveGroup = key;
+            ActiveSubmenu = string.Empty;
+            SubmenuTop = RelativeTop(MainMenuRef, e);
+            ThirdSubmenuTop = 0;
+        });
+    }
+
+    void EnterSubmenu(MenuRow row, PointerEvent e)
+    {
+        if (row.Submenu is not { Length: > 0 })
+        {
+            if (ActiveSubmenu.Length > 0) ActiveSubmenu = string.Empty;
+            return;
+        }
+        if (string.Equals(ActiveSubmenu, row.Submenu, StringComparison.Ordinal)) return;
+        Reactive.Batch(() =>
+        {
+            ActiveSubmenu = row.Submenu;
+            ThirdSubmenuTop = RelativeTop(SubmenuRef, e);
+        });
+    }
+
+    void OnMenuLeave() => Reactive.Batch(() =>
+    {
+        ActiveGroup = string.Empty;
+        ActiveSubmenu = string.Empty;
+    });
+
+    void ToggleGroup(string key) => Reactive.Batch(() =>
+    {
+        ActiveGroup = string.Equals(ActiveGroup, key, StringComparison.Ordinal) ? string.Empty : key;
+        ActiveSubmenu = string.Empty;
+        SubmenuTop = 0;
+        ThirdSubmenuTop = 0;
+    });
+
+    void RunRow(MenuRow row)
+    {
+        if (row.Disabled) return;
+        if (row.Dynamic is { Length: > 0 } dynamic)
+        {
+            if (dynamic.StartsWith("tab:", StringComparison.Ordinal))
+            {
+                OnSelectWindow?.Invoke(dynamic[4..]);
+                Close();
+                return;
+            }
+            if (dynamic.StartsWith("session:", StringComparison.Ordinal))
+            {
+                OnSelectSession?.Invoke(dynamic[8..]);
+                Close();
+                return;
+            }
+            if (dynamic.StartsWith("shell:", StringComparison.Ordinal))
+            {
+                Run(AppMenuCatalog.CmdNewTab);
+                return;
+            }
+        }
+        if (row.Submenu is { Length: > 0 })
+        {
+            ActiveSubmenu = string.Equals(ActiveSubmenu, row.Submenu, StringComparison.Ordinal)
+                ? string.Empty : row.Submenu;
+            ThirdSubmenuTop = 0;
+            return;
+        }
+        if (row.CommandId is not null) Run(row.CommandId);
+    }
+
+    void Run(string id)
+    {
+        OnCommand?.Invoke(id);
+        Close();
+    }
+
+    void Close() => OnClose?.Invoke();
+
+    async void OpenAboutAwaex()
+    {
+        Close();
+        var dialogs = Platform?.Dialogs;
+        if (dialogs is null || !dialogs.IsSupported) return;
+        try
+        {
+            await dialogs.ShowMessageAsync("About awaex",
+                "awaex " + AppVersion.Current + "\n" + AppInstallInfo.Location,
+                MessageBoxKind.Info);
+        }
+        catch { }
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        Close();
+    }
+}

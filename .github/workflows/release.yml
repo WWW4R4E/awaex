@@ -1,0 +1,255 @@
+name: Release (Pages + Desktop)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  # Allows a manual build check without cutting a release; gh release create only runs on tags.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Frontend → GitHub Pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install & build
+        working-directory: solidjs2
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: solidjs2/dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  desktop-windows:
+    name: Desktop → win-x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Publish (NativeAOT)
+        shell: bash
+        run: |
+          dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
+            -c Release -r win-x64 --self-contained true -p:PublishAot=true \
+            -o publish/win-x64
+
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME -replace '/', '-'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "publish/win-x64/*" -Exclude *.pdb -DestinationPath "dist/awaex-$tag-win-x64.zip"
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $env:PATH += ";${env:ProgramFiles(x86)}\NSIS"
+
+      - name: Build NSIS setup.exe
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME -replace '/', '-'
+          $core = ($tag -replace '^v', '') -split '[-+]'
+          $nums = ($core[0].Split('.') + @('0', '0', '0', '0'))[0..3]
+          $version = $nums -join '.'
+          & makensis "/DTAG=$tag" "/DVERSION=$version" "/DOUTFILE=dist/awaex-$tag-win-x64-setup.exe" packaging/windows/awaex.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: awaex-win-x64
+          path: dist/*
+          if-no-files-found: error
+
+  desktop-linux:
+    name: Desktop → linux-x64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Install NativeAOT & packaging prerequisites
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev libicu-dev squashfs-tools
+
+      - name: Publish (NativeAOT)
+        shell: bash
+        run: |
+          dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
+            -c Release -r linux-x64 --self-contained true -p:PublishAot=true \
+            -o publish/linux-x64
+
+      - name: Package portable tar.gz
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME//\//-}"
+          mkdir -p dist
+          tar -czf "dist/awaex-$tag-linux-x64.tar.gz" --exclude='*.pdb' -C publish/linux-x64 .
+
+      - name: Build AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME//\//-}"
+          appdir="build/AppDir"
+          mkdir -p "$appdir/usr/bin" "$appdir/usr/lib" \
+                   "$appdir/usr/share/applications" \
+                   "$appdir/usr/share/icons/hicolor/512x512/apps"
+          install -m 755 publish/linux-x64/awaex.Desktop "$appdir/usr/bin/awaex.Desktop"
+          install -m 644 publish/linux-x64/libghostty-vt.so "$appdir/usr/lib/libghostty-vt.so"
+          install -m 755 packaging/linux/AppRun "$appdir/AppRun"
+          install -m 644 packaging/linux/awaex-appimage.desktop "$appdir/awaex.desktop"
+          install -m 644 packaging/linux/awaex-appimage.desktop "$appdir/usr/share/applications/awaex.desktop"
+          install -m 644 icon.png "$appdir/awaex.png"
+          install -m 644 icon.png "$appdir/usr/share/icons/hicolor/512x512/apps/awaex.png"
+          ln -sf awaex.png "$appdir/.DirIcon"
+          curl -fsSL -o build/appimagetool \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x build/appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 build/appimagetool "$appdir" "dist/awaex-$tag-linux-x64.AppImage"
+
+      - name: Build .deb
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME//\//-}"
+          ver="${GITHUB_REF_NAME#v}"
+          ver="${ver%%[-+]*}"
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
+          deb="build/deb"
+          mkdir -p "$deb/DEBIAN" "$deb/usr/lib/awaex" "$deb/usr/bin" \
+                   "$deb/usr/share/applications" "$deb/usr/share/icons/hicolor/512x512/apps"
+          install -m 755 publish/linux-x64/awaex.Desktop "$deb/usr/lib/awaex/awaex.Desktop"
+          install -m 644 publish/linux-x64/libghostty-vt.so "$deb/usr/lib/awaex/libghostty-vt.so"
+          install -m 755 packaging/linux/awaex-wrapper.sh "$deb/usr/bin/awaex"
+          install -m 644 packaging/linux/awaex.desktop "$deb/usr/share/applications/awaex.desktop"
+          install -m 644 icon.png "$deb/usr/share/icons/hicolor/512x512/apps/awaex.png"
+          cat > "$deb/DEBIAN/control" <<EOF
+          Package: awaex
+          Version: $ver
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Maintainer: WWW4R4E <noreply@github.com>
+          Description: Rex cross-platform terminal client
+           NativeAOT AwAUI client for Rex Server.
+          EOF
+          dpkg-deb --build --root-owner-group "$deb" "dist/awaex-$tag-linux-x64.deb"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: awaex-linux-x64
+          path: dist/*
+          if-no-files-found: error
+
+  desktop-macos:
+    name: Desktop → osx-arm64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Publish (NativeAOT)
+        shell: bash
+        run: |
+          dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
+            -c Release -r osx-arm64 --self-contained true -p:PublishAot=true \
+            -o publish/osx-arm64
+
+      - name: Package portable tar.gz
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME//\//-}"
+          mkdir -p dist
+          tar -czf "dist/awaex-$tag-osx-arm64.tar.gz" --exclude='*.pdb' -C publish/osx-arm64 .
+
+      - name: Build .app, .dmg and .pkg
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME//\//-}"
+          ver="${GITHUB_REF_NAME#v}"
+          ver="${ver%%[-+]*}"
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
+          app="build/awaex.app"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+          install -m 755 publish/osx-arm64/awaex.Desktop "$app/Contents/MacOS/awaex.Desktop"
+          install -m 644 publish/osx-arm64/libghostty-vt.dylib "$app/Contents/MacOS/libghostty-vt.dylib"
+          install -m 644 src/awaex.Desktop/app.icns "$app/Contents/Resources/app.icns"
+          sed "s/__VERSION__/$ver/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
+          codesign --force --deep --sign - "$app"
+          hdiutil create -volname awaex -srcfolder "$app" -ov -format UDZO "dist/awaex-$tag-osx-arm64.dmg"
+          pkgbuild --component "$app" --identifier com.awaex.client --version "$ver" \
+            --install-location /Applications "dist/awaex-$tag-osx-arm64.pkg"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/awaex-$tag-osx-arm64-app.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: awaex-osx-arm64
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release (gh CLI)
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [desktop-windows, desktop-linux, desktop-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release with GitHub CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' \
+            | sort | xargs sha256sum > SHA256SUMS.txt
+          # Idempotent: attach assets if the release was already created (e.g. via UI),
+          # otherwise create it with auto-generated notes.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ./* --clobber
+          else
+            gh release create "$TAG" ./* --title "$TAG" --generate-notes
+          fi

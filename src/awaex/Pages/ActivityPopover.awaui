@@ -1,0 +1,131 @@
+@* 活动弹层：按状态音调分组展示会话中的窗口，点击行聚焦窗口，Escape 关闭。 *@
+
+@namespace awaex.Pages
+
+@{
+    var groups = BuildGroups();
+}
+<div class="@CardClass">
+    @if (groups.Count == 0)
+    {
+        <text class="awaex-act-empty">No programs are working or waiting.</text>
+    }
+    else
+    {
+        @foreach (var group in groups)
+        {
+            <div @key="group.Tone" class="awaex-act-group">
+                <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
+                    <text class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">@group.Label</text>
+                    <text class="text-xs text-muted-foreground tabular-nums">@group.Rows.Count</text>
+                </div>
+                @foreach (var w in group.Rows)
+                {
+                    <div @key="w.Id" class="awaex-act-row" @onclick="() => Select(w.Id)">
+                        <span class="@DotClass(group.Tone)"></span>
+                        <div class="flex min-w-0 flex-1 flex-col">
+                            <text class="min-w-0 truncate text-sm font-medium">@(WindowPresentation.TitleParts(w).Main)</text>
+                            <div class="flex min-w-0 items-center gap-2">
+                                <text class="shrink-0 truncate text-xs text-muted-foreground">@(w.Status ?? string.Empty)</text>
+                                <text class="min-w-0 truncate text-xs text-muted-foreground">@(w.Process ?? string.Empty)</text>
+                                <text class="min-w-0 truncate text-xs text-muted-foreground">@(w.Cwd ?? string.Empty)</text>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    sealed record ActGroup(string Tone, string Label, IReadOnlyList<RexWindowInfo> Rows);
+
+    /// <summary>Group order matches the reference client: attention first, idle last.</summary>
+    static readonly string[] Tones = ["blocked", "error", "working", "done", "idle"];
+
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+    public bool InSidebar { get; set; }
+    public Action<string>? OnSelect { get; set; }
+    public Action? OnClose { get; set; }
+
+    [Computed] string CardClass => InSidebar ? "awaex-act-card awaex-act-card-sidebar" : "awaex-act-card";
+
+    static string LabelOf(string tone) => tone switch
+    {
+        "blocked" => "Blocked",
+            "error" => "Error",
+            "working" => "Working",
+            "done" => "Done",
+            _ => "Idle",
+    };
+
+    /// <summary>Red for attention, amber for in-flight, green for finished, grey for idle.</summary>
+    string DotClass(string tone)
+    {
+        string cls = tone switch
+        {
+            "blocked" or "error" => "awaex-dot awaex-dot-error",
+                "working" => "awaex-dot awaex-dot-pending",
+                "done" => "awaex-dot awaex-dot-connected",
+                _ => "awaex-dot awaex-dot-idle",
+        };
+        if (tone == "blocked" && awaex.Settings.NotificationSettings.AnimateBlockedTabs)
+            cls += " awaex-act-blocked-animated";
+        return cls;
+    }
+
+    static string ToneOf(RexWindowInfo w)
+    {
+        var tone = WindowPresentation.ActivityTone(w.Status);
+        foreach (var known in Tones)
+            if (string.Equals(tone, known, StringComparison.Ordinal)) return known;
+        return "idle";
+    }
+
+    /// <summary>Derived from props during Build(): only tones with rows produce a group.</summary>
+    IReadOnlyList<ActGroup> BuildGroups()
+    {
+        var windows = Windows;
+        var groups = new List<ActGroup>(Tones.Length);
+        if (windows is null) return groups;
+        foreach (var tone in Tones)
+        {
+            if (tone == "idle" && !awaex.Settings.NotificationSettings.IncludeIdleInActivity) continue;
+            List<RexWindowInfo>? rows = null;
+            foreach (var w in windows)
+            {
+                if (!string.Equals(ToneOf(w), tone, StringComparison.Ordinal)) continue;
+                (rows ??= new List<RexWindowInfo>()).Add(w);
+            }
+            if (rows is not null) groups.Add(new ActGroup(tone, LabelOf(tone), rows));
+        }
+        return groups;
+    }
+
+    void Select(string id)
+    {
+        OnSelect?.Invoke(id);
+        OnClose?.Invoke();
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        OnClose?.Invoke();
+    }
+}

@@ -1,0 +1,436 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    @* ── Panes ── *@
+    @if (SettingsVisibility.IsVisible("interface.panes"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Panes")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("interface.panes.inactive_pane_dim_amount"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Inactive Pane Dim Amount")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@InactivePaneDimAmount.ToString("0.00")</text>
+                            <Slider Class="awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@InactivePaneDimAmount" ValueChanged="SetInactivePaneDimAmount" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.pane_style"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Pane Style")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@PaneStyle" ValueChanged="SetPaneStyle">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Pane Style")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Compact">@T("Compact")</SelectItem>
+                                    <SelectItem Value="Roomy">@T("Roomy")</SelectItem>
+                                    <SelectItem Value="Minimal">@T("Minimal")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.pane_headers"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Pane Headers")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@PaneHeaders" ValueChanged="SetPaneHeaders">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Pane Headers")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Always Show">@T("Always Show")</SelectItem>
+                                    <SelectItem Value="Never">@T("Never")</SelectItem>
+                                    <SelectItem Value="On Hover">@T("On Hover")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.padding_x"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Padding X")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@PaddingX.ToString("0")</text>
+                            <Slider Class="awaex-set-slider" Min="0" Max="40" Step="1" Value="@PaddingX" ValueChanged="SetPaddingX" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.padding_y"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Padding Y")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@PaddingY.ToString("0")</text>
+                            <Slider Class="awaex-set-slider" Min="0" Max="40" Step="1" Value="@PaddingY" ValueChanged="SetPaddingY" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.fill_with_program_colors"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Fill with program colors")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@FillWithProgramColors" ValueChanged="SetFillWithProgramColors">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Fill with program colors")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Automatic">@T("Automatic")</SelectItem>
+                                    <SelectItem Value="Never">@T("Never")</SelectItem>
+                                    <SelectItem Value="Always">@T("Always")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.include_pane_header"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Include pane header")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@IncludePaneHeader" CheckedChanged="SetIncludePaneHeader" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.autobalance_splits"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Autobalance Splits")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@AutobalanceSplits" CheckedChanged="SetAutobalanceSplits" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.focus_follows_mouse"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Focus Follows Mouse")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@FocusFollowsMouse" CheckedChanged="SetFocusFollowsMouse" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.panes.floating_taskbar_corner"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Floating Taskbar Corner")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@FloatingTaskbarCorner" ValueChanged="SetFloatingTaskbarCorner">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Floating Taskbar Corner")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Bottom Right">@T("Bottom Right")</SelectItem>
+                                    <SelectItem Value="Bottom Left">@T("Bottom Left")</SelectItem>
+                                    <SelectItem Value="Top Right">@T("Top Right")</SelectItem>
+                                    <SelectItem Value="Top Left">@T("Top Left")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @* ── Active Pane ── *@
+    @if (SettingsVisibility.IsVisible("interface.active-pane"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Active Pane")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_active_pane_edges"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Highlight Active Pane Edges")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@HighlightActivePaneEdges" CheckedChanged="SetHighlightActivePaneEdges" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_color"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Highlight Color")</text>
+                        <div class="awaex-set-control">
+                            <span class="bg-primary awaex-set-swatch"></span>
+                            <Select Value="@HighlightColor" ValueChanged="SetHighlightColor">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Highlight Color")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="System Accent">@T("System Accent")</SelectItem>
+                                    <SelectItem Value="Blue">@T("Blue")</SelectItem>
+                                    <SelectItem Value="Green">@T("Green")</SelectItem>
+                                    <SelectItem Value="Orange">@T("Orange")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_opacity"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Highlight Opacity")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@HighlightOpacity.ToString("0.00")</text>
+                            <Slider Class="awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@HighlightOpacity" ValueChanged="SetHighlightOpacity" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.active-pane.animate_active_pane_highlight"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Animate Active Pane Highlight")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@AnimateActivePaneHighlight" ValueChanged="SetAnimateActivePaneHighlight">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Animate Active Pane Highlight")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Fade">@T("Fade")</SelectItem>
+                                    <SelectItem Value="None">@T("None")</SelectItem>
+                                    <SelectItem Value="Pulse">@T("Pulse")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @* ── Undo Close ── *@
+    @if (SettingsVisibility.IsVisible("interface.undo-close"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Undo Close")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("interface.undo-close.undo_close_time_limit"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Undo Close time limit")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@UndoCloseTimeLimit" ValueChanged="SetUndoCloseTimeLimit">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Undo Close time limit")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="1m">@T("1m")</SelectItem>
+                                    <SelectItem Value="5m">@T("5m")</SelectItem>
+                                    <SelectItem Value="30m">@T("30m")</SelectItem>
+                                    <SelectItem Value="Never">@T("Never")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @* ── Menus and Toasts ── *@
+    @if (SettingsVisibility.IsVisible("interface.menus-and-toasts"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Menus and Toasts")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.use_native_context_menus"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Use Native Context Menus")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@UseNativeContextMenus" CheckedChanged="SetUseNativeContextMenus" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.show_copy_paste_toasts"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Show Copy Paste Toasts")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@ShowCopyPasteToasts" CheckedChanged="SetShowCopyPasteToasts" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.show_key_sequence_hints"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Show key sequence hints")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@ShowKeySequenceHints" CheckedChanged="SetShowKeySequenceHints" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] double _inactivePaneDimAmount = SettingsStore.GetDouble("interface.inactive_pane_dim_amount", 0.35);
+    [State] string _paneStyle = SettingsStore.GetString("interface.pane_style", "Compact");
+    [State] string _paneHeaders = SettingsStore.GetString("interface.pane_headers", "Always Show");
+    [State] double _paddingX = SettingsStore.GetDouble("interface.padding_x", 10);
+    [State] double _paddingY = SettingsStore.GetDouble("interface.padding_y", 6);
+    [State] string _fillWithProgramColors = SettingsStore.GetString("interface.fill_with_program_colors", "Automatic");
+    [State] bool _includePaneHeader = SettingsStore.GetBool("interface.include_pane_header", true);
+    [State] bool _autobalanceSplits = SettingsStore.GetBool("interface.autobalance_splits", true);
+    [State] bool _focusFollowsMouse = SettingsStore.GetBool("interface.focus_follows_mouse", true);
+    [State] string _floatingTaskbarCorner = SettingsStore.GetString("interface.floating_taskbar_corner", "Bottom Right");
+
+    [State] bool _highlightActivePaneEdges = SettingsStore.GetBool("interface.highlight_active_pane_edges", true);
+    [State] string _highlightColor = SettingsStore.GetString("interface.highlight_color", "System Accent");
+    [State] double _highlightOpacity = SettingsStore.GetDouble("interface.highlight_opacity", 1.00);
+    [State] string _animateActivePaneHighlight = SettingsStore.GetString("interface.animate_active_pane_highlight", "Fade");
+
+    [State] string _undoCloseTimeLimit = SettingsStore.GetString("interface.undo_close_time_limit", "1m");
+
+    [State] bool _useNativeContextMenus = SettingsStore.GetBool("interface.use_native_context_menus", false);
+    [State] bool _showCopyPasteToasts = SettingsStore.GetBool("interface.show_copy_paste_toasts", true);
+    [State] bool _showKeySequenceHints = SettingsStore.GetBool("interface.show_key_sequence_hints", true);
+
+    void SetInactivePaneDimAmount(double value)
+    {
+        InactivePaneDimAmount = value;
+        SettingsStore.SetDouble("interface.inactive_pane_dim_amount", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetPaneStyle(string value)
+    {
+        PaneStyle = value;
+        SettingsStore.SetString("interface.pane_style", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetPaneHeaders(string value)
+    {
+        PaneHeaders = value;
+        SettingsStore.SetString("interface.pane_headers", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetPaddingX(double value)
+    {
+        PaddingX = value;
+        SettingsStore.SetDouble("interface.padding_x", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetPaddingY(double value)
+    {
+        PaddingY = value;
+        SettingsStore.SetDouble("interface.padding_y", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetFillWithProgramColors(string value)
+    {
+        FillWithProgramColors = value;
+        SettingsStore.SetString("interface.fill_with_program_colors", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetIncludePaneHeader(bool value)
+    {
+        IncludePaneHeader = value;
+        SettingsStore.SetBool("interface.include_pane_header", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetAutobalanceSplits(bool value)
+    {
+        AutobalanceSplits = value;
+        SettingsStore.SetBool("interface.autobalance_splits", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetFocusFollowsMouse(bool value)
+    {
+        FocusFollowsMouse = value;
+        SettingsStore.SetBool("interface.focus_follows_mouse", value);
+    }
+    void SetFloatingTaskbarCorner(string value)
+    {
+        FloatingTaskbarCorner = value;
+        SettingsStore.SetString("interface.floating_taskbar_corner", value);
+    }
+
+    void SetHighlightActivePaneEdges(bool value)
+    {
+        HighlightActivePaneEdges = value;
+        SettingsStore.SetBool("interface.highlight_active_pane_edges", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetHighlightColor(string value)
+    {
+        HighlightColor = value;
+        SettingsStore.SetString("interface.highlight_color", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetHighlightOpacity(double value)
+    {
+        HighlightOpacity = value;
+        SettingsStore.SetDouble("interface.highlight_opacity", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetAnimateActivePaneHighlight(string value)
+    {
+        AnimateActivePaneHighlight = value;
+        SettingsStore.SetString("interface.animate_active_pane_highlight", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SetUndoCloseTimeLimit(string value)
+    {
+        UndoCloseTimeLimit = value;
+        SettingsStore.SetString("interface.undo_close_time_limit", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetUseNativeContextMenus(bool value)
+    {
+        UseNativeContextMenus = value;
+        SettingsStore.SetBool("interface.use_native_context_menus", value);
+    }
+    void SetShowCopyPasteToasts(bool value)
+    {
+        ShowCopyPasteToasts = value;
+        SettingsStore.SetBool("interface.show_copy_paste_toasts", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    void SetShowKeySequenceHints(bool value)
+    {
+        ShowKeySequenceHints = value;
+        SettingsStore.SetBool("interface.show_key_sequence_hints", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

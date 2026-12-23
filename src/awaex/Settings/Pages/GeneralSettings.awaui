@@ -1,0 +1,311 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("general.installation"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Installation")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("general.installation.status"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Status")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@InstallationStatus</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("general.installation.location"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Location")</text>
+                        <div class="awaex-set-control">
+                            <text class="font-mono awaex-set-value">@Location</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("general.installation.installed_version"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Installed Version")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@AppVersion.Current</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("general.installation.current_version"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Current Version")</text>
+                        <div class="awaex-set-control">
+                            <text class="awaex-set-value">@AppVersion.Current</text>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("general.installation.start_rex_at_login"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Start awaex at Login")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@StartAtLogin" CheckedChanged="SetStartAtLogin" />
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (SettingsVisibility.IsVisible("general.installation.open_setup") ||
+                 SettingsVisibility.IsVisible("general.installation.check_for_updates_button") ||
+                 SettingsVisibility.IsVisible("general.installation.copy_debug_info"))
+            {
+                <div class="awaex-set-actions">
+                    @if (SettingsVisibility.IsVisible("general.installation.open_setup"))
+                    {
+                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnOpenSetup">@T("Open Rex Setup…")</Button>
+                    }
+                    @if (SettingsVisibility.IsVisible("general.installation.check_for_updates_button"))
+                    {
+                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCheckUpdates">@T("Check for Updates…")</Button>
+                    }
+                    @if (SettingsVisibility.IsVisible("general.installation.copy_debug_info"))
+                    {
+                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCopyDebugInfo">@T("Copy Debug Info")</Button>
+                    }
+                </div>
+                <text class="awaex-set-hint">@LastAction</text>
+            }
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("general.updates"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Updates")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("general.updates.update_channel"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Update Channel")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@UpdateChannel" ValueChanged="SetUpdateChannel">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Preview")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Preview">@T("Preview")</SelectItem>
+                                    <SelectItem Value="Stable">@T("Stable")</SelectItem>
+                                    <SelectItem Value="Nightly">@T("Nightly")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("general.updates.check_for_updates"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Check for updates")</text>
+                        <div class="awaex-set-control">
+                            <Select Value="@CheckForUpdates" ValueChanged="SetCheckForUpdates">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Every Week")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem Value="Every Week">@T("Every Week")</SelectItem>
+                                    <SelectItem Value="Every Day">@T("Every Day")</SelectItem>
+                                    <SelectItem Value="Never">@T("Never")</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("general.updates.download_new_updates_when_available"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Download New Updates When Available")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@DownloadUpdates" CheckedChanged="SetDownloadUpdates" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("general.updates.automatically_install_updates"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("Automatically Install Updates")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@AutoInstallUpdates" CheckedChanged="SetAutoInstallUpdates" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (SettingsVisibility.IsVisible("general.connection"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("Connection")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("general.connection.dark_theme"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("深色主题 · Dark theme")</text>
+                        <div class="awaex-set-control">
+                            <Switch Checked="@Dark" CheckedChanged="OnDarkChanged" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("general.connection.server_address"))
+                {
+                    <div class="awaex-set-row">
+                        <text class="awaex-set-label">@T("服务器地址 · Server address")</text>
+                        <div class="awaex-set-control">
+                            <Input Value="@Endpoint" ValueChanged="OnEndpointChanged" Placeholder="@RexLocalEndpoint.Placeholder" Class="font-mono text-xs awaex-set-select" />
+                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OnConnectClick">@T("连接 / 重连")</Button>
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="OnUseLocalDefault">@T("本机默认")</Button>
+                        </div>
+                    </div>
+                }
+            </div>
+            <text class="awaex-set-hint">@ConnectionStatus</text>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] int _serverRevision;
+    [State] string _location = string.Empty;
+    [State] bool _startAtLogin = SettingsStore.GetBool("general.start_at_login", true);
+    [State] string _updateChannel = SettingsStore.GetString("general.update_channel", "Preview");
+    [State] string _checkForUpdates = SettingsStore.GetString("general.check_for_updates", "Every Week");
+    [State] bool _downloadUpdates = SettingsStore.GetBool("general.download_updates", false);
+    [State] bool _autoInstallUpdates = SettingsStore.GetBool("general.auto_install_updates", false);
+    [State] string _lastAction = string.Empty;
+
+    [State] bool _dark = true;
+    [State] string _endpoint = AppPreferences.DefaultEndpoint;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        ServerCatalog.Changed += OnServerCatalogChanged;
+        _ = Language;
+        // Platform is only available after mount; load persisted defaults here.
+        var prefs = AppPreferences.Load(Platform);
+        Reactive.Batch(() =>
+        {
+            Location = SettingsStore.GetString("general.location", AppInstallInfo.Location);
+            Dark = prefs.Dark;
+            Endpoint = prefs.Endpoint;
+        });
+    }
+
+    [Computed] string InstallationStatus
+    {
+        get
+        {
+            _ = ServerRevision;
+            return ServerCatalog.Connection switch
+            {
+                Awaex.RexConnectionState.Connected or Awaex.RexConnectionState.Reconnecting => T("Running"),
+                Awaex.RexConnectionState.Connecting => T("Connecting"),
+                _ => T("Stopped"),
+            };
+        }
+    }
+
+    string ConnectionStatus => SettingsBridge.GetStatusText?.Invoke() ?? string.Empty;
+    void OnDarkChanged(bool dark)
+    {
+        Dark = dark;
+        if (Root is not null) ShadcnTheme.SetDark(Root, dark);
+        SettingsBridge.ApplyDark?.Invoke(dark);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void OnEndpointChanged(string? value) => Endpoint = value ?? string.Empty;
+    void OnConnectClick() => SettingsBridge.Connect?.Invoke(Reactive.Untrack(() => Endpoint));
+    void OnUseLocalDefault() => Endpoint = RexLocalEndpoint.Resolve();
+
+    void SetStartAtLogin(bool value)
+    {
+        StartAtLogin = value;
+        SettingsStore.SetBool("general.start_at_login", value);
+    }
+
+    void SetUpdateChannel(string value)
+    {
+        UpdateChannel = value;
+        SettingsStore.SetString("general.update_channel", value);
+    }
+
+    void SetCheckForUpdates(string value)
+    {
+        CheckForUpdates = value;
+        SettingsStore.SetString("general.check_for_updates", value);
+    }
+
+    void SetDownloadUpdates(bool value)
+    {
+        DownloadUpdates = value;
+        SettingsStore.SetBool("general.download_updates", value);
+    }
+
+    void SetAutoInstallUpdates(bool value)
+    {
+        AutoInstallUpdates = value;
+        SettingsStore.SetBool("general.auto_install_updates", value);
+    }
+
+    async void OnOpenSetup()
+    {
+        if (!ServerProcess.IsSupported)
+        {
+            LastAction = T("Server commands are not available on this platform.");
+            return;
+        }
+        LastAction = T("Opening Rex Setup…");
+        var (ok, output) = await ServerProcess.RunAsync("app", 8000);
+        LastAction = ok
+            ? T("Rex Setup opened.")
+            : TFormat("Could not open Rex Setup: {0}", output);
+    }
+
+    void OnCheckUpdates() => LastAction = T("Automatic update checks are not available in awaex.");
+
+    async void OnCopyDebugInfo()
+    {
+        var clipboard = Platform?.Clipboard;
+        if (clipboard is null || !clipboard.IsSupported)
+        {
+            LastAction = T("Clipboard is not available on this platform.");
+            return;
+        }
+        try
+        {
+            await clipboard.SetTextAsync(DeveloperSettings.BuildDebugSummary(Platform));
+            LastAction = T("Debug info copied to clipboard.");
+        }
+        catch (Exception ex)
+        {
+            LastAction = TFormat("Could not copy debug info: {0}", ex.Message);
+        }
+    }
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        ServerCatalog.Changed -= OnServerCatalogChanged;
+        base.OnUnmount();
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+    void OnServerCatalogChanged() => ServerRevision = ServerRevision + 1;
+}
