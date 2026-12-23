@@ -118,7 +118,7 @@ export default function App() {
           </p>
         </section>
 
-        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="grid items-start gap-8">
           {/* ── Real awaex window screenshot ── */}
           <section class="min-w-0">
             <div class="awaex-stage flex items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card/30 p-3 sm:p-5">
@@ -158,7 +158,7 @@ export default function App() {
               </CardHeader>
               <CardContent class="pt-0">
                 <Tabs defaultValue="themes">
-                  <TabsList class="w-full">
+                  <TabsList class="w-full max-w-2xl">
                     <TabsTrigger value="themes" class="flex-1">主题</TabsTrigger>
                     <TabsTrigger value="window" class="flex-1">窗口</TabsTrigger>
                   </TabsList>

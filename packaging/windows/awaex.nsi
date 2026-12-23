@@ -2,14 +2,17 @@
 ; Invoked by .github/workflows/release.yml with /DTAG /DVERSION /DOUTFILE.
 
 !include "MUI2.nsh"
+!ifndef AWAEX_ROOT
+  !define AWAEX_ROOT "${__FILEDIR__}\..\.."
+!endif
 
 Name "awaex"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\awaex"
 InstallDirRegKey HKCU "Software\awaex" "InstallDir"
 RequestExecutionLevel user
-Icon "src\awaex.Desktop\app.ico"
-UninstallIcon "src\awaex.Desktop\app.ico"
+Icon "${AWAEX_ROOT}\src\awaex.Desktop\app.ico"
+UninstallIcon "${AWAEX_ROOT}\src\awaex.Desktop\app.ico"
 
 VIProductVersion "${VERSION}"
 VIAddVersionKey "ProductName" "awaex"
@@ -27,7 +30,7 @@ VIAddVersionKey "ProductVersion" "${TAG}"
 
 Section "Install"
   SetOutPath "$INSTDIR"
-  File /x *.pdb "publish\win-x64\*"
+  File /x *.pdb "${AWAEX_ROOT}\publish\win-x64\*"
 
   WriteRegStr HKCU "Software\awaex" "InstallDir" "$INSTDIR"
   CreateDirectory "$SMPROGRAMS\awaex"
