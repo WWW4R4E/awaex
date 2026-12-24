@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace awaex.Settings;
@@ -25,6 +27,33 @@ public static class ServerProcess
 		int timeoutMs = DefaultTimeoutMs) =>
 		RunProcessAsync(executable,
 			arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), timeoutMs);
+
+	/// <summary>
+	/// True when the endpoint is this machine's default Rex listener, awaex's managed build is
+	/// installed, no explicit server override is active, and the local server is not running yet.
+	/// </summary>
+	public static bool ShouldStartManagedServer(string endpoint, Func<string, string?> getEnv)
+	{
+		if (!string.Equals(ServerCatalog.RuntimeMode, ServerCatalog.RuntimeManaged, StringComparison.OrdinalIgnoreCase)) return false;
+		if (!RexRuntime.IsInstalled(getEnv)) return false;
+		if (!string.IsNullOrWhiteSpace(getEnv(RexLocalEndpoint.EnvVar))) return false;
+		if (!string.IsNullOrWhiteSpace(getEnv(RexLocalEndpoint.PipeEnvVar))) return false;
+		string local = RexLocalEndpoint.Resolve(getEnv);
+		if (string.IsNullOrWhiteSpace(local) || !string.Equals(endpoint.Trim(), local, StringComparison.Ordinal)) return false;
+		return !RexLocalEndpoint.IsAvailable(endpoint);
+	}
+
+	/// <summary>Start the installed managed Rex server when needed and wait for its local listener.</summary>
+	public static async Task<bool> EnsureManagedServerStartedAsync(string endpoint, Func<string, string?> getEnv, int waitMs = 10000)
+	{
+		if (!ShouldStartManagedServer(endpoint, getEnv))
+			return RexLocalEndpoint.IsAvailable(endpoint);
+		var (ok, _) = await RunAsync("server start").ConfigureAwait(false);
+		if (!ok) return false;
+		for (int waited = 0; waited < waitMs && !RexLocalEndpoint.IsAvailable(endpoint); waited += 250)
+			await Task.Delay(250).ConfigureAwait(false);
+		return RexLocalEndpoint.IsAvailable(endpoint);
+	}
 
 	public static async Task<(bool Ok, string Output)> RunProcessAsync(string executable,
 		IReadOnlyList<string> args, int timeoutMs = DefaultTimeoutMs)
@@ -75,6 +104,88 @@ public static class ServerProcess
 		catch (Exception ex)
 		{
 			return (false, ex.Message);
+		}
+	}
+
+	/// <summary>
+	/// Install or uninstall the OS service/autostart entry. On Windows this triggers a UAC
+	/// prompt so the rex CLI can register the service without requiring an elevated launch of awaex.
+	/// </summary>
+	public static Task<(bool Ok, string Output)> RunSystemServiceAsync(bool install) =>
+		RunSystemServiceAsync(install, OperatingSystem.IsWindows() ? 180000 : DefaultTimeoutMs);
+
+	public static async Task<(bool Ok, string Output)> RunSystemServiceAsync(bool install, int timeoutMs)
+	{
+		var args = install ? "server install" : "server uninstall";
+		if (OperatingSystem.IsWindows())
+		{
+			string executable = ServerCatalog.ResolveExecutablePath(Environment.GetEnvironmentVariable);
+			return await RunElevatedAsync(executable, args, timeoutMs).ConfigureAwait(false);
+		}
+		return await RunAsync(args, timeoutMs).ConfigureAwait(false);
+	}
+
+	/// <summary>Run a rex CLI command through a UAC-elevated cmd.exe, capturing its output.</summary>
+	public static async Task<(bool Ok, string Output)> RunElevatedAsync(string executable,
+		string arguments, int timeoutMs = 180000)
+	{
+		if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(executable))
+			return await RunProcessAsync(executable,
+				arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+				DefaultTimeoutMs).ConfigureAwait(false);
+
+		string dir = Path.Combine(Path.GetTempPath(), "awaex-elevate-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		string bat = Path.Combine(dir, "rex.cmd");
+		string outputPath = Path.Combine(dir, "output.txt");
+		string codePath = Path.Combine(dir, "code.txt");
+		try
+		{
+			string exe = executable.Replace("%", "%%");
+			File.WriteAllText(bat,
+				"@\"" + exe + "\" " + arguments + " > \"" + outputPath + "\" 2>&1\r\n" +
+				"echo %ERRORLEVEL%> \"" + codePath + "\"\r\n");
+
+			var psi = new ProcessStartInfo
+			{
+				FileName = bat,
+				UseShellExecute = true,
+				Verb = "runas",
+				WindowStyle = ProcessWindowStyle.Hidden,
+				WorkingDirectory = Path.GetDirectoryName(executable) ?? dir,
+			};
+
+			using var process = Process.Start(psi);
+			if (process is null) return (false, "Could not start the elevated rex command.");
+			{
+				var sw = Stopwatch.StartNew();
+				while (!File.Exists(codePath) && sw.ElapsedMilliseconds < timeoutMs)
+					await Task.Delay(200).ConfigureAwait(false);
+				if (!File.Exists(codePath))
+				{
+					try { process.Kill(); } catch { }
+					return (false, "Elevated rex command timed out.");
+				}
+				await process.WaitForExitAsync().ConfigureAwait(false);
+			}
+			await Task.Delay(100).ConfigureAwait(false);
+			string output = File.Exists(outputPath) ? File.ReadAllText(outputPath).Trim() : string.Empty;
+			string code = File.Exists(codePath) ? File.ReadAllText(codePath).Trim() : string.Empty;
+			return code == "0"
+				? (true, output.Length > 0 ? output : "rex command completed.")
+				: (false, output.Length > 0 ? output : "rex command failed.");
+		}
+		catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+		{
+			return (false, "Administrator elevation was cancelled.");
+		}
+		catch (Exception ex)
+		{
+			return (false, ex.Message);
+		}
+		finally
+		{
+			try { Directory.Delete(dir, recursive: true); } catch { }
 		}
 	}
 

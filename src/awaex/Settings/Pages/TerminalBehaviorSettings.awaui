@@ -1,4 +1,5 @@
 @namespace awaex.Pages
+@using System.Globalization
 
 <div class="flex flex-col gap-6">
     @if (SettingsVisibility.IsVisible("terminal.selection"))
@@ -195,13 +196,17 @@
                 @if (SettingsVisibility.IsVisible("terminal.advanced.fallback_fonts"))
                 {
                     <SettingsRow Label="@T("Fallback fonts")" data-setting-id="terminal.advanced.fallback_fonts">
-                            <SettingsValue Value="@FallbackFonts" Class="font-mono" />
+                            <SettingsEditableValue Value="@FallbackFonts" DefaultValue="@CommonSettings.DefaultFallbackFonts"
+                                                   Class="font-mono" InputClass="w-[280px] font-mono"
+                                                   AriaLabel="@T("Fallback fonts")" OnCommit="SetFallbackFonts" />
                     </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.character_spacing"))
                 {
                     <SettingsRow Label="@T("Character spacing")" data-setting-id="terminal.advanced.character_spacing">
-                            <SettingsValue Value="@SettingsStore.Format(CharacterSpacing, "0")" />
+                            <SettingsEditableValue Value="@SettingsStore.Format(CharacterSpacing, "0.##")" DefaultValue="0"
+                                                   InputClass="w-[110px]"
+                                                   AriaLabel="@T("Character spacing")" OnCommit="SetCharacterSpacing" />
                     </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.ligatures"))
@@ -213,7 +218,9 @@
                 @if (SettingsVisibility.IsVisible("terminal.advanced.font_features"))
                 {
                     <SettingsRow Label="@T("Font features")" data-setting-id="terminal.advanced.font_features">
-                            <SettingsValue Value="@FontFeatures" Class="font-mono" />
+                            <SettingsEditableValue Value="@FontFeatures" DefaultValue="@DefaultFontFeatures"
+                                                   Class="font-mono" InputClass="w-[280px] font-mono"
+                                                   AriaLabel="@T("Font features")" OnCommit="SetFontFeatures" />
                     </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.use_cleartype"))
@@ -353,7 +360,7 @@
     [State] string _defaultFolder = SettingsStore.GetString("terminal.default_folder", "~");
     [State] string _folderHint = string.Empty;
     [State] string _iconFallbackFont = SettingsStore.GetString("terminal.icon_fallback_font", "Default");
-    [State] string _fallbackFonts = SettingsStore.GetString("terminal.fallback_fonts", "[\"Segoe UI Emoji\", \"Segoe UI Symbol\"]");
+    [State] string _fallbackFonts = SettingsStore.GetString("terminal.fallback_fonts", CommonSettings.DefaultFallbackFonts);
     [State] double _characterSpacing = SettingsStore.GetDouble("terminal.character_spacing", 0);
     [State] bool _ligatures = SettingsStore.GetBool("terminal.ligatures", true);
     [State] string _fontFeatures = SettingsStore.GetString("terminal.font_features", "[]");
@@ -462,10 +469,46 @@
         SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
     }
 
+    const string DefaultFontFeatures = "[]";
+
     void SetIconFallbackFont(string value)
     {
         IconFallbackFont = value;
         SettingsStore.SetString("terminal.icon_fallback_font", value);
+    }
+
+    void SetFallbackFonts(string value)
+    {
+        var next = value.Trim();
+        if (next.Length == 0) return;
+        FallbackFonts = next;
+        SettingsStore.SetString("terminal.fallback_fonts", next);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    void SetCharacterSpacing(string value)
+    {
+        if (!TryParseNumber(value, out var parsed)) return;
+        var next = Math.Clamp(parsed, -4.0, 16.0);
+        CharacterSpacing = next;
+        SettingsStore.SetDouble("terminal.character_spacing", next);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+    }
+
+    static bool TryParseNumber(string value, out double parsed)
+    {
+        var text = (value ?? string.Empty).Trim();
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed)
+            || double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed);
+    }
+
+    void SetFontFeatures(string value)
+    {
+        var next = value.Trim();
+        if (next.Length == 0) return;
+        FontFeatures = next;
+        SettingsStore.SetString("terminal.font_features", next);
+        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
     }
 
     void SetLigatures(bool value)

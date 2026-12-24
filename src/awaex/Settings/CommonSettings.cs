@@ -217,7 +217,7 @@ public static class CommonSettings
 		el.SetStyleOverride(VarUiFontFamily, string.IsNullOrWhiteSpace(uiFont) ? "System UI" :
 			uiFont == "System UI" ? "system-ui, sans-serif" : "\"" + uiFont.Replace("\"", "") + "\", system-ui, sans-serif");
 		el.SetStyleOverride(VarUiFontWeight, F(Math.Clamp(SettingsStore.GetDouble("interface.ui_font_weight", 400), 100, 900)));
-		el.SetStyleOverride(VarSidebarTextSize, F(Math.Clamp(SettingsStore.GetDouble("interface.sidebar_text_size", 10), 8, 20)) + "px");
+		el.SetStyleOverride(VarSidebarTextSize, F(Math.Clamp(SettingsStore.GetDouble("interface.sidebar_text_size", 14), 8, 20)) + "px");
 		el.SetStyleOverride(VarPanePaddingX, F(Math.Clamp(SettingsStore.GetDouble("interface.padding_x", 10), 0, 40)) + "px");
 		el.SetStyleOverride(VarPanePaddingY, F(Math.Clamp(SettingsStore.GetDouble("interface.padding_y", 6), 0, 40)) + "px");
 		el.SetStyleOverride(VarPaneDim, F(Math.Clamp(SettingsStore.GetDouble("interface.inactive_pane_dim_amount", 0.35), 0, 1)));
@@ -285,6 +285,9 @@ public static class CommonSettings
 		_ => "var(--ring)",
 	};
 
+	/// <summary>Shared JSON font fallback list from terminal.advanced.fallback_fonts.</summary>
+	public const string DefaultFallbackFonts = "[\"Segoe UI Emoji\", \"Segoe UI Symbol\"]";
+
 	/// <summary>Snapshot of the shared terminal options actually consumed by the terminal hosts.</summary>
 	public sealed class TerminalOptions
 	{
@@ -310,6 +313,7 @@ public static class CommonSettings
 		public double CharacterSpacing { get; init; }
 		public bool Ligatures { get; init; } = true;
 		public string FontFeatures { get; init; } = "[]";
+		public string FallbackFonts { get; init; } = DefaultFallbackFonts;
 		public bool UseTransparentTerminalBackground { get; init; } = true;
 		public bool DisableAnimations { get; init; }
 		public bool ShowCopyPasteToasts { get; init; } = true;
@@ -368,6 +372,7 @@ public static class CommonSettings
 		CharacterSpacing = SettingsStore.GetDouble("terminal.character_spacing", 0),
 		Ligatures = SettingsStore.GetBool("terminal.ligatures", true),
 		FontFeatures = SettingsStore.GetString("terminal.font_features", "[]"),
+		FallbackFonts = SettingsStore.GetString("terminal.fallback_fonts", DefaultFallbackFonts),
 		UseTransparentTerminalBackground = SettingsStore.GetBool("terminal.use_transparent_terminal_background", true),
 		DisableAnimations = SettingsStore.GetBool("interface.disable_animations", false),
 		ShowCopyPasteToasts = SettingsStore.GetBool("interface.show_copy_paste_toasts", true),

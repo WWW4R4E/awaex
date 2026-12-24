@@ -789,7 +789,7 @@
         ServerBridge.Restart = RestartLocalServerAsync;
         ServerBridge.SetSystemService = async install =>
         {
-            var (ok, output) = await ServerProcess.RunAsync(install ? "server install" : "server uninstall");
+            var (ok, output) = await ServerProcess.RunSystemServiceAsync(install);
             if (ok) ServerCatalog.SystemService = install;
             return ok
                 ? install ? "Rex Server installed as a system service." : "System service uninstalled."
@@ -811,7 +811,18 @@
             : _controller.SendKeyAsync(key);
         ClientLuaStore.Changed += OnClientLuaStoreChanged;
 
-        _ = _controller.ConnectAsync(_prefs.Endpoint);
+        _ = ConnectWithAutoStartAsync(_prefs.Endpoint);
+    }
+
+    /// <summary>Start awaex's downloaded Rex server when needed, then connect to the endpoint.</summary>
+    async Task ConnectWithAutoStartAsync(string endpoint)
+    {
+        var controller = _controller;
+        if (controller is null) return;
+        try { await ServerProcess.EnsureManagedServerStartedAsync(endpoint, Environment.GetEnvironmentVariable); }
+        catch { }
+        if (_controller is null) return;
+        await controller.ConnectAsync(endpoint);
     }
 
     protected override void OnUnmount()
@@ -1303,9 +1314,12 @@
 
     void FinishHello()
     {
+        bool leavingOnboarding = Reactive.Untrack(() => ShowHello);
         HelloPage.MarkCompleted();
         ShowHello = false;
         WelcomeSelected = false;
+        if (leavingOnboarding)
+            _ = ConnectWithAutoStartAsync(Reactive.Untrack(() => Endpoint));
     }
 
     /// <summary>Selecting a sidebar row focuses the real Rex window and rebinds the data stream.</summary>

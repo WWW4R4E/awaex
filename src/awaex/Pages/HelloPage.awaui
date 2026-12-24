@@ -173,38 +173,46 @@
             <text class="text-[26px]! font-extrabold tracking-[-0.02em] text-center">@L("hello.server.title")</text>
             <text class="text-sm text-muted-foreground text-center max-w-[640px] leading-[1.45]">@L("hello.server.subtitle")</text>
             <div class="flex flex-col gap-[10px] w-full max-w-[560px]">
-                <div class="@RuntimeOptionClass(Runtime, ServerCatalog.RuntimeManaged)" @onclick="() => SelectRuntime(ServerCatalog.RuntimeManaged)">
-                    <div class="flex items-center gap-[8px]">
-                        <text class="text-sm font-semibold">@L("hello.server.managed")</text>
-                        <span class="text-[11px] font-semibold py-[2px] px-[8px] rounded-full bg-primary/15 text-primary">@L("hello.server.recommended")</span>
+                <div class="@RuntimeOptionClass(Runtime, ServerCatalog.RuntimeManaged)">
+                    <div class="flex flex-col gap-[4px] cursor-pointer" @onclick="() => SelectRuntime(ServerCatalog.RuntimeManaged)">
+                        <div class="flex items-center gap-[8px]">
+                            <text class="text-sm font-semibold">@L("hello.server.managed")</text>
+                            <span class="text-[11px] font-semibold py-[2px] px-[8px] rounded-full bg-primary/15 text-primary">@L("hello.server.recommended")</span>
+                        </div>
+                        <text class="text-xs text-muted-foreground">@(L("hello.server.managedHint") + " " + RexRuntime.Pinned.Version + " · " + RexRuntime.Pinned.ApiRevision)</text>
                     </div>
-                    <text class="text-xs text-muted-foreground">@(L("hello.server.managedHint") + " " + RexRuntime.Pinned.Version + " · " + RexRuntime.Pinned.ApiRevision)</text>
-                    @if (Runtime == ServerCatalog.RuntimeManaged)
-                    {
+                </div>
+                <div class="@RuntimeOptionClass(Runtime, ServerCatalog.RuntimeBringYourOwn)">
+                    <div class="flex flex-col gap-[4px]">
+                        <div class="flex items-center cursor-pointer" @onclick="() => SelectRuntime(ServerCatalog.RuntimeBringYourOwn)">
+                            <text class="text-sm font-semibold">@L("hello.server.own")</text>
+                        </div>
+                        <text class="text-xs text-muted-foreground cursor-pointer" @onclick="() => SelectRuntime(ServerCatalog.RuntimeBringYourOwn)">@L("hello.server.ownHint")</text>
+                        @if (Runtime == ServerCatalog.RuntimeBringYourOwn)
+                        {
+                            @if (DetectedRex.Length > 0)
+                            {
+                                <text class="text-xs text-primary mt-[4px] font-mono">@TFormat("Detected local Rex: {0}", DetectedRex)</text>
+                            }
+                            else
+                            {
+                                <div class="flex items-center gap-[8px] mt-[6px]">
+                                    <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@T("Path to rex executable…")" Class="min-w-0 flex-1 font-mono text-xs" />
+                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
+                                        <Icon Document="@LucideIcons.Folder" Size="16px" />
+                                    </Button>
+                                </div>
+                                <text class="text-xs text-muted-foreground">@T("Leave empty to auto-detect a local Rex server or connect to a remote server.")</text>
+                            }
+                        }
+                    </div>
+                </div>
+                @if (Runtime == ServerCatalog.RuntimeManaged)
+                {
+                    <div class="py-[2px] px-[16px]">
                         <RexEulaConsent />
-                    }
-                </div>
-                <div class="@RuntimeOptionClass(Runtime, ServerCatalog.RuntimeBringYourOwn)" @onclick="() => SelectRuntime(ServerCatalog.RuntimeBringYourOwn)">
-                    <text class="text-sm font-semibold">@L("hello.server.own")</text>
-                    <text class="text-xs text-muted-foreground">@L("hello.server.ownHint")</text>
-                    @if (Runtime == ServerCatalog.RuntimeBringYourOwn)
-                    {
-                        @if (DetectedRex.Length > 0)
-                        {
-                            <text class="text-xs text-primary mt-[4px] font-mono">@TFormat("Detected local Rex: {0}", DetectedRex)</text>
-                        }
-                        else
-                        {
-                            <div class="flex items-center gap-[8px] mt-[6px]">
-                                <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@T("Path to rex executable…")" Class="min-w-0 flex-1 font-mono text-xs" />
-                                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
-                                    <Icon Document="@LucideIcons.Folder" Size="16px" />
-                                </Button>
-                            </div>
-                            <text class="text-xs text-muted-foreground">@T("Leave empty to auto-detect a local Rex server or connect to a remote server.")</text>
-                        }
-                    }
-                </div>
+                    </div>
+                }
                 @if (Downloading)
                 {
                     <text class="text-xs text-muted-foreground text-center">@DownloadHint</text>
@@ -312,8 +320,10 @@
         return LanguageService.TranslateFormat(source, args);
     }
 
+    bool IsSelected(string selected, string id) => string.Equals(selected, id, StringComparison.Ordinal);
+
     string OptionClass(string selected, string id) =>
-        "awaex-hello-option flex flex-col items-center gap-[6px] w-[126px] p-[8px] rounded-[8px] border-[2px] border-transparent cursor-pointer" + (string.Equals(selected, id, StringComparison.Ordinal) ? " border-primary" : string.Empty);
+        "awaex-hello-option flex flex-col items-center gap-[6px] w-[126px] p-[8px] rounded-[8px] border-[2px] border-transparent cursor-pointer" + (IsSelected(selected, id) ? " border-primary! bg-primary/5" : string.Empty);
 
     string LanguageOptionClass(string id) =>
         "py-[6px] px-[16px] rounded-full border border-border bg-[#7f7f7f]/10 text-foreground text-[13px] cursor-pointer hover:bg-[#7f7f7f]/20" +
@@ -321,7 +331,7 @@
 
     string RuntimeOptionClass(string selected, string id) =>
         "flex flex-col gap-[4px] py-[12px] px-[16px] rounded-[8px] border-[2px] border-transparent cursor-pointer bg-[#7f7f7f]/8 hover:bg-[#7f7f7f]/14" +
-        (string.Equals(selected, id, StringComparison.Ordinal) ? " border-primary! bg-primary/10" : string.Empty);
+        (IsSelected(selected, id) ? " border-primary! bg-primary/10" : string.Empty);
 
     /// <summary>Auto-detect an existing Rex executable or local Rex server endpoint.</summary>
     void DiscoverLocalRex()

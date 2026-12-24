@@ -224,7 +224,8 @@
     async Task DetectServiceAsync()
     {
         var installed = await ServerProcess.DetectSystemServiceAsync();
-        if (installed) SystemService = true;
+        SystemService = installed;
+        ServerCatalog.SystemService = installed;
     }
 
     [Computed] bool IsConnected => ServerCatalog.Connection == Awaex.RexConnectionState.Connected;
@@ -263,7 +264,9 @@
         get
         {
             _ = Revision;
-            return ServerCatalog.Version?.RexVersion ?? "—";
+            return IsManagedRuntime
+                ? IsManagedInstalled ? RexRuntime.ActiveVersion : "—"
+                : ServerCatalog.Version?.RexVersion ?? "—";
         }
     }
 
@@ -283,7 +286,15 @@
         _ => T("Checking server API revision…"),
     };
 
-    [Computed] string BundledPath => ServerCatalog.BundledExecutablePath(Environment.GetEnvironmentVariable);
+    [Computed] string BundledPath
+    {
+        get
+        {
+            _ = Revision;
+            var path = ServerCatalog.ResolveExecutablePath(string.Empty, Environment.GetEnvironmentVariable);
+            return File.Exists(path) ? path : string.Empty;
+        }
+    }
 
     [Computed] bool IsManagedRuntime
     {
@@ -308,8 +319,15 @@
         get
         {
             _ = Revision;
-            return IsManagedRuntime
-                ? TFormat("Managed Rex {0} for API revision {1}.", RexRuntime.ActiveVersion, RexRuntime.ActiveApiRevision)
+            if (IsManagedRuntime)
+            {
+                return IsManagedInstalled
+                    ? TFormat("Managed Rex {0} for API revision {1}.", RexRuntime.ActiveVersion, RexRuntime.ActiveApiRevision)
+                    : T("Rex Server is not downloaded yet.");
+            }
+            var version = ServerCatalog.Version;
+            return version is not null
+                ? TFormat("Running Rex {0} (API revision {1}).", version.RexVersion, version.ApiRevision)
                 : T("Bundled with Rex.");
         }
     }
@@ -390,15 +408,22 @@
         if (ServerBridge.SetSystemService is null)
         {
             Hint = T("Server commands are not available on this platform.");
+            SystemService = ServerCatalog.SystemService;
             return;
         }
         Hint = T(value ? "Installing Rex Server as a system service…" : "Uninstalling the Rex Server system service…");
         try
         {
             Hint = T(await ServerBridge.SetSystemService(value));
+            var installed = await ServerProcess.DetectSystemServiceAsync();
+            SystemService = installed;
+            ServerCatalog.SystemService = installed;
+        }
+        catch (Exception ex)
+        {
+            Hint = ex.Message;
             SystemService = ServerCatalog.SystemService;
         }
-        catch (Exception ex) { Hint = ex.Message; }
     }
 
     async void OnTailscaleSignIn()
@@ -496,6 +521,10 @@
         try
         {
             await RexRuntime.InstallAsync(new Progress<double>(p => PostToUi(() => DownloadProgress = p)));
+            if (ServerBridge.Start is { } start)
+            {
+                try { await start(); } catch { }
+            }
             PostToUi(() =>
             {
                 Downloading = false;

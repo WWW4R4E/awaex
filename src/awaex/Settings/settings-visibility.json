@@ -18,7 +18,6 @@
 		"interface.client-info": "客户端信息不属于 Interface",
 		"general.updates.update_channel": "当前仅通过 v0.x.x 标签发布单一通道",
 		"general.installation.installed_version": "与当前版本重复",
-		"general.installation.start_rex_at_login": "开机自启尚未接入系统 API",
 		"terminal.selection.use_compose_input_on_unsafe_paste": "Compose Input 尚未实现",
 		"terminal.uploads": "终端文件上传尚未实现",
 		"terminal.compose-input": "Compose Input 尚未实现",

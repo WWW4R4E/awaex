@@ -37,6 +37,10 @@
                     </SettingsRow>
                 }
             </div>
+            @if (StartAtLoginHint.Length != 0)
+            {
+                <text class="awaex-set-hint text-xs text-muted-foreground">@StartAtLoginHint</text>
+            }
             @if (SettingsVisibility.IsVisible("general.installation.open_setup") ||
                  SettingsVisibility.IsVisible("general.installation.copy_debug_info"))
             {
@@ -139,7 +143,8 @@
     [State] string _language = LanguageService.Current;
     [State] int _serverRevision;
     [State] string _location = string.Empty;
-    [State] bool _startAtLogin = SettingsStore.GetBool("general.start_at_login", true);
+    [State] bool _startAtLogin = AutoStart.IsEnabled();
+    [State] string _startAtLoginHint = string.Empty;
     [State] string _checkForUpdates = SettingsStore.GetString("general.check_for_updates", "Every Week");
     [State] bool _downloadUpdates = SettingsStore.GetBool("general.download_updates", false);
     [State] bool _autoInstallUpdates = SettingsStore.GetBool("general.auto_install_updates", false);
@@ -210,8 +215,17 @@
 
     void SetStartAtLogin(bool value)
     {
-        StartAtLogin = value;
-        SettingsStore.SetBool("general.start_at_login", value);
+        if (AutoStart.SetEnabled(value))
+        {
+            StartAtLogin = value;
+            SettingsStore.SetBool("general.start_at_login", value);
+            StartAtLoginHint = T(value ? "awaex will start when you sign in." : "awaex will no longer start at login.");
+        }
+        else
+        {
+            StartAtLogin = AutoStart.IsEnabled();
+            StartAtLoginHint = T("Could not update the system startup setting.");
+        }
     }
 
     void SetCheckForUpdates(string value)

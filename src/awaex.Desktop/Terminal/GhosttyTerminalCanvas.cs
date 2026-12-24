@@ -385,8 +385,32 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
 			RenderItalic: renderItalic,
 			CharacterSpacingPx: (float)Math.Clamp(o.CharacterSpacing, -4.0, 16.0),
 			Features: BuildFontFeatures(o.Ligatures, o.FontFeatures),
+			FallbackFamilies: ParseFallbackFamilies(o.FallbackFonts),
 			SelectionForeground: selectionForeground,
 			SelectionBackground: selectionBackground);
+	}
+
+	/// <summary>Parses Ghostty's JSON fallback_fonts list into AwAUI font families.</summary>
+	private static string[] ParseFallbackFamilies(string? fallbackFonts)
+	{
+		if (string.IsNullOrWhiteSpace(fallbackFonts)) return [];
+		try
+		{
+			using var doc = JsonDocument.Parse(fallbackFonts);
+			if (doc.RootElement.ValueKind != JsonValueKind.Array) return [];
+			var families = new List<string>();
+			foreach (var item in doc.RootElement.EnumerateArray())
+			{
+				if (item.ValueKind != JsonValueKind.String) continue;
+				var name = item.GetString();
+				if (!string.IsNullOrWhiteSpace(name)) families.Add(name.Trim());
+			}
+			return families.ToArray();
+		}
+		catch (JsonException)
+		{
+			return [];
+		}
 	}
 
 	/// <summary>
@@ -1003,9 +1027,12 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
 		{
 			if (!_paragraphStyles.TryGetValue(styleKey, out var paragraphStyle))
 			{
+				var families = new string[1 + appearance.FallbackFamilies.Length];
+				families[0] = fontFamily;
+				Array.Copy(appearance.FallbackFamilies, 0, families, 1, appearance.FallbackFamilies.Length);
 				var textStyle = new TextStyle
 				{
-					FontFamilies = new[] { fontFamily },
+					FontFamilies = families,
 					FontSize = fontSize,
 					FontWeight = bold ? appearance.BoldWeight : appearance.BaseWeight,
 					FontStyle = appearance.BaseStyle == FontStyle.Italic || italic
@@ -1076,13 +1103,14 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
 		bool RenderItalic,
 		float CharacterSpacingPx,
 		FontFeature[] Features,
+		string[] FallbackFamilies,
 		Color? SelectionForeground,
 		Color? SelectionBackground)
 	{
 		public static AppearanceSnapshot Default => new(
 			"Block", 530, 1f, false, "Off",
 			FontWeight.Normal, FontStyle.Normal, FontWeight.Bold,
-			true, true, 0f, [], null, null);
+			true, true, 0f, [], [], null, null);
 	}
 
 	private readonly record struct ImageBitmapKey(
