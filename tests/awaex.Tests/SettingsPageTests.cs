@@ -41,6 +41,7 @@ public sealed class SettingsPageTests : IDisposable
 		"themes" => new ThemesSettings(),
 		"terminal-typography" => new TerminalTypographySettings(),
 		"terminal-behavior" => new TerminalBehaviorSettings(),
+		"shells" => new ShellsSettings(),
 		"shortcuts" => new ShortcutsSettings(),
 		"notifications" => new NotificationsSettings(),
 		"plugins" => new PluginsSettings(),
@@ -58,6 +59,7 @@ public sealed class SettingsPageTests : IDisposable
 	[InlineData("themes", "Appearance", "Light Mode", "Dark Mode")]
 	[InlineData("terminal-typography", "Typography", "Colors", "Cursor", "Scrolling")]
 	[InlineData("terminal-behavior", "Selection", "Selection Colors", "Uploads", "Compose Input", "Titles", "New Sessions", "Advanced")]
+	[InlineData("shells", "Startup Command", "New tabs open", "Shells", "Add Shell…")]
 	[InlineData("shortcuts", "Window", "App", "Session", "Tab", "Pane", "Edit", "View")]
 	[InlineData("notifications", "General", "Terminal Bell", "Program Status", "System Notifications")]
 	[InlineData("plugins", "Installed", "Behaviour", "Marketplace")]
@@ -281,5 +283,51 @@ public sealed class SettingsPageTests : IDisposable
 		Assert.Contains("Show Tray Icon", appText);
 		Assert.DoesNotContain("App Icon", appText);
 		Assert.DoesNotContain("Client Info", appText);
+	}
+
+	[Fact]
+	public void Accent_swatches_follow_external_theme_and_accent_changes()
+	{
+		var previousDark = SettingsStore.GetString(ThemePalette.KeyDarkTheme);
+		var previousAccent = SettingsStore.GetString(ThemePalette.KeyAccentDark);
+		var previousSystem = SettingsStore.GetBool("themes.use_system_accent_color", true);
+		var previousPlatform = SettingsStore.Platform;
+		try
+		{
+			SettingsStore.Platform = null;
+			SettingsStore.SetBool("themes.use_system_accent_color", false);
+			SettingsStore.SetString(ThemePalette.KeyAccentDark, ThemePalette.AccentAutoValue);
+			SettingsStore.SetString(ThemePalette.KeyDarkTheme, "default-dark");
+
+			var root = new UIRoot();
+			root.Mount(new ThemesSettings());
+			root.RunFrame();
+			string DarkSwatch() => Find(
+				Collect(root.RootElement, e => e.Classes.Contains("awaex-accent-color-picker"))[0],
+				e => e.GetAttribute("part") == "swatch")!.InlineStyle ?? string.Empty;
+
+			var before = DarkSwatch();
+			ThemePalette.Select("dracula");
+			root.RunFrame();
+			var afterTheme = DarkSwatch();
+			Assert.NotEqual(before, afterTheme);
+
+			ThemePalette.SetCustomAccent(true, "#11AA22");
+			root.RunFrame();
+			var afterCustom = DarkSwatch();
+			Assert.NotEqual(afterTheme, afterCustom);
+			Assert.Contains("17, 170, 34", afterCustom);
+
+			ThemePalette.SetCustomAccent(true, null);
+			root.RunFrame();
+			Assert.Equal(afterTheme, DarkSwatch());
+		}
+		finally
+		{
+			SettingsStore.Platform = previousPlatform;
+			SettingsStore.SetString(ThemePalette.KeyDarkTheme, previousDark);
+			SettingsStore.SetString(ThemePalette.KeyAccentDark, previousAccent);
+			SettingsStore.SetBool("themes.use_system_accent_color", previousSystem);
+		}
 	}
 }

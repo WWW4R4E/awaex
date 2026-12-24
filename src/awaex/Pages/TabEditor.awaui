@@ -1,7 +1,7 @@
 @namespace awaex.Pages
 
 @* 窗口标签编辑器：重命名 / 关闭 / 关闭其他 / 上下移动。Root 级 Escape 关闭弹层。 *@
-<div class="flex flex-col gap-2 awaex-tabedit-card awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+<div class="flex flex-col gap-2 w-[520px] awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
     <div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
         @if (Windows is not null)
         {
@@ -11,7 +11,7 @@
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                         <Input Value="@DraftOf(w.Id)" Id="@RenameInputId(w.Id)" Placeholder="Rename window…" InputType="text" OnInput="OnDraftInput" OnSubmit="OnRenameSubmit" Class="min-w-0 w-full text-xs" aria-label="Rename window" />
                     </div>
-                    <div class="flex flex-wrap items-center gap-1 awaex-tabedit-actions">
+                    <div class="flex flex-wrap items-center gap-1 awaex-tabedit-actions justify-start">
                         <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(CloseMarker, w.Id))" @onclick="OnActionClick">Close</Button>
                         <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(OthersMarker, w.Id))" @onclick="OnActionClick">Close Others</Button>
                         <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(UpMarker, w.Id))" @onclick="OnActionClick">Move Up</Button>
@@ -22,7 +22,7 @@
         }
         @if (Windows is null || Windows.Count == 0)
         {
-            <text class="awaex-tabedit-empty">No windows in this session.</text>
+            <text class="block py-[14px] px-[12px] text-[13px] text-muted-foreground">No windows in this session.</text>
         }
     </div>
 </div>
@@ -71,8 +71,8 @@
     }
 
     string RowClass(string windowId) => string.Equals(windowId, ActiveWindowId, StringComparison.Ordinal)
-        ? "awaex-tabedit-row awaex-tabedit-row-active"
-        : "awaex-tabedit-row";
+        ? "awaex-tabedit-row flex-col items-stretch gap-[8px] cursor-default hover:bg-foreground/12 hover:text-popover-foreground font-semibold"
+        : "awaex-tabedit-row flex-col items-stretch gap-[8px] cursor-default hover:bg-foreground/12 hover:text-popover-foreground";
 
     /// <summary>A draft wins; otherwise the label currently shown in the sidebar/tab.</summary>
     string DraftOf(string windowId)

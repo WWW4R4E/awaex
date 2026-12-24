@@ -124,6 +124,8 @@ public static class CommandCatalog
 		new("pane.pageDown", "Scroll Page Down", "Pane", "shift+pagedown", "shift+pagedown"),
 		new("pane.copy", "Copy", "Edit", "cmd+c", "ctrl+shift+c"),
 		new("pane.paste", "Paste", "Edit", "cmd+v", "ctrl+shift+v;shift+insert", "ctrl+v;ctrl+shift+v;shift+insert"),
+		new("pane.toggleCompose", "Toggle Paste Buffer", "Edit", "cmd+alt+v", "ctrl+alt+v",
+			Keywords: ["compose", "paste buffer", "multi-line paste"]),
 		new("pane.selectAll", "Select All in Pane", "Edit", "cmd+a", "ctrl+shift+a",
 			Keywords: ["select all"]),
 		new("find.find", "Find…", "Find", "cmd+f", "ctrl+shift+f",

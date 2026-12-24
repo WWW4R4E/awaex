@@ -4,16 +4,12 @@
     @* ── Appearance ── *@
     @if (SettingsVisibility.IsVisible("themes.appearance"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Appearance")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Appearance")">
                 @if (SettingsVisibility.IsVisible("themes.appearance.appearance"))
                 {
-                    <div class="awaex-set-row" data-setting-id="themes.appearance.appearance">
-                        <text class="awaex-set-label">@T("Appearance")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Appearance")" data-setting-id="themes.appearance.appearance">
                             <Select Value="@Appearance" ValueChanged="SetAppearance">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Auto")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -22,66 +18,48 @@
                                     <SelectItem Value="Dark">@T("Dark")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.use_system_accent_color"))
                 {
-                    <div class="awaex-set-row" data-setting-id="themes.appearance.use_system_accent_color">
-                        <text class="awaex-set-label">@T("Use System Accent Color")</text>
-                        <div class="awaex-set-control">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="themes.appearance.use_system_accent_color">
+                        <div class="flex items-center gap-2">
+                            <text class="awaex-set-label text-sm">@T("Use System Accent Color")</text>
                             <span class="@AccentPreviewClass" style="@AccentPreviewStyle"></span>
+                        </div>
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
                             <Switch Checked="@UseSystemAccentColor" CheckedChanged="SetUseSystemAccentColor" />
                         </div>
                     </div>
                 }
-                @if (SettingsVisibility.IsVisible("themes.appearance.accent_color"))
+                @if (!UseSystemAccentColor && SettingsVisibility.IsVisible("themes.appearance.accent_color"))
                 {
-                    <div class="awaex-set-row" data-setting-id="themes.appearance.accent_color">
-                        <div class="flex min-w-0 flex-col gap-1">
-                            <text class="awaex-set-label">@T("Accent Color")</text>
-                            <text class="awaex-set-hint">@T("Choose an accent color for the interface.")</text>
-                        </div>
-                        <div class="awaex-set-control awaex-set-control-visible">
-                            <div class="@AccentPaletteClass" role="group" aria-label="@T("Accent Color")">
-                                @foreach (var choice in ThemePalette.AccentChoices)
-                                {
-                                    <div @key="choice.Value" class="@AccentSwatchClass(choice)" @onclick="() => SetAccentColor(choice.Value)" aria-label="@T(choice.Label)" title="@T(choice.Label)">
-                                        @if (IsAccentSelected(choice.Value))
-                                        {
-                                            <Icon Document="@LucideIcons.Check" Size="12px" />
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Accent Color (Dark Mode)")" data-setting-id="themes.appearance.accent_color_dark">
+                            <div class="text-xs text-muted-foreground cursor-pointer py-[2px] px-[4px] rounded-[4px] hover:text-foreground hover:bg-[#7f7f7f]/14" @onclick="() => ResetCustomAccent(true)" title="@T("Reset to Auto")">@DarkAccentLabel</div>
+                            <AccentColorSwatch Color="@DarkAccentColor" OnHexChanged="hex => OnPickerColorChanged(true, hex)" AriaLabel="@DarkAccentTitle" />
+                    </SettingsRow>
+                    <SettingsRow Label="@T("Accent Color (Light Mode)")" data-setting-id="themes.appearance.accent_color_light">
+                            <div class="text-xs text-muted-foreground cursor-pointer py-[2px] px-[4px] rounded-[4px] hover:text-foreground hover:bg-[#7f7f7f]/14" @onclick="() => ResetCustomAccent(false)" title="@T("Reset to Auto")">@LightAccentLabel</div>
+                            <AccentColorSwatch Color="@LightAccentColor" OnHexChanged="hex => OnPickerColorChanged(false, hex)" AriaLabel="@LightAccentTitle" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.adaptive_color_palette"))
                 {
-                    <div class="awaex-set-row" data-setting-id="themes.appearance.adaptive_color_palette">
-                        <text class="awaex-set-label">@T("Adaptive Color Palette")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Adaptive Color Palette")" data-setting-id="themes.appearance.adaptive_color_palette">
                             <Switch Checked="@AdaptiveColorPalette" CheckedChanged="SetAdaptiveColorPalette" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.use_transparent_background"))
                 {
-                    <div class="awaex-set-row" data-setting-id="themes.appearance.use_transparent_background">
-                        <text class="awaex-set-label">@T("Use Transparent Background")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Use Transparent Background")" data-setting-id="themes.appearance.use_transparent_background">
                             <Switch Checked="@UseTransparentBackground" CheckedChanged="SetUseTransparentBackground" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.window_backdrop"))
                 {
-                    <div class="awaex-set-row" data-setting-id="themes.appearance.window_backdrop">
-                        <text class="awaex-set-label">@T("Window Backdrop")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Window Backdrop")" data-setting-id="themes.appearance.window_backdrop">
                             <Select Value="@WindowBackdrop" ValueChanged="SetWindowBackdrop">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Acrylic")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -91,37 +69,29 @@
                                     <SelectItem Value="Solid">@T("Solid")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.background_opacity"))
                 {
-                    <div class="awaex-set-row" data-setting-id="themes.appearance.background_opacity">
-                        <text class="awaex-set-label">@T("Background Opacity")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@SettingsStore.Format(BackgroundOpacity, "0.00")</text>
-                            <Slider Class="awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@BackgroundOpacity" ValueChanged="SetBackgroundOpacity" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Background Opacity")" data-setting-id="themes.appearance.background_opacity">
+                            <SettingsValue Value="@SettingsStore.Format(BackgroundOpacity, "0.00")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="1" Step="0.05" Value="@BackgroundOpacity" ValueChanged="SetBackgroundOpacity" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.tint_with_theme"))
                 {
-                    <div class="awaex-set-row" data-setting-id="themes.appearance.tint_with_theme">
-                        <text class="awaex-set-label">@T("Tint With Theme")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Tint With Theme")" data-setting-id="themes.appearance.tint_with_theme">
                             <Switch Checked="@TintWithTheme" CheckedChanged="SetTintWithTheme" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @* ── Light Mode ── *@
     @if (SettingsVisibility.IsVisible("themes.light-mode"))
     {
-        <div class="awaex-set-section">
+        <div class="flex flex-col gap-[10px]">
             <div class="flex items-center justify-between">
-                <text class="awaex-set-section-title">@T("Light Mode")</text>
+                <text class="awaex-set-section-title text-[15px] font-bold">@T("Light Mode")</text>
                 @if (SettingsVisibility.IsVisible("themes.light-mode.open") || SettingsVisibility.IsVisible("themes.light-mode.add"))
                 {
                     <div class="flex items-center gap-1">
@@ -140,26 +110,26 @@
                     </div>
                 }
             </div>
-            <div class="awaex-set-theme-row">
+            <div class="flex gap-[12px] overflow-x-auto pt-[4px] px-[4px] pb-[10px]">
                 @foreach (var theme in ThemePalette.LightCards)
                 {
                     <div @key="theme.Id" class="flex shrink-0 flex-col gap-2" @onclick="() => SelectTheme(theme.Id)">
-                        <div class="@ThemeCardClass(theme)">
+                        <div class="@ThemeCardClass(theme)" style="@theme.CardStyle">
                             <div class="flex items-center justify-between">
                                 <text class="text-lg font-semibold">@T("Aa")</text>
                                 <div class="flex items-center gap-1">
-                                    <span class="@theme.ChipClass">~/</span>
-                                    <span class="@theme.AccentClass"></span>
+                                    <span class="rounded-md px-2 py-1 font-mono text-xs" style="@theme.ChipStyle">~/</span>
+                                    <span class="inline-block w-[14px] h-[14px] rounded-[3px] shrink-0" style="@theme.AccentStyle"></span>
                                 </div>
                             </div>
-                            <div class="awaex-set-theme-dots">
-                                @foreach (var dot in theme.Dots)
+                            <div class="flex gap-[5px]">
+                                @foreach (var dot in theme.Swatches)
                                 {
-                                    <span @key="dot" class="@dot"></span>
+                                    <span @key="dot" class="w-[10px] h-[10px] rounded-full" style="@("background-color: " + dot + ";")"></span>
                                 }
                             </div>
                         </div>
-                        <text class="awaex-set-theme-name">@theme.Name</text>
+                        <text class="awaex-set-theme-name text-xs text-muted-foreground whitespace-nowrap">@T(theme.Name)</text>
                     </div>
                 }
             </div>
@@ -168,9 +138,9 @@
     @* ── Dark Mode ── *@
     @if (SettingsVisibility.IsVisible("themes.dark-mode-active"))
     {
-        <div class="awaex-set-section">
+        <div class="flex flex-col gap-[10px]">
             <div class="flex items-center justify-between">
-                <text class="awaex-set-section-title">@T("Dark Mode")</text>
+                <text class="awaex-set-section-title text-[15px] font-bold">@T("Dark Mode")</text>
                 @if (SettingsVisibility.IsVisible("themes.dark-mode-active.open") || SettingsVisibility.IsVisible("themes.dark-mode-active.add"))
                 {
                     <div class="flex items-center gap-1">
@@ -189,26 +159,26 @@
                     </div>
                 }
             </div>
-            <div class="awaex-set-theme-row">
+            <div class="flex gap-[12px] overflow-x-auto pt-[4px] px-[4px] pb-[10px]">
                 @foreach (var theme in ThemePalette.DarkCards)
                 {
                     <div @key="theme.Id" class="flex shrink-0 flex-col gap-2" @onclick="() => SelectTheme(theme.Id)">
-                        <div class="@ThemeCardClass(theme)">
+                        <div class="@ThemeCardClass(theme)" style="@theme.CardStyle">
                             <div class="flex items-center justify-between">
                                 <text class="text-lg font-semibold">@T("Aa")</text>
                                 <div class="flex items-center gap-1">
-                                    <span class="@theme.ChipClass">~/</span>
-                                    <span class="@theme.AccentClass"></span>
+                                    <span class="rounded-md px-2 py-1 font-mono text-xs" style="@theme.ChipStyle">~/</span>
+                                    <span class="inline-block w-[14px] h-[14px] rounded-[3px] shrink-0" style="@theme.AccentStyle"></span>
                                 </div>
                             </div>
-                            <div class="awaex-set-theme-dots">
-                                @foreach (var dot in theme.Dots)
+                            <div class="flex gap-[5px]">
+                                @foreach (var dot in theme.Swatches)
                                 {
-                                    <span @key="dot" class="@dot"></span>
+                                    <span @key="dot" class="w-[10px] h-[10px] rounded-full" style="@("background-color: " + dot + ";")"></span>
                                 }
                             </div>
                         </div>
-                        <text class="awaex-set-theme-name">@theme.Name</text>
+                        <text class="awaex-set-theme-name text-xs text-muted-foreground whitespace-nowrap">@T(theme.Name)</text>
                     </div>
                 }
             </div>
@@ -225,7 +195,8 @@
 
     [State] string _appearance = SettingsStore.GetString(ThemePalette.KeyAppearance, "Auto");
     [State] bool _useSystemAccentColor = SettingsStore.GetBool("themes.use_system_accent_color", true);
-    [State] string _accentColor = ThemePalette.AccentColorSetting;
+    [State] string _darkAccent = ThemePalette.CustomAccent(true);
+    [State] string _lightAccent = ThemePalette.CustomAccent(false);
     [State] bool _adaptiveColorPalette = SettingsStore.GetBool("themes.adaptive_color_palette", true);
     [State] bool _useTransparentBackground = SettingsStore.GetBool("themes.use_transparent_background", true);
     [State] string _windowBackdrop = SettingsStore.GetString("themes.window_backdrop", "Acrylic");
@@ -233,12 +204,14 @@
     [State] bool _tintWithTheme = SettingsStore.GetBool("themes.tint_with_theme", true);
     [State] string _lightTheme = ThemePalette.ForMode(false);
     [State] string _darkTheme = ThemePalette.ForMode(true);
+    [State] int _themeRevision;
+    PlatformSettings? _platformSettings;
 
     string ThemeCardClass(ThemeCard theme)
     {
-        string baseClass = "awaex-set-theme-card " + theme.CardClass;
+        string baseClass = "flex flex-col gap-[8px] w-[140px] shrink-0 p-[12px] box-border rounded-[6px] cursor-pointer";
         return (theme.IsDark ? DarkTheme : LightTheme) == theme.Id
-            ? baseClass + " awaex-set-theme-card-active"
+            ? baseClass + " outline outline-[2px] outline-primary"
             : baseClass;
     }
 
@@ -251,28 +224,49 @@
 
     /// <summary>Always previews the OS accent reported by the platform, independent of
     /// the switch state and independent of the in-app accent chosen below.</summary>
-    [Computed] string AccentPreviewClass => ThemePalette.SystemAccentCss() is not null
-        ? "awaex-set-swatch"
-        : "awaex-set-swatch awaex-set-swatch-system";
-
-    [Computed] string AccentPreviewStyle => ThemePalette.SystemAccentCss() is { } css
-        ? "background-color: " + css + ";"
-        : string.Empty;
-
-    [Computed] string AccentPaletteClass =>
-        "awaex-accent-palette" + (UseSystemAccentColor ? " awaex-accent-palette-disabled" : string.Empty);
-
-    bool IsAccentSelected(string value) => string.Equals(AccentColor, value, StringComparison.OrdinalIgnoreCase);
-
-    string AccentSwatchClass(ThemePalette.AccentChoice choice) =>
-        "awaex-accent-swatch " + (choice.Value == ThemePalette.AccentThemeValue ? "awaex-accent-swatch-theme" : choice.SwatchClass) +
-        (IsAccentSelected(choice.Value) ? " awaex-accent-swatch-active" : string.Empty);
-
-    void SetAccentColor(string value)
+    [Computed] string AccentPreviewClass
     {
-        if (UseSystemAccentColor) return;
-        ThemePalette.SetAccentColor(value);
-        AccentColor = ThemePalette.AccentColorSetting;
+        get
+        {
+            _ = ThemeRevision;
+            return ThemePalette.SystemAccentCss() is not null
+                ? "inline-block w-[14px] h-[14px] rounded-[3px] shrink-0"
+                : "inline-block w-[14px] h-[14px] rounded-[3px] shrink-0 bg-[#9ca3af]";
+        }
+    }
+
+    [Computed] string AccentPreviewStyle
+    {
+        get
+        {
+            _ = ThemeRevision;
+            return ThemePalette.SystemAccentCss() is { } css
+                ? "background-color: " + css + ";"
+                : string.Empty;
+        }
+    }
+
+    string DarkAccentTitle => T("Accent Color (Dark Mode)");
+    string LightAccentTitle => T("Accent Color (Light Mode)");
+    string DarkAccentLabel => DarkAccent == ThemePalette.AccentAutoValue ? T("Auto") : DarkAccent;
+    string LightAccentLabel => LightAccent == ThemePalette.AccentAutoValue ? T("Auto") : LightAccent;
+    AwAUI.Color DarkAccentColor => AwAUI.Color.Parse(
+        DarkAccent == ThemePalette.AccentAutoValue ? ThemePalette.ThemeAccentCss(DarkTheme) : DarkAccent);
+    AwAUI.Color LightAccentColor => AwAUI.Color.Parse(
+        LightAccent == ThemePalette.AccentAutoValue ? ThemePalette.ThemeAccentCss(LightTheme) : LightAccent);
+
+    void OnPickerColorChanged(bool dark, string hex)
+    {
+        if (dark) DarkAccent = hex;
+        else LightAccent = hex;
+        ThemePalette.SetCustomAccent(dark, hex);
+    }
+
+    void ResetCustomAccent(bool dark)
+    {
+        ThemePalette.SetCustomAccent(dark, null);
+        if (dark) DarkAccent = ThemePalette.AccentAutoValue;
+        else LightAccent = ThemePalette.AccentAutoValue;
     }
 
     void SetUseSystemAccentColor(bool value)
@@ -335,14 +329,41 @@
     {
         base.OnMount();
         LanguageService.Changed += OnServiceLanguageChanged;
+        SettingsStore.Changed += OnSettingsChanged;
+        _platformSettings = Platform?.Settings ?? SettingsStore.Platform?.Settings;
+        if (_platformSettings is not null)
+            _platformSettings.Changed += OnPlatformSettingsChanged;
         _ = Language;
     }
 
     protected override void OnUnmount()
     {
         LanguageService.Changed -= OnServiceLanguageChanged;
+        SettingsStore.Changed -= OnSettingsChanged;
+        if (_platformSettings is not null)
+            _platformSettings.Changed -= OnPlatformSettingsChanged;
+        _platformSettings = null;
         base.OnUnmount();
     }
+
+    void OnSettingsChanged(string key)
+    {
+        if (!key.StartsWith("themes.", StringComparison.Ordinal)) return;
+        Appearance = SettingsStore.GetString(ThemePalette.KeyAppearance, "Auto");
+        UseSystemAccentColor = SettingsStore.GetBool("themes.use_system_accent_color", true);
+        DarkAccent = ThemePalette.CustomAccent(true);
+        LightAccent = ThemePalette.CustomAccent(false);
+        AdaptiveColorPalette = SettingsStore.GetBool("themes.adaptive_color_palette", true);
+        UseTransparentBackground = SettingsStore.GetBool("themes.use_transparent_background", true);
+        WindowBackdrop = SettingsStore.GetString("themes.window_backdrop", "Acrylic");
+        BackgroundOpacity = SettingsStore.GetDouble("themes.background_opacity", 0.70);
+        TintWithTheme = SettingsStore.GetBool("themes.tint_with_theme", true);
+        LightTheme = ThemePalette.ForMode(false);
+        DarkTheme = ThemePalette.ForMode(true);
+        ThemeRevision++;
+    }
+
+    void OnPlatformSettingsChanged() => ThemeRevision++;
 
     string T(string source)
     {

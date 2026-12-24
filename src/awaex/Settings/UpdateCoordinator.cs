@@ -22,6 +22,7 @@ public sealed class UpdateCoordinator : IDisposable
 	bool _busy;
 	bool _disposed;
 	string? _lastNotifiedTag;
+	string? _lastNotifiedRexVersion;
 
 	public UpdateCoordinator(PlatformServices platform, Action<Action> postToUi)
 	{
@@ -50,6 +51,8 @@ public sealed class UpdateCoordinator : IDisposable
 		try
 		{
 			var result = await UpdateService.CheckAsync().ConfigureAwait(false);
+			if (ServerCatalog.IsManagedRuntime)
+				await CheckRexRuntimeAsync().ConfigureAwait(false);
 			Notify();
 
 			if (result.Status == UpdateStatus.UpdateAvailable && result.Release is { } release)
@@ -69,10 +72,50 @@ public sealed class UpdateCoordinator : IDisposable
 					UpdateStatus.NoRelease => T("No releases found on GitHub."),
 					_ => UpdateService.FriendlyErrorMessage(result.Message),
 				};
+				if (ServerCatalog.IsManagedRuntime && RexRuntimeUpdateService.HasUpdate)
+					message += "\n" + TFormat("Rex Server {0} is available (managed: {1}).",
+						RexRuntimeUpdateService.LastResult!.Release.Version, RexRuntime.ActiveVersion);
+				else if (ServerCatalog.IsManagedRuntime && result.Status == UpdateStatus.UpToDate)
+					message += "\n" + TFormat("Rex Server {0} is up to date.", RexRuntime.ActiveVersion);
 				var kind = result.Status == UpdateStatus.Error ? ToastKind.Error : ToastKind.Info;
 				_postToUi(() => ToastCenter.Show(kind, title, message));
 			}
 			return result;
+		}
+		finally { _busy = false; }
+	}
+
+	async Task CheckRexRuntimeAsync()
+	{
+		var update = await RexRuntimeUpdateService.CheckAsync().ConfigureAwait(false);
+		Notify();
+		if (update?.IsNewer != true || update.Release.Version == _lastNotifiedRexVersion) return;
+		_lastNotifiedRexVersion = update.Release.Version;
+		_postToUi(() => ToastCenter.Show(ToastKind.Info,
+			TFormat("Rex Server {0} is available", update.Release.Version),
+			T("Open Settings to update the managed Rex Server.")));
+	}
+
+	public async Task DownloadRexAsync()
+	{
+		if (_busy || _disposed) return;
+		if (!ServerCatalog.EulaAccepted || !RexRuntimeUpdateService.HasUpdate) return;
+		_busy = true;
+		try
+		{
+			var version = RexRuntimeUpdateService.LastResult!.Release.Version;
+			_postToUi(() => ToastCenter.Show(ToastKind.Info,
+				T("Downloading Rex Server"), TFormat("Downloading Rex Server {0}…", version)));
+			await RexRuntimeUpdateService.InstallAsync().ConfigureAwait(false);
+			_lastNotifiedRexVersion = null;
+			Notify();
+			_postToUi(() => ToastCenter.Show(ToastKind.Success,
+				T("Rex Server updated"), TFormat("Rex Server {0} is ready.", version)));
+		}
+		catch (Exception ex)
+		{
+			_postToUi(() => ToastCenter.Show(ToastKind.Error,
+				T("Rex Server update failed"), TFormat("Could not download Rex Server: {0}", ex.Message)));
 		}
 		finally { _busy = false; }
 	}

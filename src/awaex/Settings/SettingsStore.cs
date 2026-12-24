@@ -23,6 +23,10 @@ public static class SettingsStore
 	static bool _loaded;
 	static string? _filePath;
 
+	/// <summary>Raised after a value changes, so already-mounted UI can stay in sync with
+	/// changes made from menus, other windows or other settings pages.</summary>
+	public static event Action<string>? Changed;
+
 	/// <summary>Set by SettingsPage.OnMount / MainPage.OnMount from the non-null Component.Platform.</summary>
 	public static PlatformServices? Platform { get; set; }
 
@@ -61,6 +65,7 @@ public static class SettingsStore
 		EnsureLoaded();
 		Values[key] = value;
 		WriteFile();
+		Changed?.Invoke(key);
 	}
 
 	static void EnsureLoaded()

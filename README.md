@@ -4,15 +4,20 @@
 
 <h1 align="center">awaex</h1>
 
-<p align="center">基于 <strong>AwAUI 0.3.15 + .NET 11</strong> 的 <a href="https://www.superlogical.com/rex">Rex</a> 桌面终端客户端，支持 Windows / macOS / Linux。</p>
+<p align="center">
+  <a href="https://www.superlogical.com/rex"><strong>Rex</strong></a> 是一个基于
+  <a href="https://github.com/AwAUI/AwAUI"><strong>AwAUI</strong></a>+ <strong>.NET 11</strong>、
+  集成 <a href="https://github.com/ghostty-org/ghostty"><strong>libghostty</strong></a>
+  的第三方桌面终端客户端，支持 Windows / macOS / Linux。
+</p>
 
 ## 预览
 
-| 主页 | 设置 |
-| :---: | :---: |
+|                    主页                     |                      设置                       |
+| :-----------------------------------------: | :---------------------------------------------: |
 | ![主页展示](solidjs2/public/awaex-main.png) | ![设置展示](solidjs2/public/awaex-settings.png) |
 
-连接本机(本应用不捆绑安装rex)或远程 Rex Server 后，awaex 使用 `libghostty-vt` 渲染实时 VT 流，提供多会话、多窗口、分屏与浮动面板、scrollback 查找、Kitty 图形、init.lua 插件、系统通知与托盘，以及可搜索的图形化设置窗口。设置统一保存在单个 JSON 文件（`%APPDATA%\awaex\settings.json`），无外部数据库。
+连接本机或远程 Rex Server 后，awaex 使用 `libghostty-vt` 渲染实时 VT 流，提供多会话、多窗口、分屏与浮动面板、scrollback 查找、Kitty 图形、init.lua 插件、系统通知与托盘，以及可搜索的图形化设置窗口。awaex 不随包捆绑 Rex，首次启动可在欢迎页选择由应用下载一份与 API 版本精确匹配的 Rex（下载到 awaex 私有目录并校验固定 SHA-256），也可以选择使用自己安装的 Rex 或远程服务器，随时可在 **设置 ▸ Server** 切换。设置统一保存在单个 JSON 文件（`%APPDATA%\awaex\settings.json`），无外部数据库。
 
 ```bash
 dotnet run --project src/awaex.Desktop
@@ -99,5 +104,6 @@ macOS 产物为 ad-hoc 签名，首次打开需右键 → 打开放行。打包�
 
 
 ## 已知问题
-linux wayland下框架存在bug,会出现渲染部分内容翻转，突然撕裂，部分白屏的异常暂时只建议走软件渲染
+linux wayland下框架存在bug,会出现渲染部分撕裂问题，建议暂时走软件渲染
+
 mac没经过测试无法保障功能正常

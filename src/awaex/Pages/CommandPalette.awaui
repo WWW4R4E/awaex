@@ -3,10 +3,10 @@
 @using awaex.I18n
 
 @* 命令面板：键盘优先（Root 级 PreviewKeyDown），由 MainPage 的定位遮罩容器承载。 *@
-<div class="flex flex-col gap-2 awaex-pal-card awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+<div class="flex flex-col flex flex-col gap-[8px] w-[520px] max-w-[calc(100%_-_48px)] max-h-[60%] p-[12px] awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
     <div class="flex items-center gap-2">
         <Icon Document="@LucideIcons.Search" Size="16px" />
-        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search commands…")" Class="awaex-pal-input" />
+        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search commands…")" Class="w-full h-[38px] py-[0] px-[12px] box-border border border-foreground/14 rounded-[6px] bg-background/45 text-sm focus:outline-none focus:border-foreground/28" />
     </div>
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
         @foreach (var id in VisibleIds)
@@ -26,10 +26,10 @@
         }
         @if (VisibleIds.Count == 0)
         {
-            <text class="awaex-pal-empty">@TFormat("No commands match “{0}”", Query)</text>
+            <text class="p-[16px] text-[13px] text-muted-foreground">@TFormat("No commands match “{0}”", Query)</text>
         }
     </div>
-    <div class="flex items-center gap-2 awaex-pal-hint">
+    <div class="flex items-center gap-2 pt-[6px] px-[4px] pb-[0] text-[11px] text-muted-foreground border-t border-border">
         <KbdGroup>
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd>
@@ -136,8 +136,8 @@
     }
 
     string RowClass(string id) => id == ActiveId
-        ? "awaex-pal-row awaex-pal-row-active"
-        : "awaex-pal-row";
+        ? "flex items-center gap-[10px] min-h-[44px] py-[6px] px-[10px] rounded-[8px] cursor-pointer hover:bg-foreground/12 hover:text-popover-foreground bg-foreground/12 text-popover-foreground"
+        : "flex items-center gap-[10px] min-h-[44px] py-[6px] px-[10px] rounded-[8px] cursor-pointer hover:bg-foreground/12 hover:text-popover-foreground";
 
     void OnQueryChanged(string? value) => Reactive.Batch(() =>
     {

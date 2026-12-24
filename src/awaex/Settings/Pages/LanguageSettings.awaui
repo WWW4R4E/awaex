@@ -1,14 +1,12 @@
 @namespace awaex.Pages
 
 <div class="flex flex-col gap-6">
-    <div class="awaex-set-section">
-        <text class="awaex-set-section-title">@L("settings.language.section")</text>
-        <div class="awaex-set-group">
-            <div class="awaex-set-row" data-setting-id="language.language.display_language">
-                <text class="awaex-set-label">@L("settings.language.display")</text>
-                <div class="awaex-set-control">
+    <div class="flex flex-col gap-[10px]">
+        <text class="awaex-set-section-title text-[15px] font-bold">@L("settings.language.section")</text>
+        <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
+            <SettingsRow Label="@L("settings.language.display")" data-setting-id="language.language.display_language">
                     <Select Value="@Language" ValueChanged="OnDisplayLanguageChanged">
-                        <SelectTrigger Class="awaex-set-select">
+                        <SelectTrigger Class="awaex-set-select w-[190px]">
                             <SelectValue Placeholder="@L("settings.language.display")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -18,16 +16,12 @@
                             }
                         </SelectContent>
                     </Select>
-                </div>
-            </div>
-            <div class="awaex-set-row" data-setting-id="language.language.detected_system_language">
-                <text class="awaex-set-label">@L("settings.language.system")</text>
-                <div class="awaex-set-control">
-                    <text class="awaex-set-value">@LanguageService.GetOption(LanguageService.DetectSystemLanguage()).DisplayName</text>
-                </div>
-            </div>
+            </SettingsRow>
+            <SettingsRow Label="@L("settings.language.system")" data-setting-id="language.language.detected_system_language">
+                    <SettingsValue Value="@LanguageService.GetOption(LanguageService.DetectSystemLanguage()).DisplayName" />
+            </SettingsRow>
         </div>
-        <text class="awaex-set-hint">@L("settings.language.hint")</text>
+        <text class="awaex-set-hint text-xs text-muted-foreground">@L("settings.language.hint")</text>
     </div>
 </div>
 

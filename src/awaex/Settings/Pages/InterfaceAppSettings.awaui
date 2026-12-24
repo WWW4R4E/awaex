@@ -4,56 +4,42 @@
     @* ── Animation ── *@
     @if (SettingsVisibility.IsVisible("interface.animation"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Animation")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Animation")">
                 @if (SettingsVisibility.IsVisible("interface.animation.disable_animations"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.animation.disable_animations">
-                        <text class="awaex-set-label">@T("Disable Animations")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Disable Animations")" data-setting-id="interface.animation.disable_animations">
                             <Switch Checked="@DisableAnimations" CheckedChanged="SetDisableAnimations" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.animation.animation_speed_multiplier"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.animation.animation_speed_multiplier">
-                        <text class="awaex-set-label">@T("Animation Speed Multiplier")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@AnimationSpeedMultiplier.ToString("0.00")</text>
-                            <Slider Class="awaex-set-slider" Min="0" Max="3" Step="0.05" Value="@AnimationSpeedMultiplier" ValueChanged="SetAnimationSpeedMultiplier" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Animation Speed Multiplier")" data-setting-id="interface.animation.animation_speed_multiplier">
+                            <SettingsValue Value="@AnimationSpeedMultiplier.ToString("0.00")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="3" Step="0.05" Value="@AnimationSpeedMultiplier" ValueChanged="SetAnimationSpeedMultiplier" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.animation.show_cursor_trail_in_inputs"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.animation.show_cursor_trail_in_inputs">
-                        <text class="awaex-set-label">@T("Show cursor trail in inputs")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Show cursor trail in inputs")" data-setting-id="interface.animation.show_cursor_trail_in_inputs">
                             <Switch Checked="@ShowCursorTrailInInputs" CheckedChanged="SetShowCursorTrailInInputs" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @* ── Rendering ── *@
     @if (SettingsVisibility.IsVisible("interface.rendering"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Rendering")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Rendering")">
                 @if (SettingsVisibility.IsVisible("interface.rendering.preferred_gpu_driver"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.rendering.preferred_gpu_driver">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="interface.rendering.preferred_gpu_driver">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <text class="awaex-set-label">@T("Preferred GPU Driver")</text>
-                            <text class="awaex-set-hint">@TFormat("Auto uses {0}. Restart awaex to change the rendering backend.", GpuDriverOptions.AutoBackend)</text>
+                            <text class="awaex-set-label text-sm">@T("Preferred GPU Driver")</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@TFormat("Auto uses {0}. Restart awaex to change the rendering backend.", GpuDriverOptions.AutoBackend)</text>
                         </div>
-                        <div class="awaex-set-control">
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
                             <Select Value="@PreferredGpuDriver" ValueChanged="SetPreferredGpuDriver">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -68,74 +54,51 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.rendering.enable_vsync"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.rendering.enable_vsync">
-                        <text class="awaex-set-label">@T("Enable VSync")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Enable VSync")" data-setting-id="interface.rendering.enable_vsync">
                             <Switch Checked="@EnableVSync" CheckedChanged="SetEnableVSync" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.rendering.max_fps"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.rendering.max_fps">
-                        <text class="awaex-set-label">@T("Max FPS")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@MaxFps.ToString("0")</text>
-                            <Slider Class="awaex-set-slider" Min="0" Max="240" Step="10" Value="@MaxFps" ValueChanged="SetMaxFps" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Max FPS")" data-setting-id="interface.rendering.max_fps">
+                            <SettingsValue Value="@MaxFps.ToString("0")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="240" Step="10" Value="@MaxFps" ValueChanged="SetMaxFps" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.rendering.use_backdrop_blur"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.rendering.use_backdrop_blur">
-                        <text class="awaex-set-label">@T("Use Backdrop Blur")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Use Backdrop Blur")" data-setting-id="interface.rendering.use_backdrop_blur">
                             <Switch Checked="@UseBackdropBlur" CheckedChanged="SetUseBackdropBlur" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @* ── Sounds ── *@
     @if (SettingsVisibility.IsVisible("interface.sounds"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Sounds")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Sounds")">
                 @if (SettingsVisibility.IsVisible("interface.sounds.disable_all_sounds"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.sounds.disable_all_sounds">
-                        <text class="awaex-set-label">@T("Disable All Sounds")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Disable All Sounds")" data-setting-id="interface.sounds.disable_all_sounds">
                             <Switch Checked="@DisableAllSounds" CheckedChanged="SetDisableAllSounds" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.sounds.sound_volume"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.sounds.sound_volume">
-                        <text class="awaex-set-label">@T("Sound Volume")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@SoundVolume.ToString("0.00")</text>
-                            <Slider Class="awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@SoundVolume" ValueChanged="SetSoundVolume" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Sound Volume")" data-setting-id="interface.sounds.sound_volume">
+                            <SettingsValue Value="@SoundVolume.ToString("0.00")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="1" Step="0.05" Value="@SoundVolume" ValueChanged="SetSoundVolume" />
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @* ── Quick Terminal ── *@
     @if (SettingsVisibility.IsVisible("interface.quick-terminal"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Quick Terminal")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Quick Terminal")">
                 @if (SettingsVisibility.IsVisible("interface.quick-terminal.shortcut"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.quick-terminal.shortcut">
-                        <text class="awaex-set-label">@T("Shortcut")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Shortcut")" data-setting-id="interface.quick-terminal.shortcut">
                             <Kbd>Win+`</Kbd>
                             @if (ShortcutExtra.Length > 0)
                             {
@@ -144,16 +107,13 @@
                             <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Icon" @onclick="AddShortcut" aria-label="添加快捷方式">
                                 <Icon Document="@LucideIcons.Plus" Size="16px" />
                             </Button>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.quick-terminal.host"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.quick-terminal.host">
-                        <text class="awaex-set-label">@T("Host")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Host")" data-setting-id="interface.quick-terminal.host">
                             <Select Value="@QuickTerminalHost" ValueChanged="SetQuickTerminalHost">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -161,16 +121,13 @@
                                     <SelectItem Value="Remote Host…">@T("Remote Host…")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.quick-terminal.open_on"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.quick-terminal.open_on">
-                        <text class="awaex-set-label">@T("Open on")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Open on")" data-setting-id="interface.quick-terminal.open_on">
                             <Select Value="@QuickTerminalOpenOn" ValueChanged="SetQuickTerminalOpenOn">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -179,16 +136,13 @@
                                     <SelectItem Value="Active window">@T("Active window")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.quick-terminal.pin_to"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.quick-terminal.pin_to">
-                        <text class="awaex-set-label">@T("Pin to")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Pin to")" data-setting-id="interface.quick-terminal.pin_to">
                             <Select Value="@QuickTerminalPinTo" ValueChanged="SetQuickTerminalPinTo">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -199,16 +153,13 @@
                                     <SelectItem Value="Right">@T("Right")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.quick-terminal.toolbar"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.quick-terminal.toolbar">
-                        <text class="awaex-set-label">@T("Toolbar")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Toolbar")" data-setting-id="interface.quick-terminal.toolbar">
                             <Select Value="@QuickTerminalToolbar" ValueChanged="SetQuickTerminalToolbar">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -217,47 +168,37 @@
                                     <SelectItem Value="Auto">@T("Auto")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.quick-terminal.close_when_focus_is_lost"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.quick-terminal.close_when_focus_is_lost">
-                        <text class="awaex-set-label">@T("Close when focus is lost")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Close when focus is lost")" data-setting-id="interface.quick-terminal.close_when_focus_is_lost">
                             <Switch Checked="@CloseWhenFocusIsLost" CheckedChanged="SetCloseWhenFocusIsLost" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.quick-terminal.hide_during_screen_sharing"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.quick-terminal.hide_during_screen_sharing">
-                        <text class="awaex-set-label">@T("Hide during screen sharing")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Hide during screen sharing")" data-setting-id="interface.quick-terminal.hide_during_screen_sharing">
                             <Switch Checked="@HideDuringScreenSharing" CheckedChanged="SetHideDuringScreenSharing" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @* ── App ── *@
     @if (SettingsVisibility.IsVisible("interface.app"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("App")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("App")">
                 @if (SettingsVisibility.IsVisible("interface.app.app_icon"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.app.app_icon">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="interface.app.app_icon">
                         <div class="flex flex-col gap-3">
-                            <text class="awaex-set-label">@T("App Icon")</text>
-                            <div class="awaex-set-theme-row">
+                            <text class="awaex-set-label text-sm">@T("App Icon")</text>
+                            <div class="flex gap-[12px] overflow-x-auto pt-[4px] px-[4px] pb-[10px]">
                                 @foreach (var icon in AppIconOptions)
                                 {
                                     <div @key="icon" class="@AppIconCardClass(icon)" @onclick="() => SelectAppIcon(icon)">
                                         <Icon Document="@SettingsIcons.Terminal" Size="20px" />
-                                        <text class="awaex-set-theme-name">@icon</text>
+                                        <text class="awaex-set-theme-name text-xs text-muted-foreground whitespace-nowrap">@icon</text>
                                     </div>
                                 }
                             </div>
@@ -266,60 +207,41 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.app.show_tray_icon"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.app.show_tray_icon">
-                        <text class="awaex-set-label">@T("Show Tray Icon")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Show Tray Icon")" data-setting-id="interface.app.show_tray_icon">
                             <Switch Checked="@ShowTrayIcon" CheckedChanged="SetShowTrayIcon" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.app.restore_window_position"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.app.restore_window_position">
-                        <text class="awaex-set-label">@T("Restore Window Position")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Restore Window Position")" data-setting-id="interface.app.restore_window_position">
                             <Switch Checked="@RestoreWindowPosition" CheckedChanged="SetRestoreWindowPosition" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.app.minimize_to_tray_on_quit"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.app.minimize_to_tray_on_quit">
-                        <text class="awaex-set-label">@T("Minimize to Tray on Quit")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Minimize to Tray on Quit")" data-setting-id="interface.app.minimize_to_tray_on_quit">
                             <Switch Checked="@MinimizeToTrayOnQuit" CheckedChanged="SetMinimizeToTrayOnQuit" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @* ── Client Info ── *@
     @if (SettingsVisibility.IsVisible("interface.client-info"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Client Info")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Client Info")">
                 @if (SettingsVisibility.IsVisible("interface.client-info.label"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.client-info.label">
-                        <text class="awaex-set-label">@T("Label")</text>
-                        <div class="awaex-set-control">
-                            <text class="font-mono awaex-set-value">@ClientLabel</text>
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Label")" data-setting-id="interface.client-info.label">
+                            <SettingsValue Value="@ClientLabel" Class="font-mono" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.client-info.remote_control"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.client-info.remote_control">
-                        <text class="awaex-set-label">@T("Remote Control")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Remote Control")" data-setting-id="interface.client-info.remote_control">
                             <Switch Checked="@RemoteControl" CheckedChanged="SetRemoteControl" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
 </div>
 
@@ -456,8 +378,8 @@
     }
 
     string AppIconCardClass(string icon) => icon == AppIcon
-        ? "awaex-set-theme-card awaex-set-theme-card-active"
-        : "awaex-set-theme-card";
+        ? "flex flex-col gap-[8px] w-[140px] shrink-0 p-[12px] box-border rounded-[6px] cursor-pointer outline outline-[2px] outline-primary"
+        : "flex flex-col gap-[8px] w-[140px] shrink-0 p-[12px] box-border rounded-[6px] cursor-pointer";
 
     void SelectAppIcon(string icon)
     {

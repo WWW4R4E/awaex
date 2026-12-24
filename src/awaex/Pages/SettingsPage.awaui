@@ -6,8 +6,8 @@
     @* ── 左导航 ── *@
     <div class="flex w-56 shrink-0 flex-col gap-1 border-r border-border p-3">
         <div class="flex items-center gap-1 pb-3">
-            <div class="awaex-settings-search-wrap">
-                <div class="awaex-settings-search-icon"><Icon Document="@LucideIcons.Search" Size="14px" /></div>
+            <div class="relative min-w-[0] flex-1">
+                <div class="absolute left-[10px] top-1/2 [transform:translateY(-50%)] text-muted-foreground pointer-events-none"><Icon Document="@LucideIcons.Search" Size="14px" /></div>
                 <Input Value="@SettingsSearch" ValueChanged="OnSettingsSearchChanged" Placeholder="@L("settings.window.search")" Class="awaex-settings-search h-9 w-full" />
             </div>
             @if (SettingsSearch.Length != 0)
@@ -20,22 +20,22 @@
         @foreach (var cat in VisibleCategories)
         {
             <div @key="cat.Id" class="@CategoryClass(cat.Id)" data-settings-category="@cat.Id" @onclick="() => SelectCategory(cat.Id)">
-                <div class="awaex-settings-nav-icon"><Icon Document="@cat.Icon" Size="13px" /></div>
+                <div class="awaex-settings-nav-icon flex items-center justify-center w-[20px] h-[20px] rounded-[5px] shrink-0 text-white bg-[#64748b]"><Icon Document="@cat.Icon" Size="13px" /></div>
                 <text class="truncate">@CategoryText(cat.Id)</text>
                 @if (cat.Id == "server")
                 {
-                    <text class="awaex-settings-nav-status">@ServerNavStatus</text>
+                    <text class=" ml-auto text-[11px] text-[#4ade80]! ">@ServerNavStatus</text>
                 }
                 else if (!string.IsNullOrEmpty(cat.Status))
                 {
-                    <text class="awaex-settings-nav-status">@cat.Status</text>
+                    <text class=" ml-auto text-[11px] text-[#4ade80]! ">@cat.Status</text>
                 }
             </div>
         }
     </div>
     @* ── 右内容 ── *@
     <div class="flex min-w-0 flex-1 flex-col">
-        <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4 awaex-titlebar" style="@TitleBarPaddingStyle" data-window-region="caption">
+        <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4 awaex-titlebar border-b border-border select-none min-w-[0]" style="@TitleBarPaddingStyle" data-window-region="caption">
             <div class="flex items-center gap-2" data-window-region="client">
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnSettingsBack" aria-label="后退">
                     <Icon Document="@LucideIcons.ChevronLeft" Size="16px" />
@@ -46,11 +46,11 @@
             </div>
             <text class="ml-2 truncate font-semibold" data-window-region="client">@ActiveCategoryLabel</text>
             <div class="flex-1"></div>
-            <div class="awaex-caption-slot" data-window-region="minimize">
+            <div class="awaex-caption-slot inline-flex items-center justify-center w-[46px] h-[36px]" data-window-region="minimize">
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnMinimizeClick" aria-label="最小化">
                     @if (OperatingSystem.IsWindows())
                     {
-                        <text class="awaex-caption-glyph">@GlyphMinimize</text>
+                        <text class="font-segoe text-xs leading-none">@GlyphMinimize</text>
                     }
                     else
                     {
@@ -58,11 +58,11 @@
                     }
                 </Button>
             </div>
-            <div class="awaex-caption-slot" data-window-region="maximize">
+            <div class="awaex-caption-slot inline-flex items-center justify-center w-[46px] h-[36px]" data-window-region="maximize">
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnMaximizeClick" aria-label="最大化或还原">
                     @if (OperatingSystem.IsWindows())
                     {
-                        <text class="awaex-caption-glyph">@(Maximized ? GlyphRestore : GlyphMaximize)</text>
+                        <text class="font-segoe text-xs leading-none">@(Maximized ? GlyphRestore : GlyphMaximize)</text>
                     }
                     else
                     {
@@ -70,11 +70,11 @@
                     }
                 </Button>
             </div>
-            <div class="awaex-caption-slot awaex-caption-close" data-window-region="close">
+            <div class="awaex-caption-slot inline-flex items-center justify-center w-[46px] h-[36px] awaex-caption-close" data-window-region="close">
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnCloseClick" aria-label="关闭">
                     @if (OperatingSystem.IsWindows())
                     {
-                        <text class="awaex-caption-glyph">@GlyphClose</text>
+                        <text class="font-segoe text-xs leading-none">@GlyphClose</text>
                     }
                     else
                     {
@@ -84,39 +84,39 @@
             </div>
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto px-8 pt-6" @ref="_contentScroll">
-            <div class="awaex-set-page">
-                <div class="awaex-set-head">
-                    <text class="awaex-set-title">@ActiveCategoryLabel</text>
-                    <text class="awaex-set-subtitle">@ActiveCategoryDescription</text>
+            <div class="flex flex-col gap-[26px] w-full max-w-[980px] pt-[8px] px-[8px] pb-[48px]">
+                <div class="awaex-set-head flex flex-col gap-[8px] mb-[10px]">
+                    <text class="awaex-set-title text-[30px] font-bold tracking-[-0.02em]">@ActiveCategoryLabel</text>
+                    <text class="awaex-set-subtitle text-[13px] leading-[1.6] text-muted-foreground font-mono">@ActiveCategoryDescription</text>
                 </div>
                 @if (!IsSearching && FocusLabel.Length != 0)
                 {
-                    <text class="awaex-set-hint">@LFormat("settings.window.focused", Tr(FocusLabel))</text>
+                    <text class="awaex-set-hint text-xs text-muted-foreground">@LFormat("settings.window.focused", Tr(FocusLabel))</text>
                 }
                 @if (IsSearching)
                 {
-                    <div class="awaex-set-actions">
-                        <text class="awaex-set-hint">@LFormat("settings.window.searchResults", SearchResults.Count, SettingsSearch.Trim())</text>
+                    <div class="awaex-set-actions flex flex-wrap items-center gap-[8px] w-full min-w-[0]">
+                        <text class="awaex-set-hint text-xs text-muted-foreground">@LFormat("settings.window.searchResults", SearchResults.Count, SettingsSearch.Trim())</text>
                         <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="ClearSearch">@L("settings.window.clearSearch")</Button>
                     </div>
                     @if (SearchResults.Count == 0)
                     {
-                        <div class="awaex-set-group">
-                            <div class="awaex-set-row">
-                                <text class="awaex-set-label">@L("settings.window.noSettings")</text>
-                                <text class="awaex-set-value">@L("settings.window.noSettingsHint")</text>
+                        <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
+                            <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0">
+                                <text class="awaex-set-label text-sm">@L("settings.window.noSettings")</text>
+                                <text class="awaex-set-value text-[13px] text-muted-foreground tabular-nums text-right min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">@L("settings.window.noSettingsHint")</text>
                             </div>
                         </div>
                     }
                     else
                     {
-                        <div class="awaex-set-group">
+                        <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
                             @foreach (var hit in SearchResults)
                             {
-                                <div @key="ResultKey(hit)" class="cursor-pointer awaex-set-row" @onclick="() => OpenResult(hit)">
+                                <div @key="ResultKey(hit)" class="cursor-pointer awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" @onclick="() => OpenResult(hit)">
                                     <div class="flex min-w-0 flex-col gap-1">
-                                        <text class="awaex-set-label">@Tr(hit.Label)</text>
-                                        <text class="awaex-set-hint">@CategoryLabel(hit.CategoryId) · @Tr(hit.Section)</text>
+                                        <text class="awaex-set-label text-sm">@Tr(hit.Label)</text>
+                                        <text class="awaex-set-hint text-xs text-muted-foreground">@CategoryLabel(hit.CategoryId) · @Tr(hit.Section)</text>
                                     </div>
                                     <Icon Document="@LucideIcons.ChevronRight" Size="14px" />
                                 </div>
@@ -146,6 +146,10 @@
                 {
                     <TerminalTypographySettings />
                     <TerminalBehaviorSettings />
+                }
+                else if (IsCategory("shells"))
+                {
+                    <ShellsSettings />
                 }
                 else if (IsCategory("shortcuts"))
                 {
@@ -368,8 +372,8 @@
     static string ResultKey(SettingSearchEntry e) => e.CategoryId + "/" + e.Section + "/" + e.Label;
 
     string CategoryClass(string id) => id == SettingsCategory
-        ? "awaex-settings-nav-row awaex-settings-nav-row-active"
-        : "awaex-settings-nav-row";
+        ? "awaex-settings-nav-row-active awaex-settings-nav-row flex items-center gap-[10px] h-[34px] py-[0] px-[8px] rounded-[6px] cursor-pointer bg-[#7f7f7f]/22 text-foreground"
+        : "awaex-settings-nav-row flex items-center gap-[10px] h-[34px] py-[0] px-[8px] rounded-[6px] cursor-pointer";
 
     bool IsCategory(string id) => SettingsIcons.IsCategoryVisible(id) && SettingsCategory == id;
 

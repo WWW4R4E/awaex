@@ -32,6 +32,7 @@ public static class SettingsSearchCatalog
 		("themes", static () => new ThemesSettings()),
 		("terminal", static () => new TerminalTypographySettings()),
 		("terminal", static () => new TerminalBehaviorSettings()),
+		("shells", static () => new ShellsSettings()),
 		("shortcuts", static () => new ShortcutsSettings()),
 		("notifications", static () => new NotificationsSettings()),
 		("plugins", static () => new PluginsSettings()),
@@ -86,6 +87,8 @@ public static class SettingsSearchCatalog
 		("opacity", "透明度"),
 		("folder", "目录 文件夹"),
 		("toolbar", "工具栏"),
+		("shell", "Shell 终端 解释器"),
+		("powershell", "PowerShell 终端 解释器"),
 	];
 
 	static IReadOnlyList<SettingSearchEntry>? _entries;

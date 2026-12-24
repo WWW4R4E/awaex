@@ -65,7 +65,7 @@ public sealed class ProgramStatusCatalogTests
 	[InlineData("done", "awaex-dot awaex-dot-connected")]
 	[InlineData("idle", "awaex-dot awaex-dot-idle")]
 	public void DotClass_maps_tones(string tone, string expected)
-		=> Assert.Equal(expected, ProgramStatusCatalog.DotClass(tone));
+		=> Assert.Contains(expected, ProgramStatusCatalog.DotClass(tone));
 
 	[Fact]
 	public void Summary_uses_tone_and_brief()

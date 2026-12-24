@@ -66,6 +66,14 @@ public static class ServerCatalog
 	public const string ExecutablePathKey = "server.executable_path";
 	public const string ChannelKey = "server.channel";
 	public const string SystemServiceKey = "server.system_service";
+	public const string RuntimeModeKey = "server.runtime_mode";
+	public const string EulaAcceptedKey = "server.eula_accepted";
+
+	/// <summary>Superlogical's Rex End User License Agreement (governs the downloaded server).</summary>
+	public const string EulaUrl = "https://www.superlogical.com/terms";
+
+	public const string RuntimeManaged = "Managed";
+	public const string RuntimeBringYourOwn = "BringYourOwn";
 
 	public const string ChannelBundled = "Bundled";
 
@@ -117,6 +125,31 @@ public static class ServerCatalog
 	{
 		get => SettingsStore.GetString(ExecutablePathKey, string.Empty);
 		set => SettingsStore.SetString(ExecutablePathKey, value ?? string.Empty);
+	}
+
+	/// <summary>
+	/// Where the local <c>rex</c> executable comes from: <see cref="RuntimeManaged"/>
+	/// (awaex-downloaded pinned build) or <see cref="RuntimeBringYourOwn"/> (system Rex,
+	/// custom path or an externally started server).
+	/// </summary>
+	public static string RuntimeMode
+	{
+		get => string.Equals(SettingsStore.GetString(RuntimeModeKey, RuntimeBringYourOwn),
+			RuntimeManaged, StringComparison.OrdinalIgnoreCase) ? RuntimeManaged : RuntimeBringYourOwn;
+		set
+		{
+			SettingsStore.SetString(RuntimeModeKey, value == RuntimeManaged ? RuntimeManaged : RuntimeBringYourOwn);
+			Notify();
+		}
+	}
+
+	public static bool IsManagedRuntime => RuntimeMode == RuntimeManaged;
+
+	/// <summary>User acknowledgement of the Rex EULA before awaex downloads Rex on their behalf.</summary>
+	public static bool EulaAccepted
+	{
+		get => SettingsStore.GetBool(EulaAcceptedKey, false);
+		set { SettingsStore.SetBool(EulaAcceptedKey, value); Notify(); }
 	}
 
 	public static string Channel
@@ -231,12 +264,14 @@ public static class ServerCatalog
 		Notify();
 	}
 
-	/// <summary>Effective rex executable: custom path when it exists, else the bundled path.</summary>
+	/// <summary>Effective rex executable: managed build when selected, else custom path or system Rex.</summary>
 	public static string ResolveExecutablePath(Func<string, string?> getEnv) =>
 		ResolveExecutablePath(ExecutablePath, getEnv);
 
 	public static string ResolveExecutablePath(string? customPath, Func<string, string?> getEnv)
 	{
+		if (RuntimeMode == RuntimeManaged && RexRuntime.IsInstalled(getEnv))
+			return RexRuntime.ManagedExecutablePath(getEnv);
 		if (!string.IsNullOrWhiteSpace(customPath))
 		{
 			var trimmed = customPath.Trim();

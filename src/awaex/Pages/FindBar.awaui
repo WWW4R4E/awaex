@@ -3,14 +3,14 @@
 @namespace awaex.Pages
 
 <div class="awaex-findbar" id="awaex-findbar">
-    <Input Id="awaex-find-input" Class="awaex-findbar-input" Value="@Query" ValueChanged="HandleQueryChanged" Placeholder="Find" AutoFocus="true" aria-label="Find" />
+    <Input Id="awaex-find-input" Class="awaex-findbar-input flex-[1_1_160px] min-w-[120px] h-[28px] p-[0] border-0 bg-transparent shadow-none" Value="@Query" ValueChanged="HandleQueryChanged" Placeholder="Find" AutoFocus="true" aria-label="Find" />
     <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="@RegexClass" @onclick="HandleRegex" aria-label="Regular expression">
-        <text class="awaex-findbar-toggle-label">.*</text>
+        <text class="text-[11px] font-semibold leading-none">.*</text>
     </Button>
     <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="@CaseClass" @onclick="HandleCaseSensitive" aria-label="Match case">
-        <text class="awaex-findbar-toggle-label">Aa</text>
+        <text class="text-[11px] font-semibold leading-none">Aa</text>
     </Button>
-    <text class="awaex-findbar-count">@Counter</text>
+    <text class="shrink-0 text-xs text-muted-foreground tabular-nums">@Counter</text>
     <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="HandlePrevious" aria-label="Previous match">
         <Icon Document="@ChevronUpGlyph" Size="14px" />
     </Button>
@@ -43,12 +43,12 @@
         : Total <= 0 ? "No results" : $"{Selected + 1}/{Total}";
 
     string RegexClass => Regex
-        ? "awaex-findbar-toggle awaex-findbar-toggle-active"
-        : "awaex-findbar-toggle";
+        ? "awaex-findbar-toggle-active shrink-0 min-w-[22px] py-[0] px-[4px] text-muted-foreground text-accent-foreground! bg-accent "
+        : "shrink-0 min-w-[22px] py-[0] px-[4px] text-muted-foreground";
 
     string CaseClass => CaseSensitive
-        ? "awaex-findbar-toggle awaex-findbar-toggle-active"
-        : "awaex-findbar-toggle";
+        ? "awaex-findbar-toggle-active shrink-0 min-w-[22px] py-[0] px-[4px] text-muted-foreground text-accent-foreground! bg-accent "
+        : "shrink-0 min-w-[22px] py-[0] px-[4px] text-muted-foreground";
 
     void HandleQueryChanged(string value) => QueryChanged?.Invoke(value ?? string.Empty);
     void HandleNext() => Next?.Invoke();

@@ -1,7 +1,6 @@
 {
 	"$comment": "Built-in settings visibility switch. IDs are hierarchical: 'category', 'category.section', 'category.section.item' (item usually matches its SettingsStore key suffix). Hiding a prefix hides everything under it. Add an entry with a short reason to hide a row/section/category copied from Rex that is not implemented, intentionally removed, or postponed.",
 	"hidden": {
-		"shells": "Shells settings page not implemented yet.",
 		"integrations": "Integrations settings page not implemented yet.",
 		"plugins": "Plugins settings are kept in code but hidden from the UI for now.",
 		"interface.quick-terminal": "Quick Terminal 不属于 awaex",

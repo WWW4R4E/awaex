@@ -4,17 +4,17 @@
 
 @if (UseWindowsGlyphs && Glyph.Length > 0)
 {
-    <text class="awaex-menu-glyph awaex-menu-segoe">@Glyph</text>
+    <text class="awaex-menu-segoe awaex-menu-glyph flex items-center justify-center flex-[0_0_16px] w-[16px] h-[16px] text-center text-muted-foreground font-segoe text-[13px] leading-none">@Glyph</text>
 }
 else if (Icon is not null)
 {
-    <div class="awaex-menu-glyph">
+    <div class="awaex-menu-glyph flex items-center justify-center flex-[0_0_16px] w-[16px] h-[16px] text-center text-muted-foreground">
         <Icon Document="@Icon" Size="14px" />
     </div>
 }
 else
 {
-    <div class="awaex-menu-glyph"></div>
+    <div class="awaex-menu-glyph flex items-center justify-center flex-[0_0_16px] w-[16px] h-[16px] text-center text-muted-foreground"></div>
 }
 
 @code {

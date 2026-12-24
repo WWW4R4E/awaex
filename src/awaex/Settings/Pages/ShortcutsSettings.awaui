@@ -5,57 +5,57 @@
 @* Shortcuts: one configurable row per CommandCatalog entry, grouped by CommandCatalog.Groups.
    Overrides are persisted by ShortcutStore (SettingsStore), so no local persistence here. *@
 <div class="flex flex-col gap-6">
-    <div class="awaex-set-actions">
-        <Input Value="@Filter" ValueChanged="OnFilterChanged" Placeholder="@T("Search commands or type a chord (Ctrl+Shift+P)")" Class="min-w-0 flex-1 awaex-set-select" />
+    <div class="awaex-set-actions flex flex-wrap items-center gap-[8px] w-full min-w-[0]">
+        <Input Value="@Filter" ValueChanged="OnFilterChanged" Placeholder="@T("Search commands or type a chord (Ctrl+Shift+P)")" Class="min-w-0 flex-1 awaex-set-select w-[190px]" />
         <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="shrink-0" @onclick="ResetAll">@T("Reset All Shortcuts")</Button>
     </div>
     <div class="flex flex-col gap-1">
-        <text class="awaex-set-hint">@T("Click a shortcut button to record a new key (Esc cancels, Backspace unbinds). Default bindings are marked “Default” until you change them; search by name or chord.")</text>
+        <text class="awaex-set-hint text-xs text-muted-foreground">@T("Click a shortcut button to record a new key (Esc cancels, Backspace unbinds). Default bindings are marked “Default” until you change them; search by name or chord.")</text>
         @if (Hint.Length != 0)
         {
-            <text class="awaex-set-hint">@Hint</text>
+            <text class="awaex-set-hint text-xs text-muted-foreground">@Hint</text>
         }
     </div>
     @foreach (var group in CommandCatalog.Groups)
     {
         @if (SettingsVisibility.IsVisible("shortcuts.commands." + group.ToLowerInvariant()))
         {
-            <div @key="group" class="awaex-set-section">
-                <text class="awaex-set-section-title">@T(group)</text>
-                <div class="awaex-set-group">
+            <div @key="group" class="flex flex-col gap-[10px]">
+                <text class="awaex-set-section-title text-[15px] font-bold">@T(group)</text>
+                <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
                     @foreach (var c in RowsFor(group))
                     {
                         @if (SettingsVisibility.IsVisible("shortcuts.commands." + c.Id))
                         {
-                            <div @key="c.Id" class="awaex-set-row" data-setting-id="@("shortcuts.commands." + c.Id)">
+                            <div @key="c.Id" class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="@("shortcuts.commands." + c.Id)">
                                 <div class="flex min-w-0 flex-col gap-1">
-                                    <text class="awaex-set-label">@T(c.Title)</text>
+                                    <text class="awaex-set-label text-sm">@T(c.Title)</text>
                                     @if (!string.IsNullOrEmpty(c.Note))
                                     {
-                                        <text class="awaex-set-hint">@T(c.Note)</text>
+                                        <text class="awaex-set-hint text-xs text-muted-foreground">@T(c.Note)</text>
                                     }
                                     @if (Recording == c.Id)
                                     {
-                                        <text class="awaex-set-hint">@T("Press a shortcut… (Esc cancels, Backspace unbinds)")</text>
+                                        <text class="awaex-set-hint text-xs text-muted-foreground">@T("Press a shortcut… (Esc cancels, Backspace unbinds)")</text>
                                     }
                                 </div>
-                                <div class="awaex-set-control">
+                                <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
                                     <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="@ChipClass(c)" @onclick="() => BeginRecording(c.Id)">
-                                        <text class="awaex-shortcut-chord">@ChordText(c)</text>
+                                        <text class="font-mono text-center">@ChordText(c)</text>
                                     </Button>
                                     @if (ShortcutStore.IsCustomized(c.Id))
                                     {
-                                        <div class="awaex-shortcut-action" @onclick="() => Revert(c.Id)">
+                                        <div class="awaex-shortcut-action text-xs text-muted-foreground cursor-pointer whitespace-nowrap hover:text-foreground hover:underline" @onclick="() => Revert(c.Id)">
                                             <text>@T("Revert to Default")</text>
                                         </div>
                                     }
                                     else
                                     {
-                                        <text class="awaex-shortcut-default">@T("Default")</text>
+                                        <text class="awaex-shortcut-default text-xs text-muted-foreground opacity-65 whitespace-nowrap">@T("Default")</text>
                                     }
                                     @if (!ShortcutStore.IsUnbound(c.Id))
                                     {
-                                        <div class="awaex-shortcut-action" @onclick="() => UnbindCommand(c.Id)">
+                                        <div class="awaex-shortcut-action text-xs text-muted-foreground cursor-pointer whitespace-nowrap hover:text-foreground hover:underline" @onclick="() => UnbindCommand(c.Id)">
                                             <text>@T("Unbind")</text>
                                         </div>
                                     }
@@ -69,20 +69,20 @@
     }
     @if (SettingsVisibility.IsVisible("shortcuts.from-rex-init-lua"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("From Rex / init.lua")</text>
-            <div class="awaex-set-group">
+        <div class="flex flex-col gap-[10px]">
+            <text class="awaex-set-section-title text-[15px] font-bold">@T("From Rex / init.lua")</text>
+            <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
                 @foreach (var b in LuaBindingRows)
                 {
                     @if (SettingsVisibility.IsVisible("shortcuts.from-rex-init-lua.binding"))
                     {
-                        <div @key="b.Id" class="awaex-set-row" data-setting-id="shortcuts.from-rex-init-lua.binding">
+                        <div @key="b.Id" class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="shortcuts.from-rex-init-lua.binding">
                             <div class="flex min-w-0 flex-col gap-1">
-                                <text class="awaex-set-label">@b.ActionTitle</text>
-                                <text class="awaex-set-hint">@LuaBindingHint(b)</text>
+                                <text class="awaex-set-label text-sm">@b.ActionTitle</text>
+                                <text class="awaex-set-hint text-xs text-muted-foreground">@LuaBindingHint(b)</text>
                             </div>
-                            <div class="awaex-set-control">
-                                <text class="font-mono awaex-set-value">@b.Keys</text>
+                            <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                                <SettingsValue Value="@b.Keys" Class="font-mono" />
                             </div>
                         </div>
                     }
@@ -91,16 +91,13 @@
                 {
                     @if (SettingsVisibility.IsVisible("shortcuts.from-rex-init-lua.no_lua_bindings"))
                     {
-                        <div class="awaex-set-row" data-setting-id="shortcuts.from-rex-init-lua.no_lua_bindings">
-                            <text class="awaex-set-label">@T("No Lua bindings")</text>
-                            <div class="awaex-set-control">
-                                <text class="awaex-set-value">@T("Add init.lua or reload plugins to load Rex bindings")</text>
-                            </div>
-                        </div>
+                        <SettingsRow Label="@T("No Lua bindings")" data-setting-id="shortcuts.from-rex-init-lua.no_lua_bindings">
+                                <SettingsValue Value="@T("Add init.lua or reload plugins to load Rex bindings")" />
+                        </SettingsRow>
                     }
                 }
             </div>
-            <text class="awaex-set-hint">@T("Bindings reported by Rex client.keymap from init.lua and client scripts; source shows where each binding was defined.")</text>
+            <text class="awaex-set-hint text-xs text-muted-foreground">@T("Bindings reported by Rex client.keymap from init.lua and client scripts; source shows where each binding was defined.")</text>
         </div>
     }
 </div>
@@ -238,8 +235,8 @@
     }
 
     string ChipClass(CommandDef c) => Recording == c.Id
-        ? "awaex-shortcut-btn awaex-shortcut-btn-recording"
-        : "awaex-shortcut-btn";
+        ? "min-w-[92px] shrink-0 border-ring text-primary"
+        : "min-w-[92px] shrink-0";
 
     static string ChordText(CommandDef c)
     {

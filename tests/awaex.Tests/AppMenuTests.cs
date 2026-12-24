@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Awaex;
 using Awaex.Protocol;
 using AwAUI;
 using AwAUI.Headless;
@@ -152,6 +153,22 @@ public sealed class AppMenuTests
 
 		Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains("awaex-act-card-sidebar")));
 		Assert.Contains("No programs are working or waiting.", root.RootElement.TextContent);
+	}
+
+	[Fact]
+	public void ActivityPopover_shows_only_windows_with_rex_program_status()
+	{
+		var shell = new RexWindowInfo("window:shell", "Window shell", "block:shell",
+			Process: "pwsh.exe", Cwd: "C:/Users/123/Desktop/awaex");
+		var working = new RexWindowInfo("window:agent", "Window agent", "block:agent",
+			ProgramStatus: [new("a", "opencode", "opencode", "working", null, "Refactor", "Editing files", null, null)]);
+		var root = new UIRoot();
+		root.Mount(new ActivityPopover { Windows = [shell, working] });
+		root.RunFrame();
+
+		var text = root.RootElement.TextContent;
+		Assert.Contains("Editing files", text);
+		Assert.DoesNotContain("pwsh.exe", text);
 	}
 
 	[Fact]

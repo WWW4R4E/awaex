@@ -6,31 +6,31 @@
     var visible = Filter(Query);
     var activeRow = ActiveRowOf(visible.Count, ActiveIndex);
 }
-<div class="flex flex-col awaex-switch-card awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-    <div class="awaex-switch-filter">
-        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Filter or create…" Class="awaex-switch-input" />
+<div class="flex flex-col w-[420px] max-w-[calc(100%_-_32px)] max-h-[70%] overflow-hidden mr-[12px] p-[12px] awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    <div class="shrink-0 pb-[8px]">
+        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Filter or create…" Class="w-full h-[38px] py-[0] px-[12px] box-border border border-foreground/14 rounded-[6px] bg-background/45 text-sm focus:outline-none focus:border-foreground/28" />
     </div>
-    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto awaex-switch-list">
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto gap-[2px]">
         @foreach (var s in visible)
         {
             <div @key="s.Id" class="@RowClass(s.Id, visible, activeRow)" @onclick="() => Select(s.Id)">
                 <text class="min-w-0 flex-1 truncate">@(s.Label ?? string.Empty)</text>
                 @if (IsCurrent(s.Id))
                 {
-                    <Icon Document="@LucideIcons.Check" Size="16px" Class="awaex-switch-check" />
+                    <Icon Document="@LucideIcons.Check" Size="16px" Class="shrink-0 text-muted-foreground" />
                 }
             </div>
         }
         @if (visible.Count == 0)
         {
-            <text class="awaex-switch-empty">@EmptyTextOf(Query)</text>
+            <text class="block py-[14px] px-[12px] text-[13px] text-muted-foreground">@EmptyTextOf(Query)</text>
         }
-        <div class="awaex-switch-sep"></div>
+        <div class="shrink-0 h-[1px] my-[6px] mx-[4px] bg-foreground/12"></div>
         <div class="@NewRowClassOf(visible.Count, activeRow)" @onclick="NewSession">
             <text class="min-w-0 flex-1 truncate">@NewSessionTitleOf(visible.Count, Query)</text>
             @if (NewSessionShortcut.Length > 0)
             {
-                <text class="awaex-switch-key">@NewSessionShortcut</text>
+                <text class="shrink-0 py-[3px] px-[7px] border border-foreground/10 rounded-[5px] bg-foreground/10 text-muted-foreground text-[11px] leading-[1.2] whitespace-nowrap">@NewSessionShortcut</text>
             }
         </div>
     </div>
@@ -103,11 +103,11 @@
         => (id?.Length ?? 0) > 0
         && active < rows.Count
         && string.Equals(rows[active].Id ?? string.Empty, id ?? string.Empty, StringComparison.Ordinal)
-        ? "awaex-switch-row awaex-switch-row-active"
-        : "awaex-switch-row";
+        ? "flex items-center gap-[10px] min-h-[40px] py-[8px] px-[12px] rounded-[6px] cursor-pointer text-sm hover:bg-foreground/12 hover:text-popover-foreground font-semibold"
+        : "flex items-center gap-[10px] min-h-[40px] py-[8px] px-[12px] rounded-[6px] cursor-pointer text-sm hover:bg-foreground/12 hover:text-popover-foreground";
 
     static string NewRowClassOf(int count, int active)
-        => active == count ? "awaex-switch-row awaex-switch-row-active" : "awaex-switch-row";
+        => active == count ? "flex items-center gap-[10px] min-h-[40px] py-[8px] px-[12px] rounded-[6px] cursor-pointer text-sm hover:bg-foreground/12 hover:text-popover-foreground font-semibold" : "flex items-center gap-[10px] min-h-[40px] py-[8px] px-[12px] rounded-[6px] cursor-pointer text-sm hover:bg-foreground/12 hover:text-popover-foreground";
 
     static string NewSessionTitleOf(int count, string? query)
     {

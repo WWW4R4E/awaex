@@ -1,0 +1,272 @@
+@namespace awaex.Pages
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("shells.startup-command"))
+    {
+        <SettingsSection Title="@T("Startup Command")">
+                <SettingsRow Label="@T("New tabs open")" data-setting-id="shells.startup_command">
+                        <Select Value="@Startup" ValueChanged="SetStartup">
+                            <SelectTrigger Class="awaex-set-select w-[220px]">
+                                <SelectValue Placeholder="@T("Default")" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem Value="@ShellCatalog.DefaultStartupId">@T("Default")</SelectItem>
+                                @foreach (var shell in StartupChoices)
+                                {
+                                    <SelectItem @key="shell.Id" Value="@shell.Id">@T(shell.Label)</SelectItem>
+                                }
+                            </SelectContent>
+                        </Select>
+                </SettingsRow>
+        </SettingsSection>
+    }
+    @if (SettingsVisibility.IsVisible("shells.shells"))
+    {
+        <div class="flex flex-col gap-[10px]">
+            <text class="awaex-set-section-title text-[15px] font-bold">@T("Shells")</text>
+            <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
+                @foreach (var shell in Shells)
+                {
+                    <div @key="shell.Id" class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="@("shells.shells." + shell.Id)">
+                        <div class="flex min-w-0 items-center gap-2">
+                            <div class="flex items-center justify-center w-[20px] h-[20px] shrink-0 text-foreground"><Icon Document="@(shell.Icon ?? SettingsIcons.Terminal)" Size="14px" /></div>
+                            <text class="truncate awaex-set-label text-sm">@T(shell.Label)</text>
+                            @if (!string.IsNullOrEmpty(shell.Shortcut))
+                            {
+                                <span class="shrink-0 py-[1px] px-[6px] border border-border rounded-[4px] bg-[#7f7f7f]/14 text-[11px] font-mono text-muted-foreground">@shell.Shortcut</span>
+                            }
+                        </div>
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                            <SettingsValue Value="@ShortCommand(shell)" Class="truncate font-mono text-xs" />
+                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => BeginEdit(shell)">@T("Edit")</Button>
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="() => RemoveShell(shell.Id)" aria-label="@T("Remove")">
+                                <Icon Document="@LucideIcons.X" Size="14px" />
+                            </Button>
+                        </div>
+                    </div>
+                }
+                @if (Shells.Count == 0)
+                {
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="shells.shells.empty">
+                        <text class="awaex-set-label text-sm">@T("No shells configured")</text>
+                        <SettingsValue Value="@T("Add a shell or reset to detected defaults")" />
+                    </div>
+                }
+            </div>
+            <div class="awaex-set-actions flex flex-wrap items-center gap-[8px] w-full min-w-[0]">
+                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="BeginAdd">@T("Add Shell…")</Button>
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => ConfirmReset = !ConfirmReset">@T("Reset…")</Button>
+            </div>
+            @if (ConfirmReset)
+            {
+                <div class="awaex-set-actions flex flex-wrap items-center gap-[8px] w-full min-w-[0]">
+                    <text class="awaex-set-hint text-xs text-muted-foreground">@T("Reset shells to detected defaults?")</text>
+                    <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="ResetAll">@T("Reset")</Button>
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => ConfirmReset = false">@T("Cancel")</Button>
+                </div>
+            }
+        </div>
+    }
+    @if (Editing)
+    {
+        <div class="flex flex-col gap-[10px]">
+            <text class="awaex-set-section-title text-[15px] font-bold">@T(IsNew ? "Add Shell" : "Edit Shell")</text>
+            <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
+                @if (SettingsVisibility.IsVisible("shells.editor.label"))
+                {
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="shells.editor.label">
+                        <text class="awaex-set-label text-sm">@T("Name")</text>
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                            <Input Value="@EditLabel" ValueChanged="v => EditLabel = v ?? string.Empty" Placeholder="@T("PowerShell 7")" Class="min-w-0 awaex-set-select w-[190px]" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("shells.editor.command"))
+                {
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="shells.editor.command">
+                        <text class="awaex-set-label text-sm">@T("Command")</text>
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                            <Input Value="@EditCommand" ValueChanged="v => EditCommand = v ?? string.Empty" Placeholder="pwsh.exe" Class="min-w-0 font-mono text-xs awaex-set-select w-[190px]" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("shells.editor.shortcut"))
+                {
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="shells.editor.shortcut">
+                        <text class="awaex-set-label text-sm">@T("Shortcut")</text>
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                            <Input Value="@EditShortcut" ValueChanged="v => EditShortcut = v ?? string.Empty" Placeholder="@T("Optional")" Class="min-w-0 awaex-set-select w-[190px]" />
+                        </div>
+                    </div>
+                }
+                @if (OperatingSystem.IsWindows() && SettingsVisibility.IsVisible("shells.editor.admin"))
+                {
+                    <SettingsRow Label="@T("Run as Administrator")" data-setting-id="shells.editor.admin">
+                            <Switch Checked="@EditAdmin" CheckedChanged="v => EditAdmin = v" />
+                    </SettingsRow>
+                }
+            </div>
+            @if (Hint.Length != 0)
+            {
+                <text class="awaex-set-hint text-xs text-muted-foreground">@Hint</text>
+            }
+            <div class="awaex-set-actions flex flex-wrap items-center gap-[8px] w-full min-w-[0]">
+                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="SaveEdit">@T("Save")</Button>
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="CancelEdit">@T("Cancel")</Button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] IReadOnlyList<ShellOption> _shells = ShellCatalog.Available();
+    [State] string _startup = ShellCatalog.StartupCommand;
+    [State] bool _editing;
+    [State] bool _isNew;
+    [State] bool _isCustom;
+    [State] string _editId = string.Empty;
+    [State] string _editLabel = string.Empty;
+    [State] string _editCommand = string.Empty;
+    [State] string _editShortcut = string.Empty;
+    [State] string _editIconKey = "terminal";
+    [State] bool _editAdmin;
+    [State] bool _confirmReset;
+    [State] string _hint = string.Empty;
+
+    [Computed] IReadOnlyList<ShellOption> StartupChoices => FilterStartup(Shells);
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        ShellCatalog.Changed += OnCatalogChanged;
+        _ = Language;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        ShellCatalog.Changed -= OnCatalogChanged;
+        base.OnUnmount();
+    }
+
+    static IReadOnlyList<ShellOption> FilterStartup(IReadOnlyList<ShellOption> shells)
+    {
+        var list = new List<ShellOption>();
+        foreach (var shell in shells)
+            if (!shell.IsAdmin) list.Add(shell);
+        return list;
+    }
+
+    static string ShortCommand(ShellOption shell)
+    {
+        string command = shell.Command;
+        string display;
+        try { display = File.Exists(command) ? Path.GetFileName(command) : command; }
+        catch { display = command; }
+        return shell.IsAdmin ? display + " *" : display;
+    }
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+    void OnCatalogChanged()
+    {
+        Shells = ShellCatalog.Available();
+        Startup = ShellCatalog.StartupCommand;
+    }
+
+    void SetStartup(string? value) => ShellCatalog.SetStartupCommand(value ?? ShellCatalog.DefaultStartupId);
+
+    void BeginAdd()
+    {
+        Reactive.Batch(() =>
+        {
+            Editing = true;
+            IsNew = true;
+            IsCustom = true;
+            EditId = string.Empty;
+            EditLabel = string.Empty;
+            EditCommand = string.Empty;
+            EditShortcut = string.Empty;
+            EditIconKey = "terminal";
+            EditAdmin = false;
+            Hint = string.Empty;
+            ConfirmReset = false;
+        });
+    }
+
+    void BeginEdit(ShellOption shell)
+    {
+        Reactive.Batch(() =>
+        {
+            Editing = true;
+            IsNew = false;
+            IsCustom = shell.IsCustom;
+            EditId = shell.Id;
+            EditLabel = shell.Label;
+            EditCommand = shell.Command;
+            EditShortcut = shell.Shortcut ?? string.Empty;
+            EditIconKey = shell.IconKey;
+            EditAdmin = shell.IsAdmin;
+            Hint = string.Empty;
+            ConfirmReset = false;
+        });
+    }
+
+    void CancelEdit() => Editing = false;
+
+    void SaveEdit()
+    {
+        string label = Reactive.Untrack(() => EditLabel).Trim();
+        string command = Reactive.Untrack(() => EditCommand).Trim();
+        if (label.Length == 0 || command.Length == 0)
+        {
+            Hint = T("Enter both a name and a command.");
+            return;
+        }
+        bool isNew = Reactive.Untrack(() => IsNew);
+        string id = isNew
+            ? "custom-" + Guid.NewGuid().ToString("N")[..8]
+            : Reactive.Untrack(() => EditId);
+        string iconKey = Reactive.Untrack(() => EditIconKey);
+        string shortcut = Reactive.Untrack(() => EditShortcut).Trim();
+        bool admin = Reactive.Untrack(() => EditAdmin);
+        bool custom = Reactive.Untrack(() => IsCustom) || isNew;
+        var icon = ShellCatalog.IconFor(iconKey);
+
+        var list = new List<ShellOption>(Reactive.Untrack(() => Shells));
+        int index = list.FindIndex(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+        var updated = new ShellOption(id, label, command, admin,
+            shortcut.Length > 0 ? shortcut : null, icon, iconKey, custom);
+        if (index >= 0) list[index] = updated;
+        else list.Add(updated);
+
+        ShellCatalog.Save(list);
+        Editing = false;
+        Hint = string.Empty;
+    }
+
+    void RemoveShell(string id)
+    {
+        var list = new List<ShellOption>(Reactive.Untrack(() => Shells));
+        list.RemoveAll(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (string.Equals(Reactive.Untrack(() => Startup), id, StringComparison.OrdinalIgnoreCase))
+            ShellCatalog.SetStartupCommand(ShellCatalog.DefaultStartupId);
+        ShellCatalog.Save(list);
+        Editing = false;
+    }
+
+    void ResetAll()
+    {
+        ShellCatalog.Reset();
+        ConfirmReset = false;
+        Editing = false;
+        Hint = string.Empty;
+    }
+}

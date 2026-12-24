@@ -1,0 +1,21 @@
+@* Built-in AwAUI.Controls.ColorPicker styled as a compact per-mode accent swatch. *@
+
+@namespace awaex.Pages
+@using AwAUI.Controls
+@using ColorMath = AwAUI.Controls.ColorMath
+
+<ColorPicker Class="awaex-accent-color-picker"
+             Color="@Color"
+             ColorChanged="OnColorChanged"
+             IsAlphaEnabled="false"
+             Placement="Placement.BottomEnd"
+             aria-label="@AriaLabel" />
+
+@code {
+    public AwAUI.Color Color { get; set; }
+    public string? AriaLabel { get; set; }
+    public Action<string>? OnHexChanged { get; set; }
+
+    void OnColorChanged(AwAUI.Color color)
+        => OnHexChanged?.Invoke(ColorMath.FormatHex(color).ToUpperInvariant());
+}

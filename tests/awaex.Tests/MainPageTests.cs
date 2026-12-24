@@ -45,7 +45,7 @@ public sealed class MainPageTests
 			// A stray '}' in .awaui markup compiles to a literal TextNode; it must not leak into the UI.
 			Assert.DoesNotContain(terminalHost.ElementChildren, e => e.TextContent == "}");
 			Assert.Null(Find(root.RootElement, e => e.Classes.Contains("awaex-dot")));
-			Assert.Contains("连接已断开", root.RootElement.TextContent);
+			Assert.DoesNotContain("连接已断开", root.RootElement.TextContent);
 			Assert.Contains("未连接", root.RootElement.TextContent);
 		}
 		finally

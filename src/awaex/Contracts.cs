@@ -76,7 +76,8 @@ public sealed record RexWindowInfo(
 	RexLayoutNode? Layout = null,
 	string? ZoomedBlockId = null,
 	bool Zoomed = false,
-	IReadOnlyList<RexFloatInfo>? Floats = null);
+	IReadOnlyList<RexFloatInfo>? Floats = null,
+	IReadOnlyList<RexProgramStatusRecord>? ProgramStatus = null);
 
 public sealed record RexHostInfo(
 	string Id,

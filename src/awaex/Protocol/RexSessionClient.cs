@@ -396,7 +396,8 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 	private IReadOnlyList<RexSessionEntryInfo> _sessions = Array.Empty<RexSessionEntryInfo>();
 	private IReadOnlyList<RexHostInfo> _hosts = Array.Empty<RexHostInfo>();
 	private int _enrichInFlight;
-	private sealed record WindowDetail(string? Title, string? Cwd, string? Process, string? Status, long Ticks);
+	private sealed record WindowDetail(string? Title, string? Cwd, string? Process, string? Status,
+		IReadOnlyList<RexProgramStatusRecord> ProgramStatus, long Ticks);
 
 	/// <summary>
 	/// Enriches every window concurrently (instead of 4×N serial RPCs), with a short-lived
@@ -474,8 +475,9 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 			var pr = BlockMethodAsync(sid, bid, "process", ct);
 			var st = BlockMethodAsync(sid, bid, "program_status", ct);
 			await Task.WhenAll(t, p, pr, st).ConfigureAwait(false);
+			var records = ProgramStatusCatalog.ParseRecords(st.Result);
 			var d = new WindowDetail(GetString(t.Result, "title"), NormalizePwd(GetString(p.Result, "pwd")),
-				DescribeProcess(pr.Result), DescribeStatus(st.Result), now);
+				DescribeProcess(pr.Result), DescribeStatus(records), records, now);
 			_details[bid] = d;
 			return Apply(w, d);
 		}
@@ -491,6 +493,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 		Cwd = d.Cwd,
 		Process = d.Process,
 		Status = d.Status,
+		ProgramStatus = d.ProgramStatus,
 	};
 
 	private Task<JsonElement?> BlockMethodAsync(string sid, string bid, string method, CancellationToken ct) =>
@@ -535,22 +538,12 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 		return null;
 	}
 
-	private static string? DescribeStatus(JsonElement? result)
+	private static string? DescribeStatus(IReadOnlyList<RexProgramStatusRecord> records)
 	{
-		if (result is not JsonElement el || el.ValueKind != JsonValueKind.Object) return null;
-		if (!el.TryGetProperty("records", out var records) || records.ValueKind != JsonValueKind.Array)
-			return null;
-		foreach (var r in records.EnumerateArray())
-		{
-			if (r.ValueKind != JsonValueKind.Object) continue;
-			var state = GetString(r, "state");
-			if (state is "working" or "blocked" or "error")
-			{
-				var msg = GetString(r, "title") ?? GetString(r, "msg") ?? state;
-				return $"{state}: {msg}";
-			}
-		}
-		return null;
+		if (records.Count == 0) return null;
+		string tone = ProgramStatusCatalog.ToneOf(records);
+		string? brief = ProgramStatusCatalog.BriefOf(records);
+		return brief is null ? tone : tone + ": " + brief;
 	}
 
 	private async Task OnControlReconnected(CancellationToken ct)
@@ -1420,7 +1413,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 	/// <summary>
 	/// Creates the shell block descriptor for a new terminal. The server's shell flavor accepts
 	/// <c>options.cwd</c> and <c>options.shell</c>; pass the user's default folder and the chosen
-	/// shell executable when provided.
+	/// shell executable when provided, falling back to the configured startup shell.
 	/// </summary>
 	public static JsonObject ShellBlock(string? flavor = null, string? shellPath = null)
 	{
@@ -1429,7 +1422,10 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 		var options = new JsonObject();
 		var cwd = CommonSettings.ResolveDefaultFolder();
 		if (cwd.Length > 0) options["cwd"] = cwd;
-		if (!string.IsNullOrEmpty(shellPath)) options["shell"] = shellPath;
+		string shell = string.IsNullOrEmpty(shellPath)
+			? ShellCatalog.ResolveStartupShellPath() ?? string.Empty
+			: shellPath;
+		if (shell.Length > 0) options["shell"] = shell;
 		if (options.Count > 0) block["options"] = options;
 		return block;
 	}

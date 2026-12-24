@@ -47,8 +47,8 @@ public static class ProgramStatusCatalog
 		return tone;
 	}
 
-	/// <summary>Msg (else Title) of the most urgent record, capped at ~80 characters.</summary>
-	public static string? BriefOf(IReadOnlyList<RexProgramStatusRecord> records)
+	/// <summary>The most urgent record (first one when all are idle), or null when none were reported.</summary>
+	public static RexProgramStatusRecord? UrgentOf(IReadOnlyList<RexProgramStatusRecord>? records)
 	{
 		if (records is null) return null;
 		RexProgramStatusRecord? urgent = null;
@@ -61,9 +61,16 @@ public static class ProgramStatusCatalog
 			best = rank;
 			urgent = record;
 		}
-		if (urgent is null) return null;
-		return Cap(FirstNonEmpty(urgent.Msg, urgent.Title));
+		return urgent;
 	}
+
+	/// <summary>Msg (else Title) of the most urgent record, capped at ~80 characters.</summary>
+	public static string? BriefOf(IReadOnlyList<RexProgramStatusRecord> records)
+		=> BriefOf(UrgentOf(records));
+
+	/// <summary>Plain-text brief of one record, capped at ~80 characters.</summary>
+	public static string? BriefOf(RexProgramStatusRecord? record)
+		=> record is null ? null : Cap(FirstNonEmpty(record.Msg, record.Title, record.EffectiveApp));
 
 	/// <summary>"Blocked · waiting for input" style text for an aggregated activity state.</summary>
 	public static string Summary(RexActivityState state)
@@ -77,14 +84,20 @@ public static class ProgramStatusCatalog
 	}
 
 	/// <summary>CSS dot classes for the shared activity/dot primitives.</summary>
-	public static string DotClass(string tone) => ToneOfState(tone) switch
+	public static string DotClass(string tone, bool animateBlocked = false)
 	{
-		"blocked" => "awaex-dot awaex-act-blocked",
-		"error" => "awaex-dot awaex-dot-error",
-		"working" => "awaex-dot awaex-dot-pending",
-		"done" => "awaex-dot awaex-dot-connected",
-		_ => "awaex-dot awaex-dot-idle",
-	};
+		string cls = ToneOfState(tone) switch
+		{
+			"blocked" => "awaex-dot awaex-act-blocked inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#ef4444]",
+			"error" => "awaex-dot awaex-act-blocked inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#ef4444]",
+			"working" => "awaex-dot awaex-dot-pending inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#f59e0b]",
+			"done" => "awaex-dot awaex-dot-connected inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#22c55e]",
+			_ => "awaex-dot awaex-dot-idle inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#9ca3af]",
+		};
+		if (animateBlocked && ToneOfState(tone) is "blocked" or "error")
+			cls += " animate-[awaex-pulse_1.1s_ease-in-out_infinite]";
+		return cls;
+	}
 
 	/// <summary>
 	/// Tolerantly parse <c>{"records":[{id,app,effective_app,state,kind,title,msg,progress,updated_at}]}</c>.
@@ -174,9 +187,9 @@ public static class ProgramStatusCatalog
 	/// <summary>Map an OSC 7501 tone string to a <see cref="ToastKind"/>.</summary>
 	public static ToastKind ToToastKind(string tone) => ToastCenter.ToToastKind(tone);
 
-	// ---- internals -------------------------------------------------------
+	// ---- tone helpers ----------------------------------------------------
 
-	static string ToneOfState(string? state)
+	public static string ToneOfState(string? state)
 	{
 		if (string.IsNullOrWhiteSpace(state)) return "idle";
 		var s = state.TrimStart();
@@ -193,7 +206,8 @@ public static class ProgramStatusCatalog
 		return false;
 	}
 
-	static string LabelOf(string tone) => tone switch
+	/// <summary>Display label for a known OSC 7501 tone.</summary>
+	public static string LabelOf(string tone) => tone switch
 	{
 		"blocked" => "Blocked",
 		"error" => "Error",
@@ -201,6 +215,8 @@ public static class ProgramStatusCatalog
 		"done" => "Done",
 		_ => "Idle",
 	};
+
+	// ---- internals -------------------------------------------------------
 
 	static string? FirstNonEmpty(params string?[] values)
 	{

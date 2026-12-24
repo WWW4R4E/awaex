@@ -1,6 +1,17 @@
-﻿@import "tailwindcss";
+/*
+ * Tailwind v4 入口 + 语义令牌；静态样式均已改用 Tailwind 工具类与可复用组件。
+ * 此处仅保留无法用工具类表达的运行时设置规则：
+ *   - data-awaex-* 根属性驱动的实时主题/缩放/内边距/高亮/动画状态
+ *   - var(--awaex-*) 动态 CSS 变量与 calc() 计算
+ *   - 内置 AwAUI.Controls.ColorPicker 的部件覆盖与嵌套选择器
+ *   - @keyframes 动画定义
+ * 新增样式前请先阅读 docs/agents/awaui-tailwind.md。
+ */
+
+@import "tailwindcss";
 
 @theme inline {
+	--font-segoe: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
@@ -29,341 +40,10 @@ body {
 	background-color: var(--awaex-root-bg, rgb(0, 0, 0));
 }
 
-.awaex-terminal-host>.awaex-terminal-pane {
-	position: absolute;
-	overflow: hidden;
-}
-
-.awaex-terminal-host>.awaex-terminal-pane>* {
-	width: 100%;
-	height: 100%;
-}
-
-.awaex-terminal-pane-focused {
-	box-shadow: inset 0 0 0 1px var(--ring);
-}
-
-.awaex-pane-divider {
-	position: absolute;
-	z-index: 10;
-	touch-action: none;
-}
-
-.awaex-pane-divider-horizontal {
-	cursor: col-resize;
-}
-
-.awaex-pane-divider-vertical {
-	cursor: row-resize;
-}
-
-.awaex-pane-divider:hover {
-	background: rgba(127, 127, 127, 0.35);
-}
-
-.awaex-pane-drag-guide {
-	position: absolute;
-	display: none;
-	z-index: 210;
-	pointer-events: none;
-	background: var(--ring);
-}
-
-.awaex-pane-dock-guide {
-	position: absolute;
-	display: none;
-	z-index: 220;
-	pointer-events: none;
-	background: rgba(99, 102, 241, 0.28);
-	border: 1px solid var(--ring);
-	box-sizing: border-box;
-}
-
-/* Floating layers: visible frame + header strip above tiled panes. */
-.awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float {
-	border: 1px solid var(--border);
-	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-	background: var(--background);
-}
-
-.awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-header {
-	position: absolute;
-	left: 0;
-	right: 0;
-	top: 0;
-	width: auto;
-	height: 22px;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 6px;
-	padding: 0 6px;
-	box-sizing: border-box;
-	background: var(--card);
-	border-bottom: 1px solid var(--border);
-	color: var(--foreground);
-	cursor: grab;
-	user-select: none;
-	touch-action: none;
-	z-index: 2;
-}
-
-.awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-header:active {
-	cursor: grabbing;
-}
-
-.awaex-float-title {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: 11px;
-	line-height: 16px;
-}
-
-.awaex-float-actions {
-	display: flex;
-	align-items: center;
-	gap: 2px;
-	flex-shrink: 0;
-}
-
-.awaex-float-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 18px;
-	height: 18px;
-	border-radius: 4px;
-	font-size: 12px;
-	line-height: 1;
-	cursor: pointer;
-	color: var(--muted-foreground);
-}
-
-.awaex-float-btn:hover {
-	background: var(--accent);
-	color: var(--accent-foreground);
-}
-
-.awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-body {
-	position: absolute;
-	left: 0;
-	right: 0;
-	top: 22px;
-	bottom: 0;
-	width: auto;
-	height: auto;
-	overflow: hidden;
-}
-
-.awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-body>* {
-	width: 100%;
-	height: 100%;
-}
-
-.awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-resize-grip {
-	position: absolute;
-	right: 0;
-	bottom: 0;
-	width: 14px;
-	height: 14px;
-	z-index: 3;
-	cursor: nwse-resize;
-	touch-action: none;
-	background: linear-gradient(135deg, transparent 50%, var(--muted-foreground) 50%, var(--muted-foreground) 62%, transparent 62%, transparent 75%, var(--muted-foreground) 75%, var(--muted-foreground) 87%, transparent 87%);
-}
-
-.awaex-float-minimized-chip {
-	position: absolute;
-	top: 6px;
-	right: 6px;
-	z-index: 230;
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	max-width: 220px;
-	padding: 3px 6px;
-	border: 1px solid var(--border);
-	border-radius: 6px;
-	background: var(--card);
-	color: var(--foreground);
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
-
-.awaex-float-minimized-label {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: 11px;
-	line-height: 16px;
-}
-
-/* Tiled pane header dock handle: small top-right grip so terminal input stays untouched. */
-.awaex-terminal-host>.awaex-terminal-pane>.awaex-pane-drag-handle {
-	position: absolute;
-	top: 2px;
-	right: 2px;
-	width: 18px;
-	height: 18px;
-	z-index: 5;
-	border-radius: 4px;
-	background-color: rgba(127, 127, 127, 0.18);
-	background-image: radial-gradient(rgba(160, 160, 160, 0.9) 1px, transparent 1px);
-	background-size: 5px 5px;
-	cursor: grab;
-	touch-action: none;
-	opacity: 0.55;
-}
-
-.awaex-terminal-host>.awaex-terminal-pane>.awaex-pane-drag-handle:hover {
-	opacity: 1;
-	background-color: rgba(127, 127, 127, 0.32);
-}
-
-.awaex-terminal-host:focus {
-	outline: none;
-}
-
-.awaex-dot {
-	display: inline-block;
-	width: 7px;
-	height: 7px;
-	border-radius: 9999px;
-	flex-shrink: 0;
-}
-
-.awaex-dot-connected {
-	background-color: #22c55e;
-}
-
-.awaex-dot-pending {
-	background-color: #f59e0b;
-}
-
-.awaex-dot-error {
-	background-color: #ef4444;
-}
-
-.awaex-dot-idle {
-	background-color: #9ca3af;
-}
-
-.awaex-dot-hidden {
-	display: none;
-}
-
-/* Layout rows for the session sidebar and the settings navigation. */
-.awaex-sidebar-row {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	min-height: 44px;
-	padding: 4px 10px;
-	margin-bottom: 2px;
-	border-radius: 8px;
-	cursor: pointer;
-}
-
-/* Live terminal details under the window title (process / cwd / OSC 7501 status). */
-.awaex-sidebar-sub {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: 11px;
-	line-height: 14px;
-	opacity: 0.7;
-}
-
-.awaex-sidebar-row-active {
-	background: var(--accent);
-	color: var(--accent-foreground);
-}
+/* Terminal panes: static layout/grip styles live as Tailwind utilities in MainPage.awaui;
+   only runtime settings-driven overrides remain below. */
 
 /* ── Session sidebar: session group headers + window rows (screenshot-aligned) ── */
-.awaex-session-group {
-	margin-bottom: 14px;
-}
-
-.awaex-session-header {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-height: 30px;
-	padding: 4px 10px;
-	margin-bottom: 4px;
-	border-radius: 8px;
-	cursor: pointer;
-	font-size: 13px;
-	color: var(--muted-foreground);
-}
-
-.awaex-session-header-current {
-	color: var(--foreground);
-	font-weight: 600;
-}
-
-.awaex-session-rename-input {
-	width: 100%;
-	height: 26px;
-	padding: 0 6px;
-	box-sizing: border-box;
-	border: 1px solid var(--border);
-	border-radius: 4px;
-	background: var(--background);
-	font-size: 13px;
-}
-
-.awaex-session-window {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	min-height: 40px;
-	padding: 4px 10px;
-	margin-bottom: 2px;
-	border: 1px solid transparent;
-	border-radius: 9999px;
-	cursor: pointer;
-}
-
-.awaex-session-window:hover {
-	background: var(--accent);
-}
-
-.awaex-session-window-active {
-	background: var(--accent);
-	border-color: rgba(127, 127, 127, 0.35);
-	color: var(--accent-foreground);
-}
-
-.awaex-session-icon {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 26px;
-	height: 26px;
-	flex-shrink: 0;
-	border-radius: 7px;
-	border: 1px solid rgba(127, 127, 127, 0.28);
-	background: rgba(127, 127, 127, 0.14);
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-	font-size: 11px;
-	line-height: 1;
-	color: #9ca3af;
-}
-
-.awaex-session-mark {
-	width: 16px;
-	height: 16px;
-	object-fit: contain;
-}
-
-.awaex-shell-glyph {
-	font-size: 12px;
-	line-height: 1;
-}
 
 [data-awaex-tab-icon-color="Never"] .awaex-session-icon {
 	color: var(--muted-foreground) !important;
@@ -378,94 +58,11 @@ body {
 	opacity: 0.75;
 }
 
-.awaex-session-icon-shell {
-	color: #4ade80;
-}
-
-.awaex-session-icon-claude {
-	color: #f08a68;
-}
-
-.awaex-session-icon-codex {
-	color: #34d399;
-}
-
-.awaex-session-icon-opencode {
-	color: #a5b4fc;
-}
-
-.awaex-session-icon-gemini {
-	color: #60a5fa;
-}
-
-.awaex-session-icon-cursor {
-	color: #38bdf8;
-}
-
-.awaex-session-icon-git {
-	color: #fb7185;
-}
-
-.awaex-session-icon-docker {
-	color: #38bdf8;
-}
-
-.awaex-session-icon-editor {
-	color: #c4b5fd;
-}
-
 /* Settings sidebar: compact rows with colored category badges (reference layout). */
-.awaex-settings-search-wrap {
-	position: relative;
-	min-width: 0;
-	flex: 1;
-}
-
-.awaex-settings-search-icon {
-	position: absolute;
-	left: 10px;
-	top: 50%;
-	transform: translateY(-50%);
-	color: var(--muted-foreground);
-	pointer-events: none;
-}
 
 .awaex-settings-search {
 	padding-left: 30px !important;
 	border-radius: 999px !important;
-}
-
-.awaex-settings-nav-row {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	height: 34px;
-	padding: 0 8px;
-	border-radius: 6px;
-	cursor: pointer;
-}
-
-.awaex-settings-nav-row-active {
-	background: rgba(127, 127, 127, 0.22);
-	color: var(--foreground);
-}
-
-.awaex-settings-nav-icon {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 20px;
-	height: 20px;
-	border-radius: 5px;
-	flex-shrink: 0;
-	color: #fff;
-	background: #64748b;
-}
-
-.awaex-settings-nav-status {
-	margin-left: auto;
-	font-size: 11px;
-	color: #4ade80;
 }
 
 .awaex-settings-nav-row[data-settings-category="server"] .awaex-settings-nav-icon {
@@ -523,67 +120,6 @@ body {
 /* ── Settings pages: shared page / section / group / row primitives ──
    All category components use these classes so the 9 settings pages stay
    visually consistent with the reference client (dark cards + separated rows). */
-.awaex-set-page {
-	display: flex;
-	flex-direction: column;
-	gap: 26px;
-	width: 100%;
-	max-width: 980px;
-	padding: 8px 8px 48px;
-}
-
-.awaex-set-head {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	margin-bottom: 10px;
-}
-
-.awaex-set-title {
-	font-size: 30px;
-	font-weight: 700;
-	letter-spacing: -0.02em;
-}
-
-.awaex-set-subtitle {
-	font-size: 13px;
-	line-height: 1.6;
-	color: var(--muted-foreground);
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.awaex-set-section {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-}
-
-.awaex-set-section-title {
-	font-size: 15px;
-	font-weight: 700;
-}
-
-.awaex-set-group {
-	display: flex;
-	flex-direction: column;
-	padding: 0 18px;
-	border-radius: 8px;
-	background: rgba(127, 127, 127, 0.09);
-}
-
-.awaex-set-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 16px;
-	min-height: 54px;
-	padding: 10px 0;
-	border-bottom: 1px solid rgba(127, 127, 127, 0.18);
-}
-
-.awaex-set-row:last-child {
-	border-bottom: 0;
-}
 
 .awaex-set-row[data-settings-focus="true"] {
 	margin: 4px 0;
@@ -598,30 +134,10 @@ body {
 	0% {
 		background: rgba(127, 127, 127, 0.36);
 	}
+
 	100% {
 		background: rgba(127, 127, 127, 0.16);
 	}
-}
-
-.awaex-set-label {
-	font-size: 14px;
-}
-
-.awaex-set-control {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 10px;
-	flex: 0 1 auto;
-	min-width: 0;
-	max-width: 100%;
-	overflow: hidden;
-}
-
-/* The accent palette's active swatch uses a 2px outline with 2px offset;
-   keep overflow visible so the ring is not clipped into corner fragments. */
-.awaex-set-control-visible {
-	overflow: visible;
 }
 
 .awaex-set-control input,
@@ -640,116 +156,17 @@ body {
 	white-space: nowrap;
 }
 
-/* Button / picker groups keep their full intrinsic width instead of being clipped by overflow. */
-.awaex-set-control-fixed {
-	flex: 0 0 auto;
-}
-
 /* Path pickers need room for long absolute paths plus a fixed browse button. */
-.awaex-set-path-control {
-	flex: 1 1 320px;
-	max-width: 420px;
-}
 
 .awaex-set-path-control .awaex-set-select {
 	flex: 1 1 0;
 	width: auto;
 }
 
-.awaex-set-size-control {
-	gap: 8px;
-	min-width: 0;
-}
-
-.awaex-set-kbd {
-	min-width: 48px;
-	flex-shrink: 0;
-	justify-content: center;
-}
-
-/* Shortcut rows: the chord itself is the button; Revert / Unbind sit outside it. */
-.awaex-shortcut-btn {
-	min-width: 92px;
-	flex-shrink: 0;
-}
-
-.awaex-shortcut-btn-recording {
-	border-color: var(--ring);
-	color: var(--primary);
-}
-
-.awaex-shortcut-chord {
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-	text-align: center;
-}
-
-.awaex-shortcut-default {
-	font-size: 12px;
-	color: var(--muted-foreground);
-	opacity: 0.65;
-	white-space: nowrap;
-}
-
-.awaex-shortcut-action {
-	font-size: 12px;
-	color: var(--muted-foreground);
-	cursor: pointer;
-	white-space: nowrap;
-}
-
-.awaex-shortcut-action:hover {
-	color: var(--foreground);
-	text-decoration: underline;
-}
-
 /* Discrete numeric stepper: two separate up/down halves instead of one combined icon. */
-.awaex-set-stepper {
-	display: flex;
-	flex-direction: column;
-	flex-shrink: 0;
-	overflow: hidden;
-	border: 1px solid var(--border);
-	border-radius: 6px;
-}
-
-.awaex-set-stepper-btn {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	box-sizing: border-box;
-	width: 28px;
-	height: 16px;
-	color: var(--muted-foreground);
-	cursor: pointer;
-}
-
-.awaex-set-stepper-btn:hover {
-	background: var(--accent);
-	color: var(--accent-foreground);
-}
 
 .awaex-set-stepper-btn+.awaex-set-stepper-btn {
 	border-top: 1px solid var(--border);
-}
-
-.awaex-set-value {
-	font-size: 13px;
-	color: var(--muted-foreground);
-	font-variant-numeric: tabular-nums;
-	text-align: right;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.awaex-set-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-	width: 100%;
-	min-width: 0;
 }
 
 .awaex-set-actions>* {
@@ -761,183 +178,52 @@ body {
 	width: auto;
 }
 
-.awaex-set-select {
-	width: 190px;
+/* Per-mode accent color rows (shown when "Use System Accent Color" is off). */
+
+.awaex-set-swatch-theme {
+	background: var(--awaex-theme-default-accent, #3b82f6);
 }
 
-/* Theme names can be long (e.g. "Default (MacTahoe)"); keep the trigger readable. */
-.awaex-set-select-theme {
-	width: 210px;
+/* ── Built-in AwAUI.Controls.ColorPicker styled as a compact swatch button ── */
+.awaex-accent-color-picker .aw-color-picker-trigger {
+	padding: 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	outline: none;
+	cursor: pointer;
 }
 
-/* Compact per-status sound dropdowns (Rex Notifications layout). */
-.awaex-set-notif-sound {
-	width: 118px;
-}
-
-.awaex-set-slider {
-	width: 150px;
-	flex-shrink: 0;
-}
-
-.awaex-set-hint {
-	font-size: 12px;
-	color: var(--muted-foreground);
-}
-
-.awaex-set-swatch {
-	display: inline-block;
-	width: 14px;
-	height: 14px;
-	border-radius: 3px;
-	flex-shrink: 0;
-}
-
-/* Accent color palette (shown when "Use System Accent Color" is off). */
-.awaex-accent-palette {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 8px;
-}
-
-.awaex-accent-palette-disabled {
-	opacity: 0.45;
-	pointer-events: none;
-}
-
-.awaex-accent-swatch {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
+.awaex-accent-color-picker .aw-color-picker-trigger [part="swatch"] {
 	width: 22px;
 	height: 22px;
-	border-radius: 9999px;
-	color: #ffffff;
-	cursor: pointer;
-	box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+	border-radius: 6px;
+	border: 1px solid rgba(127, 127, 127, 0.35);
 }
 
-.awaex-accent-swatch:hover {
-	filter: brightness(1.12);
+.awaex-accent-color-picker .aw-color-picker-trigger [part="label"],
+.awaex-accent-color-picker .aw-color-picker-trigger [part="indicator"] {
+	display: none;
 }
 
-/* "Theme" swatch previews the active theme card's own accent (not the active override). */
-.awaex-accent-swatch-theme,
-.awaex-set-swatch-theme {
-	background: var(--awaex-theme-default-accent, #e5e7eb);
-}
-
-/* Neutral fallback when the OS does not report an accent color. */
-.awaex-set-swatch-system {
-	background: #9ca3af;
-}
-
-.awaex-accent-swatch-active {
-	outline: 2px solid var(--primary);
-	outline-offset: 2px;
+.aw-color-picker-content {
+	--aw-surface: var(--popover);
+	--aw-border: var(--border);
+	--aw-text: var(--popover-foreground);
+	padding: 10px;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--awaex-popover-bg, var(--awaex-menu-bg, var(--popover)));
+	backdrop-filter: blur(20px);
+	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
 }
 
 /* In-app notification position picker (2x3 screen corner grid). */
-.awaex-notif-position-grid {
-	display: grid;
-	grid-template-columns: repeat(3, 32px);
-	grid-template-rows: repeat(2, 14px);
-	gap: 6px;
-	padding: 10px 12px;
-	border: 1px solid var(--border);
-	border-radius: 10px;
-	background: rgba(127, 127, 127, 0.12);
-}
-
-.awaex-notif-position-cell {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border-radius: 9999px;
-	background: rgba(127, 127, 127, 0.24);
-	color: #ffffff;
-	cursor: pointer;
-}
-
-.awaex-notif-position-cell:hover {
-	background: rgba(127, 127, 127, 0.38);
-}
-
-.awaex-notif-position-cell-active {
-	background: var(--primary);
-}
-
-.awaex-notif-position-cell-active:hover {
-	background: var(--primary);
-}
 
 .awaex-set-control .awaex-set-hex {
 	width: 108px;
 	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 	font-size: 12px;
-}
-
-/* Selection Colors preview showing the effective foreground/background pair. */
-.awaex-selection-preview {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	width: 100%;
-	padding: 8px 12px;
-	border-radius: 6px;
-	background: #0c0c0c;
-	color: #e6e6e6;
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-	font-size: 13px;
-}
-
-.awaex-selection-preview-sample {
-	padding: 1px 4px;
-	border-radius: 2px;
-}
-
-/* Themes palette cards (horizontally scrollable rows of theme previews). */
-.awaex-set-theme-row {
-	display: flex;
-	gap: 12px;
-	overflow-x: auto;
-	padding: 4px 4px 10px;
-}
-
-.awaex-set-theme-card {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	width: 140px;
-	flex-shrink: 0;
-	padding: 12px;
-	box-sizing: border-box;
-	border-radius: 6px;
-	cursor: pointer;
-}
-
-.awaex-set-theme-card-active {
-	outline: 2px solid var(--primary);
-	outline-offset: -2px;
-}
-
-.awaex-set-theme-dots {
-	display: flex;
-	gap: 5px;
-}
-
-.awaex-set-theme-dot {
-	width: 10px;
-	height: 10px;
-	border-radius: 9999px;
-}
-
-.awaex-set-theme-name {
-	font-size: 12px;
-	color: var(--muted-foreground);
-	white-space: nowrap;
 }
 
 /* ── Compact dialog / popover corners ── */
@@ -959,182 +245,12 @@ body {
 }
 
 /* ── Command palette / Activity overlays (keyboard-driven popovers) ── */
-.awaex-overlay {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	align-items: flex-start;
-	justify-content: center;
-	padding-top: 75px;
-	background: rgba(0, 0, 0, 0.35);
-	z-index: 40;
-}
-
-.awaex-pal-card {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	width: 520px;
-	max-width: calc(100% - 48px);
-	max-height: 60%;
-	padding: 12px;
-}
-
-.awaex-pal-input {
-	flex: 1;
-	min-width: 0;
-	background: transparent;
-}
-
-.awaex-pal-row {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	min-height: 44px;
-	padding: 6px 10px;
-	border-radius: 8px;
-	cursor: pointer;
-}
-
-.awaex-pal-row:hover,
-.awaex-pal-row-active {
-	background: color-mix(in srgb, var(--foreground) 12%, transparent);
-	color: var(--popover-foreground);
-}
-
-.awaex-pal-empty {
-	padding: 16px;
-	font-size: 13px;
-	color: var(--muted-foreground);
-}
-
-.awaex-pal-hint {
-	padding: 6px 4px 0;
-	font-size: 11px;
-	color: var(--muted-foreground);
-	border-top: 1px solid var(--border);
-}
-
-.awaex-act-card {
-	width: 320px;
-	max-width: calc(100% - 32px);
-	max-height: 70%;
-	overflow-y: auto;
-	margin-left: auto;
-	margin-right: 12px;
-	padding: 8px;
-}
 
 .awaex-act-group+.awaex-act-group {
 	margin-top: 6px;
 }
 
-.awaex-act-row {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	min-height: 44px;
-	padding: 6px 10px;
-	border-radius: 8px;
-	cursor: pointer;
-}
-
-.awaex-act-row:hover {
-	background: color-mix(in srgb, var(--foreground) 12%, transparent);
-	color: var(--popover-foreground);
-}
-
-.awaex-act-empty {
-	display: block;
-	padding: 16px;
-	font-size: 13px;
-	color: var(--muted-foreground);
-}
-
 /* ── Sidebar pane chips + agent activity tones ── */
-.awaex-side-chips {
-	display: flex;
-	flex-shrink: 0;
-	align-items: center;
-	width: 22px;
-	height: 22px;
-}
-
-.awaex-side-chip {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 16px;
-	height: 16px;
-	margin-left: -6px;
-	border-radius: 4px;
-	border: 1px solid var(--border);
-	font-size: 9px;
-	line-height: 1;
-	color: #fff;
-	background: #475569;
-}
-
-.awaex-side-chip:first-child {
-	margin-left: 0;
-}
-
-.awaex-chip-claude {
-	background: #d97757;
-}
-
-.awaex-chip-codex {
-	background: #10a37f;
-}
-
-.awaex-chip-opencode {
-	background: #6366f1;
-}
-
-.awaex-chip-gemini {
-	background: #4285f4;
-}
-
-.awaex-chip-cursor {
-	background: #0ea5e9;
-}
-
-.awaex-chip-git {
-	background: #f05033;
-}
-
-.awaex-chip-docker {
-	background: #2496ed;
-}
-
-.awaex-chip-editor {
-	background: #8b5cf6;
-}
-
-.awaex-chip-shell {
-	background: #334155;
-}
-
-.awaex-chip-other {
-	background: #475569;
-}
-
-.awaex-act-blocked {
-	background-color: #ef4444;
-}
-
-.awaex-act-blocked-animated {
-	animation: awaex-pulse 1.1s ease-in-out infinite;
-}
-
-.awaex-act-working {
-	background-color: #f59e0b;
-	animation: awaex-pulse 1.4s ease-in-out infinite;
-}
-
-.awaex-act-done {
-	background-color: #22c55e;
-}
 
 @keyframes awaex-pulse {
 
@@ -1149,238 +265,17 @@ body {
 }
 
 /* ── Session switcher / tab editor popovers ── */
-.awaex-switch-card,
-.awaex-tabedit-card {
-	width: 420px;
-	max-width: calc(100% - 32px);
-	max-height: 70%;
-	overflow: hidden;
-	margin-right: 12px;
-	padding: 12px;
-}
-
-.awaex-tabedit-card {
-	width: 520px;
-}
-
-.awaex-switch-filter {
-	flex-shrink: 0;
-	padding-bottom: 8px;
-}
-
-.awaex-switch-input,
-.awaex-pal-input {
-	width: 100%;
-	height: 38px;
-	padding: 0 12px;
-	box-sizing: border-box;
-	border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
-	border-radius: 6px;
-	background: color-mix(in srgb, var(--background) 45%, transparent);
-	font-size: 14px;
-}
-
-.awaex-switch-input:focus,
-.awaex-pal-input:focus {
-	outline: none;
-	border-color: color-mix(in srgb, var(--foreground) 28%, transparent);
-}
-
-.awaex-switch-list {
-	gap: 2px;
-}
-
-.awaex-switch-row,
-.awaex-tabedit-row {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	min-height: 40px;
-	padding: 8px 12px;
-	border-radius: 6px;
-	cursor: pointer;
-	font-size: 14px;
-}
-
-.awaex-switch-row-active,
-.awaex-tabedit-row-active,
-.awaex-switch-row:hover,
-.awaex-tabedit-row:hover {
-	background: color-mix(in srgb, var(--foreground) 12%, transparent);
-	color: var(--popover-foreground);
-}
-
-.awaex-switch-row-active,
-.awaex-tabedit-row-active {
-	font-weight: 600;
-}
-
-.awaex-switch-check {
-	flex-shrink: 0;
-	color: var(--muted-foreground);
-}
-
-.awaex-switch-key {
-	flex-shrink: 0;
-	padding: 3px 7px;
-	border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
-	border-radius: 5px;
-	background: color-mix(in srgb, var(--foreground) 10%, transparent);
-	color: var(--muted-foreground);
-	font-size: 11px;
-	line-height: 1.2;
-	white-space: nowrap;
-}
-
-.awaex-switch-sep {
-	flex-shrink: 0;
-	height: 1px;
-	margin: 6px 4px;
-	background: color-mix(in srgb, var(--foreground) 12%, transparent);
-}
-
-.awaex-tabedit-row {
-	flex-direction: column;
-	align-items: stretch;
-	gap: 8px;
-	cursor: default;
-}
 
 .awaex-tabedit-row input {
 	width: 100%;
 	box-sizing: border-box;
 }
 
-.awaex-tabedit-actions {
-	justify-content: flex-start;
-}
-
-.awaex-tabedit-actions > * {
+.awaex-tabedit-actions>* {
 	flex-shrink: 0;
-}
-
-.awaex-switch-empty,
-.awaex-tabedit-empty {
-	display: block;
-	padding: 14px 12px;
-	font-size: 13px;
-	color: var(--muted-foreground);
-}
-
-.awaex-tabedit-hint {
-	display: block;
-	flex-shrink: 0;
-	padding: 6px 6px 0;
-	font-size: 11px;
-	color: var(--muted-foreground);
-	border-top: 1px solid var(--border);
-}
-
-/* ── Folded sidebar (tabs move to the top bar) ── */
-.awaex-topbar {
-	min-width: 0;
-	border-bottom: 1px solid var(--border);
 }
 
 /* Extended client area: custom title bar inherits the translucent root tint so Mica / Acrylic shows through. */
-.awaex-titlebar {
-	border-bottom: 1px solid var(--border);
-	user-select: none;
-	min-width: 0;
-}
-
-.awaex-titlebar-default,
-.awaex-titlebar-expanded {
-	height: 48px;
-}
-
-.awaex-titlebar-compact {
-	height: 32px;
-}
-
-.awaex-titlebar-hidden {
-	height: 8px;
-	border-bottom: 0;
-}
-
-.awaex-titlebar-brand {
-	display: flex;
-	align-items: center;
-	gap: 2px;
-	flex-shrink: 0;
-	height: 100%;
-}
-
-.awaex-titlebar-logo {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 28px;
-	height: 28px;
-	margin-right: 4px;
-	cursor: default;
-}
-
-.awaex-titlebar-logo-img {
-	width: 20px;
-	height: 20px;
-}
-
-.awaex-titlebar-title {
-	display: flex;
-	align-items: center;
-	min-width: 0;
-	flex: 0 1 auto;
-	overflow: hidden;
-}
-
-.awaex-titlebar-title-text {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: 12px;
-	color: var(--foreground);
-}
-
-.awaex-titlebar-spacer {
-	flex: 1;
-	height: 100%;
-}
-
-.awaex-caption-controls {
-	display: flex;
-	align-items: center;
-	flex-shrink: 0;
-	height: 100%;
-	margin-left: 8px;
-}
-
-.awaex-caption-slot {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 46px;
-	height: 36px;
-}
-
-.awaex-caption-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 46px;
-	height: 36px;
-	border: 0;
-	border-radius: 4px;
-	background-color: transparent;
-	color: var(--foreground);
-	cursor: default;
-}
-
-.awaex-caption-glyph {
-	font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
-	font-size: 12px;
-	line-height: 1;
-}
 
 .awaex-caption-slot:hover>.awaex-caption-btn {
 	background-color: rgba(127, 127, 127, 0.18);
@@ -1391,69 +286,7 @@ body {
 	color: #ffffff;
 }
 
-.awaex-topbar-session {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	flex-shrink: 0;
-	max-width: 180px;
-	height: 30px;
-	padding: 0 10px;
-	border-radius: 9999px;
-	background: var(--accent);
-	color: var(--accent-foreground);
-	cursor: pointer;
-}
-
-.awaex-topbar-tabs {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	flex: 1 1 0;
-	min-width: 0;
-	height: 40px;
-	overflow-x: auto;
-	overflow-y: hidden;
-}
-
-.awaex-topbar-tab {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex: 1 1 0;
-	min-width: 64px;
-	max-width: 240px;
-	height: 30px;
-	padding: 0 8px;
-	border: 1px solid transparent;
-	border-radius: 9999px;
-	cursor: pointer;
-	color: var(--muted-foreground);
-}
-
-.awaex-topbar-tab:hover {
-	background: var(--accent);
-}
-
-.awaex-topbar-tab-active {
-	background: var(--accent);
-	border-color: rgba(127, 127, 127, 0.35);
-	color: var(--accent-foreground);
-}
-
-.awaex-topbar-empty {
-	flex-shrink: 0;
-	font-size: 12px;
-	color: var(--muted-foreground);
-}
-
 /* ── Find Bar (capsule at the top-right of the terminal host) ── */
-.awaex-findbar-host {
-	position: absolute;
-	top: 8px;
-	right: 12px;
-	z-index: 6;
-}
 
 .awaex-findbar {
 	display: flex;
@@ -1464,20 +297,11 @@ body {
 	height: 38px;
 	padding: 0 6px 0 12px;
 	border: 1px solid var(--border);
-	border-radius: 9999px;
-	/* background: var(--popover); */
+	border-radius: 32px;
+	background: var(--awaex-popover-bg, var(--awaex-menu-bg, var(--popover)));
+	backdrop-filter: blur(20px);
 	color: var(--popover-foreground);
 	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-}
-
-.awaex-findbar-input {
-	flex: 1 1 160px;
-	min-width: 120px;
-	height: 28px;
-	padding: 0;
-	border: 0;
-	background: transparent;
-	box-shadow: none;
 }
 
 /* The find bar capsule is the focus boundary; no blue input focus box inside it. */
@@ -1488,535 +312,30 @@ body {
 	box-shadow: none !important;
 }
 
-.awaex-findbar-count {
-	flex-shrink: 0;
-	font-size: 12px;
-	color: var(--muted-foreground);
-	font-variant-numeric: tabular-nums;
-}
-
-.awaex-findbar-toggle {
-	flex-shrink: 0;
-	min-width: 22px;
-	padding: 0 4px;
-	color: var(--muted-foreground);
-}
-
-.awaex-findbar-toggle-active {
-	color: var(--accent-foreground);
-	background: var(--accent);
-}
-
-.awaex-findbar-toggle-label {
-	font-size: 11px;
-	font-weight: 600;
-	line-height: 1;
-}
-
 /* ── First-run onboarding: full-page tab content (no modal dialog) ── */
-.awaex-hello-host {
-	position: absolute;
-	inset: 0;
-	z-index: 30;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	background: var(--background);
-	color: var(--foreground);
-}
-
 
 .awaex-root-transparent .awaex-hello-host {
 	background: transparent;
 }
 
-.awaex-hello-option {
-	background: var(--muted);
-}
-
-.awaex-hello-page {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	min-height: 100%;
-	padding: 24px 24px 28px;
-}
-
 /* Auto margins center vertically when content fits, and safely fall back to top when it scrolls. */
-.awaex-hello-center {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	width: 100%;
-	margin: auto 0;
-	gap: 8px;
-}
-
-.awaex-hello-emblem {
-	width: 96px;
-	height: 96px;
-	border-radius: 24px;
-	background: linear-gradient(135deg, #ffb347 0%, #ff6a3d 42%, #c05cff 75%, #57c7ff 100%);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	color: #fff;
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-	margin-bottom: 8px;
-}
-
-.awaex-hello-emblem-sm {
-	width: 44px;
-	height: 44px;
-	border-radius: 12px;
-}
-
-.awaex-hello-title {
-	font-size: 40px;
-	font-weight: 800;
-	letter-spacing: -0.02em;
-	text-align: center;
-}
-
-.awaex-hello-title-sm {
-	font-size: 26px;
-}
-
-.awaex-hello-subtitle {
-	font-size: 14px;
-	color: var(--muted-foreground);
-	text-align: center;
-	max-width: 640px;
-	line-height: 1.45;
-}
-
-.awaex-hello-language {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 8px;
-	margin-top: 10px;
-}
-
-.awaex-hello-language-title {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	font-size: 12px;
-	font-weight: 600;
-	color: var(--muted-foreground);
-}
-
-.awaex-hello-language-options {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 8px;
-}
-
-.awaex-hello-language-option {
-	padding: 6px 16px;
-	border-radius: 9999px;
-	border: 1px solid var(--border);
-	background: rgba(127, 127, 127, 0.10);
-	color: var(--foreground);
-	font-size: 13px;
-	cursor: pointer;
-}
-
-.awaex-hello-language-option:hover {
-	background: rgba(127, 127, 127, 0.20);
-}
-
-.awaex-hello-language-option-active {
-	border-color: var(--primary);
-	background: var(--accent);
-	color: var(--primary);
-	font-weight: 600;
-}
-
-.awaex-hello-panel {
-	width: 100%;
-	max-width: 880px;
-	margin-top: 8px;
-	padding: 14px 20px;
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	background: var(--card);
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-.awaex-hello-section {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
 
 .awaex-hello-section+.awaex-hello-section {
 	border-top: 1px solid var(--border);
 	padding-top: 12px;
 }
 
-.awaex-hello-section-title {
-	font-size: 13px;
-	font-weight: 600;
-}
-
-.awaex-hello-grid {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 12px;
-}
-
-.awaex-hello-grid-center {
-	justify-content: center;
-}
-
-.awaex-hello-option {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 6px;
-	width: 126px;
-	padding: 8px;
-	border-radius: 8px;
-	border: 2px solid transparent;
-	cursor: pointer;
-}
-
-.awaex-hello-option-active {
-	border-color: var(--primary);
-}
-
-.awaex-hello-preview {
-	width: 100%;
-	height: 36px;
-	border-radius: 6px;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	gap: 5px;
-	padding: 8px;
-}
-
-.awaex-hello-preview-line {
-	height: 3px;
-	width: 70%;
-	border-radius: 2px;
-	background: rgba(148, 163, 184, 0.7);
-}
-
-.awaex-hello-preview-line-short {
-	width: 42%;
-}
-
-.awaex-hello-preview-auto {
-	background: linear-gradient(135deg, #1e293b 50%, #f8fafc 50%);
-}
-
-.awaex-hello-preview-dark {
-	background: #1e293b;
-}
-
-.awaex-hello-preview-light {
-	background: #f8fafc;
-}
-
 .awaex-hello-preview-light .awaex-hello-preview-line {
 	background: #94a3b8;
 }
 
-.awaex-hello-preview-mica {
-	background: linear-gradient(135deg, #1f2233, #2d2b45);
-}
-
-.awaex-hello-preview-acrylic {
-	background: linear-gradient(135deg, #241d36, #3a2b52);
-}
-
 /* Mini window mockups for toolbar layout options (theme-aware) */
-.awaex-hello-mini {
-	height: 40px;
-	padding: 0;
-	overflow: hidden;
-	background: var(--background);
-	flex-direction: row;
-	border: 1px solid var(--border);
-}
-
-.awaex-hello-mini-col {
-	display: flex;
-	flex-direction: column;
-	width: 100%;
-	height: 100%;
-}
-
-.awaex-hello-mini-tabs {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	height: 11px;
-	padding: 0 6px;
-	background: var(--muted);
-	flex-shrink: 0;
-}
-
-.awaex-hello-mini-tab {
-	width: 24px;
-	height: 5px;
-	border-radius: 2px;
-	background: var(--muted-foreground);
-}
-
-.awaex-hello-mini-body {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	justify-content: center;
-	gap: 4px;
-	padding: 4px 8px;
-	min-width: 0;
-}
 
 .awaex-hello-mini .awaex-hello-preview-line {
 	background: var(--muted-foreground);
 }
 
-.awaex-hello-mini-side {
-	width: 26px;
-	flex-shrink: 0;
-	background: var(--border);
-}
-
-/* Built-in theme previews (ThemePalette.Cards — same palettes as Settings ▸ Themes). */
-.awaex-hello-preview-default-light {
-	background: #ffffff;
-	color: #0f172a;
-}
-
-.awaex-hello-preview-alpine-milk {
-	background: #f8fafc;
-	color: #0f172a;
-}
-
-.awaex-hello-preview-buttercream-diner {
-	background: #fffbeb;
-	color: #451a03;
-}
-
-.awaex-hello-preview-coastal-linen {
-	background: #f0fdfa;
-	color: #0f172a;
-}
-
-.awaex-hello-preview-glacier-mint {
-	background: #ecfdf5;
-	color: #0f172a;
-}
-
-.awaex-hello-preview-ivory {
-	background: #fff7ed;
-	color: #1c1917;
-}
-
-.awaex-hello-preview-default-dark {
-	background: #0b0f17;
-	color: #e2e8f0;
-}
-
-.awaex-hello-preview-midnight {
-	background: #06080f;
-	color: #dbeafe;
-}
-
-.awaex-hello-preview-nord {
-	background: #2e3440;
-	color: #eceff4;
-}
-
-.awaex-hello-preview-solarized {
-	background: #002b36;
-	color: #eee8d5;
-}
-
-.awaex-hello-preview-dracula {
-	background: #282a36;
-	color: #f8f8f2;
-}
-
-.awaex-hello-preview-gruvbox {
-	background: #282828;
-	color: #ebdbb2;
-}
-
-.awaex-hello-theme-preview {
-	flex-direction: row;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.awaex-hello-theme-aa {
-	font-size: 20px;
-	font-weight: 700;
-}
-
-.awaex-hello-theme-dots {
-	display: flex;
-	gap: 4px;
-}
-
-.awaex-hello-theme-dot {
-	width: 8px;
-	height: 8px;
-	border-radius: 9999px;
-}
-
-.awaex-hello-option-label {
-	font-size: 12px;
-	font-weight: 600;
-	text-align: center;
-}
-
-.awaex-hello-card {
-	width: 100%;
-	max-width: 460px;
-	margin-top: 16px;
-	padding: 24px;
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	background: var(--card);
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 12px;
-	text-align: center;
-}
-
-.awaex-hello-card-icon {
-	width: 48px;
-	height: 48px;
-	border-radius: 12px;
-	background: linear-gradient(135deg, #c05cff, #ff6a3d);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	color: #fff;
-}
-
-.awaex-hello-badge {
-	padding: 2px 8px;
-	border-radius: 4px;
-	background: #2563eb;
-	color: #fff;
-	font-size: 10px;
-	font-weight: 600;
-}
-
-.awaex-hello-migration-icon {
-	width: 56px;
-	height: 56px;
-	border-radius: 8px;
-	background: rgba(127, 127, 127, 0.14);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	font-size: 26px;
-}
-
-.awaex-hello-actions {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	margin-top: 12px;
-}
-
-.awaex-welcome-close {
-	flex-shrink: 0;
-	width: 18px;
-	height: 18px;
-	border-radius: 4px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	font-size: 13px;
-	color: var(--muted-foreground);
-	cursor: pointer;
-}
-
-.awaex-welcome-close:hover {
-	background: rgba(127, 127, 127, 0.22);
-	color: var(--foreground);
-}
-
-.awaex-hello-back {
-	width: 36px;
-	height: 36px;
-	border-radius: 9999px;
-	background: var(--muted);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	cursor: pointer;
-}
-
-.awaex-hello-pill,
-.awaex-hello-small-pill {
-	padding: 8px 24px;
-	border-radius: 9999px;
-	background: var(--primary);
-	color: var(--primary-foreground);
-	font-size: 14px;
-	font-weight: 600;
-	cursor: pointer;
-}
-
-.awaex-hello-small-pill {
-	padding: 6px 18px;
-	font-size: 12px;
-	background: var(--muted);
-	color: var(--foreground);
-}
-
-.awaex-hello-skip {
-	margin-top: 8px;
-	font-size: 13px;
-	color: var(--primary);
-	cursor: pointer;
-}
-
-.awaex-hello-hint {
-	font-size: 12px;
-	color: var(--muted-foreground);
-}
-
 /* ── Hamburger app menu ── */
-.awaex-menu-dismiss {
-	position: absolute;
-	inset: 0;
-	z-index: 55;
-}
-
-.awaex-context-menu {
-	position: absolute;
-	z-index: 70;
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	min-width: 220px;
-	padding: 6px;
-}
-
-.awaex-app-menu-cascade {
-	position: absolute;
-	top: 44px;
-	left: 6px;
-	max-height: calc(100% - 60px);
-	z-index: 60;
-	display: flex;
-	align-items: flex-start;
-	gap: 4px;
-}
 
 .awaex-app-menu,
 .awaex-menu-submenu {
@@ -2040,13 +359,6 @@ body {
 	width: calc(260px * var(--awaex-ui-scale, 1));
 	max-height: calc(100vh - 60px);
 	/* Never clip here: the third-level panel is absolutely positioned to the right. */
-}
-
-.awaex-menu-submenu-scroll {
-	display: flex;
-	flex-direction: column;
-	min-height: 0;
-	overflow-y: auto;
 }
 
 .awaex-menu-submenu-3 {
@@ -2076,13 +388,6 @@ body {
 	line-height: 1.2;
 }
 
-.awaex-menu-scroll {
-	display: flex;
-	flex-direction: column;
-	min-height: 0;
-	overflow-y: auto;
-}
-
 .awaex-menu-row {
 	display: flex;
 	align-items: center;
@@ -2094,59 +399,11 @@ body {
 	font-size: calc(12px * var(--awaex-ui-scale, 1));
 }
 
-.awaex-menu-row:hover,
-.awaex-menu-row-active {
-	background: rgba(127, 127, 127, 0.22);
-}
-
-.awaex-menu-row-disabled {
-	color: var(--muted-foreground);
-	cursor: default;
-}
-
-.awaex-menu-row-disabled:hover {
-	background: transparent;
-}
-
-.awaex-menu-dot {
-	flex: 0 0 14px;
-	width: 14px;
-	text-align: center;
-	font-size: 8px;
-}
-
-.awaex-menu-row-sub {
-	padding-left: 22px;
-}
-
-.awaex-menu-glyph {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex: 0 0 16px;
-	width: 16px;
-	height: 16px;
-	text-align: center;
-	color: var(--muted-foreground);
-}
-
-.awaex-menu-segoe {
-	font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
-	font-size: 13px;
-	line-height: 1;
-}
-
 .awaex-menu-arrow,
 .awaex-menu-key {
 	color: var(--muted-foreground);
 	font-size: calc(10px * var(--awaex-ui-scale, 1));
 	white-space: nowrap;
-}
-
-.awaex-menu-sep {
-	height: 1px;
-	margin: 4px 4px;
-	background: var(--border);
 }
 
 .awaex-menu-empty {
@@ -2160,162 +417,40 @@ body {
 	max-height: calc(100vh - 60px);
 }
 
-.awaex-theme-picker-list {
-	max-height: calc(100vh - 110px);
-}
-
 .awaex-theme-check {
 	margin-left: auto;
 	font-size: calc(13px * var(--awaex-ui-scale, 1));
 }
 
-.awaex-about-overlay {
-	align-items: center;
-	padding-top: 0;
-	z-index: 65;
-}
-
-.awaex-about-card {
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 10px;
-	width: 380px;
-	max-width: calc(100% - 48px);
-	padding: 32px 28px 28px;
-	border-radius: 14px;
-	text-align: center;
-}
-
-.awaex-about-close {
+.awaex-terminal-host>.awaex-terminal-pane>.awaex-pane-compose-host,
+.awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-body>.awaex-pane-compose-host {
 	position: absolute;
-	top: 12px;
-	right: 12px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 28px;
-	height: 28px;
-	border-radius: 6px;
-	cursor: pointer;
-	color: var(--muted-foreground);
+	left: 8px;
+	right: 8px;
+	bottom: 8px;
+	width: auto;
+	height: auto;
+	z-index: 8;
 }
 
-.awaex-about-close:hover {
-	background: rgba(127, 127, 127, 0.22);
-}
-
-.awaex-about-icon {
-	width: 64px;
-	height: 64px;
-	object-fit: contain;
-}
-
-.awaex-about-title {
-	font-size: 22px;
-	font-weight: 600;
-}
-
-.awaex-about-line {
-	font-size: 13px;
-}
-
-.awaex-about-path {
-	font-size: 11px;
-	color: var(--muted-foreground);
-	word-break: break-all;
-}
-
-.awaex-about-button {
-	margin-top: 8px;
-	padding: 7px 18px;
-	border-radius: 6px;
-	background: rgba(127, 127, 127, 0.22);
-	cursor: pointer;
-	font-size: 13px;
-}
-
-.awaex-about-button:hover {
-	background: rgba(127, 127, 127, 0.34);
-}
-
-.awaex-confirm-card {
+.awaex-pane-compose {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
-	width: 360px;
-	max-width: calc(100% - 48px);
-	padding: 22px;
 	border-radius: 12px;
+	overflow: hidden;
+	background: var(--awaex-popover-bg, var(--awaex-menu-bg, var(--popover)));
+	color: var(--popover-foreground);
+	border: 1px solid var(--border);
 }
 
-.awaex-confirm-title {
-	font-size: 14px;
-	font-weight: 600;
-}
-
-.awaex-confirm-message {
-	font-size: 12px;
-	color: var(--muted-foreground);
-	line-height: 1.5;
-}
-
-.awaex-confirm-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 6px;
-}
-
-.awaex-confirm-button {
-	padding: 6px 14px;
-	border-radius: 6px;
-	background: rgba(127, 127, 127, 0.22);
-	cursor: pointer;
-	font-size: 12px;
-}
-
-.awaex-confirm-button:hover {
-	background: rgba(127, 127, 127, 0.34);
-}
-
-.awaex-confirm-button-primary {
-	background: var(--primary);
-	color: var(--primary-foreground);
-}
-
-.awaex-confirm-button-destructive {
-	background: var(--destructive);
-	color: var(--primary-foreground);
-}
-
-.awaex-act-card-sidebar {
-	width: 100%;
-	max-width: none;
-	max-height: 100%;
-	margin: 0;
-	padding: 8px 4px;
+.awaex-pane-compose :focus,
+.awaex-pane-compose :focus-within,
+.awaex-pane-compose :focus-visible,
+.awaex-pane-compose .awaex-paste-editor,
+.awaex-pane-compose .awaex-paste-scroll {
 	border: none;
-	border-radius: 0;
 	box-shadow: none;
-	background: transparent;
-}
-
-/* ── Toolbar layouts: sidebar left/right and tabs below ── */
-.awaex-sidebar-right {
-	border-left: 1px solid var(--border);
-}
-
-.awaex-sidebar-left {
-	order: -1;
-	border-right: 1px solid var(--border);
-}
-
-.awaex-topbar-below {
-	order: 2;
-	border-bottom: none;
-	border-top: 1px solid var(--border);
+	outline: none;
 }
 
 /* ── Pure-common settings (CommonSettings.Apply) ──
@@ -2396,25 +531,32 @@ body {
 	transition: opacity var(--awaex-animation-duration, 140ms) ease;
 }
 
+/* Compose buffer owns its pane: suppress the active-pane focus ring while open. */
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane.awaex-pane-compose-open,
+.awaex-terminal-host>.awaex-terminal-pane.awaex-pane-compose-open {
+	box-shadow: none !important;
+}
+
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane.awaex-pane-compose-open::after,
+.awaex-terminal-host>.awaex-terminal-pane.awaex-pane-compose-open::after {
+	border: none !important;
+	opacity: 0 !important;
+}
+
+.awaex-pane-compose .awaex-paste-editor:focus,
+.awaex-pane-compose .awaex-paste-editor:focus-visible,
+.awaex-pane-compose .awaex-paste-scroll:focus-within {
+	box-shadow: none !important;
+	outline: none !important;
+	border: none !important;
+}
+
 [data-awaex-animate-pane-highlight="None"] .awaex-terminal-pane-focused,
 [data-awaex-animate-pane-highlight="None"] .awaex-terminal-pane-focused::after {
 	transition: none;
 }
 
 /* Tab shortcut number badges appear while modifier keys are held. */
-.awaex-tab-shortcut-badge {
-	display: none;
-	align-items: center;
-	justify-content: center;
-	min-width: 14px;
-	height: 14px;
-	padding: 0 3px;
-	border-radius: 3px;
-	background: var(--muted);
-	color: var(--muted-foreground);
-	font-size: 10px;
-	line-height: 1;
-}
 
 [data-awaex-show-tab-shortcuts-modifiers="true"][data-awaex-modifiers-held="true"] .awaex-tab-shortcut-badge {
 	display: inline-flex;
@@ -2450,14 +592,11 @@ body {
 [data-awaex-highlight-active-pane-edges="false"] .awaex-terminal-pane-focused::after {
 	box-shadow: none;
 	border: none;
-	opacity: 0;
+	border-color: transparent;
 }
 
-/* Inactive tiled panes dim according to interface.inactive_pane_dim_amount.
-   Opacity stays near 1 at 0 and reaches 0.65 at the maximum dim of 1. */
 [data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane:not(.awaex-terminal-pane-float):not(.awaex-terminal-pane-focused) {
-	opacity: calc(1 - var(--awaex-pane-dim, 0.35) * 0.35);
-	transition: opacity var(--awaex-animation-duration, 140ms) ease;
+	background-color: rgba(0, 0, 0, calc(var(--awaex-pane-dim, 0.35) * 0.35));
 }
 
 /* Pane padding (interface.padding_x / padding_y): real inset around the terminal canvas.
@@ -2528,197 +667,4 @@ body {
    ShadcnTheme's :root tokens and the neutral --awaex-root-bg fallback). */
 [data-awaex-settings="true"][data-awaex-theme-id][data-awaex-theme-tint] {
 	background-color: rgba(var(--awaex-theme-tint-rgb, 255, 255, 255), var(--awaex-theme-background-opacity, 0.7));
-}
-
-/* ── Built-in theme palettes (ThemePalette.Apply / data-awaex-theme-id) ── */
-[data-awaex-settings="true"][data-awaex-theme-id="default-dark"][data-awaex-theme-tint] {
-	--background: #0b0f17;
-	--foreground: #e2e8f0;
-	--card: #111827;
-	--popover: #111827;
-	--primary: #3b82f6;
-	--primary-foreground: #ffffff;
-	--secondary: #1e293b;
-	--muted: #1e293b;
-	--muted-foreground: #94a3b8;
-	--accent: #1e293b;
-	--border: #263244;
-	--input: #263244;
-	--ring: #64748b;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="midnight"][data-awaex-theme-tint] {
-	--background: #06080f;
-	--foreground: #dbeafe;
-	--card: #0f172a;
-	--popover: #0f172a;
-	--primary: #60a5fa;
-	--primary-foreground: #06080f;
-	--secondary: #172033;
-	--muted: #172033;
-	--muted-foreground: #93c5fd;
-	--accent: #1e293b;
-	--border: #1e293b;
-	--input: #1e293b;
-	--ring: #3b82f6;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="nord"][data-awaex-theme-tint] {
-	--background: #2e3440;
-	--foreground: #eceff4;
-	--card: #353b48;
-	--popover: #353b48;
-	--primary: #88c0d0;
-	--primary-foreground: #2e3440;
-	--secondary: #3b4252;
-	--muted: #3b4252;
-	--muted-foreground: #d8dee9;
-	--accent: #434c5e;
-	--border: #434c5e;
-	--input: #434c5e;
-	--ring: #81a1c1;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="solarized"][data-awaex-theme-tint] {
-	--background: #002b36;
-	--foreground: #eee8d5;
-	--card: #073642;
-	--popover: #073642;
-	--primary: #b58900;
-	--primary-foreground: #002b36;
-	--secondary: #073642;
-	--muted: #073642;
-	--muted-foreground: #93a1a1;
-	--accent: #586e75;
-	--border: #586e75;
-	--input: #586e75;
-	--ring: #2aa198;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="dracula"][data-awaex-theme-tint] {
-	--background: #282a36;
-	--foreground: #f8f8f2;
-	--card: #343746;
-	--popover: #343746;
-	--primary: #bd93f9;
-	--primary-foreground: #282a36;
-	--secondary: #44475a;
-	--muted: #44475a;
-	--muted-foreground: #a9a9c0;
-	--accent: #44475a;
-	--border: #44475a;
-	--input: #44475a;
-	--ring: #ff79c6;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="gruvbox"][data-awaex-theme-tint] {
-	--background: #282828;
-	--foreground: #ebdbb2;
-	--card: #32302f;
-	--popover: #32302f;
-	--primary: #fabd2f;
-	--primary-foreground: #282828;
-	--secondary: #3c3836;
-	--muted: #3c3836;
-	--muted-foreground: #bdae93;
-	--accent: #504945;
-	--border: #504945;
-	--input: #504945;
-	--ring: #b8bb26;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="default-light"][data-awaex-theme-tint] {
-	--background: #ffffff;
-	--foreground: #0f172a;
-	--card: #f8fafc;
-	--popover: #f8fafc;
-	--primary: #2563eb;
-	--primary-foreground: #ffffff;
-	--secondary: #f1f5f9;
-	--muted: #f1f5f9;
-	--muted-foreground: #64748b;
-	--accent: #e2e8f0;
-	--border: #e2e8f0;
-	--input: #e2e8f0;
-	--ring: #94a3b8;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="alpine-milk"][data-awaex-theme-tint] {
-	--background: #f8fafc;
-	--foreground: #0f172a;
-	--card: #ffffff;
-	--popover: #ffffff;
-	--primary: #3b82f6;
-	--primary-foreground: #ffffff;
-	--secondary: #eef2f7;
-	--muted: #eef2f7;
-	--muted-foreground: #64748b;
-	--accent: #e2e8f0;
-	--border: #dbe3ee;
-	--input: #dbe3ee;
-	--ring: #93c5fd;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="buttercream-diner"][data-awaex-theme-tint] {
-	--background: #fffbeb;
-	--foreground: #451a03;
-	--card: #fff7ed;
-	--popover: #fff7ed;
-	--primary: #ea580c;
-	--primary-foreground: #ffffff;
-	--secondary: #fef3c7;
-	--muted: #fef3c7;
-	--muted-foreground: #92400e;
-	--accent: #fde68a;
-	--border: #fcd34d;
-	--input: #fcd34d;
-	--ring: #f59e0b;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="coastal-linen"][data-awaex-theme-tint] {
-	--background: #f0fdfa;
-	--foreground: #0f172a;
-	--card: #ffffff;
-	--popover: #ffffff;
-	--primary: #0d9488;
-	--primary-foreground: #ffffff;
-	--secondary: #ccfbf1;
-	--muted: #ccfbf1;
-	--muted-foreground: #115e59;
-	--accent: #99f6e4;
-	--border: #99f6e4;
-	--input: #99f6e4;
-	--ring: #5eead4;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="glacier-mint"][data-awaex-theme-tint] {
-	--background: #ecfdf5;
-	--foreground: #0f172a;
-	--card: #ffffff;
-	--popover: #ffffff;
-	--primary: #059669;
-	--primary-foreground: #ffffff;
-	--secondary: #d1fae5;
-	--muted: #d1fae5;
-	--muted-foreground: #065f46;
-	--accent: #a7f3d0;
-	--border: #a7f3d0;
-	--input: #a7f3d0;
-	--ring: #6ee7b7;
-}
-
-[data-awaex-settings="true"][data-awaex-theme-id="ivory"][data-awaex-theme-tint] {
-	--background: #fff7ed;
-	--foreground: #1c1917;
-	--card: #ffffff;
-	--popover: #ffffff;
-	--primary: #f97316;
-	--primary-foreground: #ffffff;
-	--secondary: #ffedd5;
-	--muted: #ffedd5;
-	--muted-foreground: #9a3412;
-	--accent: #fed7aa;
-	--border: #fed7aa;
-	--input: #fed7aa;
-	--ring: #fdba74;
 }

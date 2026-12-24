@@ -4,16 +4,12 @@
     @* ── Window ── *@
     @if (SettingsVisibility.IsVisible("interface.window"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Window")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Window")">
                 @if (SettingsVisibility.IsVisible("interface.window.titlebar_mode"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.window.titlebar_mode">
-                        <text class="awaex-set-label">@T("Titlebar Mode")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Titlebar Mode")" data-setting-id="interface.window.titlebar_mode">
                             <Select Value="@TitlebarMode" ValueChanged="SetTitlebarMode">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Titlebar Mode")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -22,35 +18,26 @@
                                     <SelectItem Value="Compact">@T("Compact")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.window.show_window_controls"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.window.show_window_controls">
-                        <text class="awaex-set-label">@T("Show Window Controls")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Show Window Controls")" data-setting-id="interface.window.show_window_controls">
                             <Switch Checked="@ShowWindowControls" CheckedChanged="SetShowWindowControls" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.window.ui_scale_factor"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.window.ui_scale_factor">
-                        <text class="awaex-set-label">@T("UI Scale Factor")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@ScaleFactor.ToString("0.00")</text>
-                            <Slider Class="awaex-set-slider" Min="0.5" Max="2" Step="0.05" Value="@ScaleFactor" ValueChanged="SetScaleFactor" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("UI Scale Factor")" data-setting-id="interface.window.ui_scale_factor">
+                            <SettingsValue Value="@ScaleFactor.ToString("0.00")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0.5" Max="2" Step="0.05" Value="@ScaleFactor" ValueChanged="SetScaleFactor" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.window.ui_font_family"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.window.ui_font_family">
-                        <text class="awaex-set-label">@T("UI Font Family")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("UI Font Family")" data-setting-id="interface.window.ui_font_family">
                             <Select Value="@FontFamily" ValueChanged="SetFontFamily">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("UI Font Family")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -60,30 +47,26 @@
                                     }
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.window.ui_font_weight"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.window.ui_font_weight">
-                        <text class="awaex-set-label">@T("UI Font Weight")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@FontWeight.ToString("0")</text>
-                            <Slider Class="awaex-set-slider" Min="100" Max="900" Step="100" Value="@FontWeight" ValueChanged="SetFontWeight" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("UI Font Weight")" data-setting-id="interface.window.ui_font_weight">
+                            <SettingsValue Value="@FontWeight.ToString("0")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="100" Max="900" Step="100" Value="@FontWeight" ValueChanged="SetFontWeight" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.window.sidebar_text_size"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.window.sidebar_text_size">
-                        <text class="awaex-set-label">@T("Sidebar Text Size")</text>
-                        <div class="min-w-0 gap-2 awaex-set-control awaex-set-size-control">
-                            <Kbd Class="shrink-0 awaex-set-kbd">Aa @SidebarTextSize.ToString("0")</Kbd>
-                            <div class="awaex-set-stepper">
-                                <div id="sidebar-text-size-step-up" class="awaex-set-stepper-btn" @onclick="StepSidebarTextSizeUp" aria-label="Increase sidebar text size">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="interface.window.sidebar_text_size">
+                        <text class="awaex-set-label text-sm">@T("Sidebar Text Size")</text>
+                        <div class="min-w-0 gap-2 awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden gap-[8px] min-w-[0]">
+                            <Kbd Class="shrink-0 min-w-[48px] shrink-0 justify-center">Aa @SidebarTextSize.ToString("0")</Kbd>
+                            <div class="awaex-set-stepper flex flex-col shrink-0 overflow-hidden border border-border rounded-[6px]">
+                                <div id="sidebar-text-size-step-up" class="awaex-set-stepper-btn flex items-center justify-center box-border w-[28px] h-[16px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-accent-foreground" @onclick="StepSidebarTextSizeUp" aria-label="Increase sidebar text size">
                                     <Icon Document="@LucideIcons.ChevronUp" Size="12px" />
                                 </div>
-                                <div id="sidebar-text-size-step-down" class="awaex-set-stepper-btn" @onclick="StepSidebarTextSizeDown" aria-label="Decrease sidebar text size">
+                                <div id="sidebar-text-size-step-down" class="awaex-set-stepper-btn flex items-center justify-center box-border w-[28px] h-[16px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-accent-foreground" @onclick="StepSidebarTextSizeDown" aria-label="Decrease sidebar text size">
                                     <Icon Document="@LucideIcons.ChevronDown" Size="12px" />
                                 </div>
                             </div>
@@ -92,29 +75,21 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.window.boomer_mode"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.window.boomer_mode">
-                        <text class="awaex-set-label">@T("Boomer Mode")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Boomer Mode")" data-setting-id="interface.window.boomer_mode">
                             <Switch Checked="@BoomerMode" CheckedChanged="SetBoomerMode" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @* ── Tabs ── *@
     @if (SettingsVisibility.IsVisible("interface.tabs"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Sidebar / Tabs")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Sidebar / Tabs")">
                 @if (SettingsVisibility.IsVisible("interface.tabs.tab_placement"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.tab_placement">
-                        <text class="awaex-set-label">@T("Sidebar / Tab Placement")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Sidebar / Tab Placement")" data-setting-id="interface.tabs.tab_placement">
                             <Select Value="@TabPlacement" ValueChanged="SetTabPlacement">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Sidebar / Tab Placement")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -124,19 +99,16 @@
                                     <SelectItem Value="Bottom">@T("Bottom")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-                <div class="awaex-set-hint">
+                <div class="awaex-set-hint text-xs text-muted-foreground">
                     <text>@T("Hiding the sidebar moves the tabs to the bar above the terminal. Left/Right keep the sidebar; Top/Bottom fold it.")</text>
                 </div>
                 @if (SettingsVisibility.IsVisible("interface.tabs.toolbar_behavior"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.toolbar_behavior">
-                        <text class="awaex-set-label">@T("Toolbar Behavior")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Toolbar Behavior")" data-setting-id="interface.tabs.toolbar_behavior">
                             <Select Value="@ToolbarBehavior" ValueChanged="SetToolbarBehavior">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Toolbar Behavior")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -145,43 +117,25 @@
                                     <SelectItem Value="Hidden">@T("Hidden")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.hide_tab_bar_when_there_s_only_one_tab"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.hide_tab_bar_when_there_s_only_one_tab">
-                        <text class="awaex-set-label">@T("Hide tab bar when there's only one tab")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Hide tab bar when there's only one tab")" data-setting-id="interface.tabs.hide_tab_bar_when_there_s_only_one_tab">
                             <Switch Checked="@HideTabBarSingle" CheckedChanged="SetHideTabBarSingle" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_close_on_hover"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.show_tab_close_on_hover">
-                        <text class="awaex-set-label">@T("Show Tab Close On Hover")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Show Tab Close On Hover")" data-setting-id="interface.tabs.show_tab_close_on_hover">
                             <Switch Checked="@ShowTabCloseOnHover" CheckedChanged="SetShowTabCloseOnHover" />
-                        </div>
-                    </div>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.warn_before_closing_tabs"))
-                {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.warn_before_closing_tabs">
-                        <text class="awaex-set-label">@T("Warn Before Closing Tabs")</text>
-                        <div class="awaex-set-control">
-                            <Switch Checked="@WarnBeforeClosingTabs" CheckedChanged="SetWarnBeforeClosingTabs" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.closing_last_tab"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.closing_last_tab">
-                        <text class="awaex-set-label">@T("Closing last tab")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Closing last tab")" data-setting-id="interface.tabs.closing_last_tab">
                             <Select Value="@ClosingLastTab" ValueChanged="SetClosingLastTab">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Closing last tab")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -190,26 +144,20 @@
                                     <SelectItem Value="Keep Open">@T("Keep Open")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_icons"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.show_tab_icons">
-                        <text class="awaex-set-label">@T("Show tab icons")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@ShowTabIcons.ToString("0")</text>
-                            <Slider Class="awaex-set-slider" Min="0" Max="8" Step="1" Value="@ShowTabIcons" ValueChanged="SetShowTabIcons" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Show tab icons")" data-setting-id="interface.tabs.show_tab_icons">
+                            <SettingsValue Value="@ShowTabIcons.ToString("0")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="8" Step="1" Value="@ShowTabIcons" ValueChanged="SetShowTabIcons" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.use_color_for_tab_icons"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.use_color_for_tab_icons">
-                        <text class="awaex-set-label">@T("Use color for tab icons")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Use color for tab icons")" data-setting-id="interface.tabs.use_color_for_tab_icons">
                             <Select Value="@TabIconColor" ValueChanged="SetTabIconColor">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Use color for tab icons")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -218,16 +166,13 @@
                                     <SelectItem Value="Active Only">@T("Active Only")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.shell_icon_theme"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.shell_icon_theme">
-                        <text class="awaex-set-label">@T("Shell icon theme")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Shell icon theme")" data-setting-id="interface.tabs.shell_icon_theme">
                             <Select Value="@ShellIconTheme" ValueChanged="SetShellIconTheme">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Shell icon theme")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -236,23 +181,22 @@
                                     <SelectItem Value="Minimal">@T("Minimal")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.program_icon_theme"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.program_icon_theme">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="interface.tabs.program_icon_theme">
                         <div class="flex min-w-0 flex-1 flex-col gap-1">
-                            <text class="awaex-set-label">@T("Program icon theme")</text>
-                            <text class="awaex-set-hint">@T("Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon. Shell icon theme overrides shell windows with shell icons instead of MacTahoe icons.")</text>
+                            <text class="awaex-set-label text-sm">@T("Program icon theme")</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@T("Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon. Shell icon theme overrides shell windows with shell icons instead of MacTahoe icons.")</text>
                             @if (IconThemeScanStatus.Length > 0)
                             {
-                                <text class="awaex-set-hint">@IconThemeScanStatus</text>
+                                <text class="awaex-set-hint text-xs text-muted-foreground">@IconThemeScanStatus</text>
                             }
                         </div>
-                        <div class="awaex-set-control awaex-set-control-fixed">
+                        <div class=" awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden flex-[0_0_auto]! ">
                             <Select Value="@ProgramIconTheme" ValueChanged="SetProgramIconTheme">
-                                <SelectTrigger Class="awaex-set-select awaex-set-select-theme">
+                                <SelectTrigger Class="awaex-set-select w-[190px] w-[210px]">
                                     <SelectValue Placeholder="@T("Program icon theme")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -268,34 +212,24 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.keep_go_to_tab_in_the_current_session"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.keep_go_to_tab_in_the_current_session">
-                        <text class="awaex-set-label">@T("Keep Go to Tab in the current session")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Keep Go to Tab in the current session")" data-setting-id="interface.tabs.keep_go_to_tab_in_the_current_session">
                             <Switch Checked="@KeepGoToTab" CheckedChanged="SetKeepGoToTab" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_shortcuts_while_holding_modifiers"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.show_tab_shortcuts_while_holding_modifiers">
-                        <text class="awaex-set-label">@T("Show tab shortcuts while holding modifiers")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Show tab shortcuts while holding modifiers")" data-setting-id="interface.tabs.show_tab_shortcuts_while_holding_modifiers">
                             <Switch Checked="@ShowTabShortcutModifiers" CheckedChanged="SetShowTabShortcutModifiers" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("interface.tabs.tab_shortcut_delay"))
                 {
-                    <div class="awaex-set-row" data-setting-id="interface.tabs.tab_shortcut_delay">
-                        <text class="awaex-set-label">@T("Tab shortcut delay")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@TabShortcutDelay.ToString("0")</text>
-                            <Slider Class="awaex-set-slider" Min="0" Max="2000" Step="50" Value="@TabShortcutDelay" ValueChanged="SetTabShortcutDelay" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Tab shortcut delay")" data-setting-id="interface.tabs.tab_shortcut_delay">
+                            <SettingsValue Value="@TabShortcutDelay.ToString("0")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="2000" Step="50" Value="@TabShortcutDelay" ValueChanged="SetTabShortcutDelay" />
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
 </div>
 
@@ -314,7 +248,6 @@
     [State] string _toolbarBehavior = SettingsStore.GetString("interface.toolbar_behavior", "Always Show");
     [State] bool _hideTabBarSingle = SettingsStore.GetBool("interface.hide_tab_bar_when_single", false);
     [State] bool _showTabCloseOnHover = SettingsStore.GetBool("interface.show_tab_close_on_hover", false);
-    [State] bool _warnBeforeClosingTabs = SettingsStore.GetBool("interface.warn_before_closing_tabs", true);
     [State] string _closingLastTab = SettingsStore.GetString("interface.closing_last_tab", "Close Session");
     [State] double _showTabIcons = SettingsStore.GetDouble("interface.show_tab_icons", 3);
     [State] string _tabIconColor = SettingsStore.GetString("interface.use_color_for_tab_icons", "Always");
@@ -454,13 +387,6 @@
         ShowTabCloseOnHover = value;
         SettingsStore.SetBool("interface.show_tab_close_on_hover", value);
         SettingsBridge.ApplyCommon?.Invoke();
-    }
-    void SetWarnBeforeClosingTabs(bool value)
-    {
-        WarnBeforeClosingTabs = value;
-        SettingsStore.SetBool("interface.warn_before_closing_tabs", value);
-        SettingsBridge.ApplyCommon?.Invoke();
-        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
     }
     void SetClosingLastTab(string value)
     {

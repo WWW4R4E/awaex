@@ -1,0 +1,12 @@
+@* 设置页只读值文本：统一数值/路径排版与动态字体缩放 hook。 *@
+@namespace awaex.Pages
+
+<text class="awaex-set-value text-[13px] text-muted-foreground tabular-nums text-right min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap @Class" @attributes="Rest">@Value</text>
+
+@code {
+    public string? Value { get; set; }
+    public string? Class { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+}

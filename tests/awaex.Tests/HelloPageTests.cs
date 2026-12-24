@@ -58,7 +58,7 @@ public sealed class HelloPageTests
 		foreach (var card in ThemePalette.Cards)
 		{
 			Assert.Contains(card.Name, text);
-			Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains(card.PreviewClass)));
+			Assert.NotNull(Find(root.RootElement, e => e.InlineStyle?.Contains(card.Background, StringComparison.OrdinalIgnoreCase) == true));
 		}
 	}
 

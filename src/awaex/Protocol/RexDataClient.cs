@@ -265,7 +265,8 @@ public sealed class RexDataClient : IAsyncDisposable
 			reason.Equals("block closed", StringComparison.OrdinalIgnoreCase);
 		if (streamEnded)
 		{
-			SetState(RexConnectionState.Error, string.IsNullOrEmpty(reason) ? "data stream ended" : reason);
+			// A closed block ends its data stream normally; it is not a connection error.
+			SetState(RexConnectionState.Disconnected, string.IsNullOrEmpty(reason) ? "data stream ended" : reason);
 			try { PermanentClosed?.Invoke(status, reason); } catch { }
 			return;
 		}

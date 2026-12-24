@@ -2,21 +2,21 @@
 
 @namespace awaex.Pages
 
-<div class="awaex-hello-page">
-    <div class="awaex-hello-center">
+<div class="awaex-hello-page flex flex-col items-center min-h-full pt-[24px] px-[24px] pb-[28px]">
+    <div class="flex flex-col items-center w-full my-[auto] mx-[0] gap-[8px]">
         @if (Step == 0)
         {
-            <div class="awaex-hello-emblem">
+            <div class="w-[96px] h-[96px] rounded-[24px] bg-[linear-gradient(135deg,_#ffb347_0%,_#ff6a3d_42%,_#c05cff_75%,_#57c7ff_100%)] flex items-center justify-center text-white shadow-[0_12px_32px_rgba(0,_0,_0,_0.35)] mb-[8px]">
                 <Icon Document="@SettingsIcons.Terminal" Size="44px" />
             </div>
-            <text class="awaex-hello-title">@L("hello.title")</text>
-            <text class="awaex-hello-subtitle">@L("hello.subtitle")</text>
-            <div class="awaex-hello-language">
-                <div class="awaex-hello-language-title">
+            <text class="text-[40px] font-extrabold tracking-[-0.02em] text-center">@L("hello.title")</text>
+            <text class="text-sm text-muted-foreground text-center max-w-[640px] leading-[1.45]">@L("hello.subtitle")</text>
+            <div class="flex flex-col items-center gap-[8px] mt-[10px]">
+                <div class="flex items-center gap-[6px] text-xs font-semibold text-muted-foreground">
                     <Icon Document="@SettingsIcons.Globe" Size="14px" />
                     <text>@L("hello.language")</text>
                 </div>
-                <div class="awaex-hello-language-options">
+                <div class="flex flex-wrap justify-center gap-[8px]">
                     @foreach (var option in LanguageService.Supported)
                     {
                         <div @key="option.Id" id="@("hello-language-" + option.Id)" class="@LanguageOptionClass(option.Id)" @onclick="() => SelectLanguage(option.Id)">
@@ -25,75 +25,75 @@
                     }
                 </div>
             </div>
-            <div class="awaex-hello-actions">
-                <div class="awaex-hello-pill" @onclick="Next">@L("hello.continue")</div>
+            <div class="flex items-center gap-[10px] mt-[12px]">
+                <div class="awaex-hello-pill py-[8px] px-[24px] rounded-full bg-primary text-primary-foreground text-sm font-semibold cursor-pointer" @onclick="Next">@L("hello.continue")</div>
             </div>
-            <div class="awaex-hello-skip" @onclick="SkipForNow">@L("hello.skip")</div>
+            <div class="mt-[8px] text-[13px] text-primary cursor-pointer" @onclick="SkipForNow">@L("hello.skip")</div>
         }
         else if (Step == 1)
         {
-            <div class="awaex-hello-emblem awaex-hello-emblem-sm">
+            <div class=" w-[96px] h-[96px] rounded-[24px] bg-[linear-gradient(135deg,_#ffb347_0%,_#ff6a3d_42%,_#c05cff_75%,_#57c7ff_100%)] flex items-center justify-center text-white shadow-[0_12px_32px_rgba(0,_0,_0,_0.35)] mb-[8px] w-[44px]! h-[44px]! rounded-[12px]! ">
                 <Icon Document="@LucideIcons.Settings" Size="24px" />
             </div>
-            <text class="awaex-hello-title awaex-hello-title-sm">@L("hello.customize.title")</text>
-            <text class="awaex-hello-subtitle">@L("hello.customize.subtitle")</text>
-            <div class="awaex-hello-panel">
-                <div class="awaex-hello-section">
-                    <text class="awaex-hello-section-title">@L("hello.colorScheme")</text>
-                    <div class="awaex-hello-grid">
+            <text class=" text-[40px] font-extrabold tracking-[-0.02em] text-center text-[26px]! ">@L("hello.customize.title")</text>
+            <text class="text-sm text-muted-foreground text-center max-w-[640px] leading-[1.45]">@L("hello.customize.subtitle")</text>
+            <div class="w-full max-w-[880px] mt-[8px] py-[14px] px-[20px] border border-border rounded-[8px] bg-card flex flex-col gap-[12px]">
+                <div class="awaex-hello-section flex flex-col gap-[8px]">
+                    <text class="text-[13px] font-semibold">@L("hello.colorScheme")</text>
+                    <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in ColorSchemes)
                         {
                             <div @key="o.Id" class="@OptionClass(ColorScheme, o.Id)" @onclick="() => SelectColorScheme(o.Id)">
-                                <div class="awaex-hello-preview @o.Preview">
-                                    <div class="awaex-hello-preview-line"></div>
-                                    <div class="awaex-hello-preview-line awaex-hello-preview-line-short"></div>
+                                <div class="w-full h-[36px] rounded-[6px] flex flex-col justify-center gap-[5px] p-[8px] @o.Preview">
+                                    <div class="awaex-hello-preview-line h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70"></div>
+                                    <div class=" awaex-hello-preview-line h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70 w-[42%]! "></div>
                                 </div>
-                                <text class="awaex-hello-option-label">@L(o.Label)</text>
+                                <text class="text-xs font-semibold text-center">@L(o.Label)</text>
                             </div>
                         }
                     </div>
                 </div>
-                <div class="awaex-hello-section">
-                    <text class="awaex-hello-section-title">@L("hello.interfaceStyle")</text>
-                    <div class="awaex-hello-grid">
+                <div class="awaex-hello-section flex flex-col gap-[8px]">
+                    <text class="text-[13px] font-semibold">@L("hello.interfaceStyle")</text>
+                    <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in InterfaceStyles)
                         {
                             <div @key="o.Id" class="@OptionClass(Backdrop, o.Id)" @onclick="() => SelectBackdrop(o.Id)">
-                                <div class="awaex-hello-preview @o.Preview">
-                                    <div class="awaex-hello-preview-line"></div>
-                                    <div class="awaex-hello-preview-line awaex-hello-preview-line-short"></div>
+                                <div class="w-full h-[36px] rounded-[6px] flex flex-col justify-center gap-[5px] p-[8px] @o.Preview">
+                                    <div class="awaex-hello-preview-line h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70"></div>
+                                    <div class=" awaex-hello-preview-line h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70 w-[42%]! "></div>
                                 </div>
-                                <text class="awaex-hello-option-label">@L(o.Label)</text>
+                                <text class="text-xs font-semibold text-center">@L(o.Label)</text>
                             </div>
                         }
                     </div>
                 </div>
-                <div class="awaex-hello-section">
-                    <text class="awaex-hello-section-title">@L("hello.toolbarLayout")</text>
-                    <div class="awaex-hello-grid">
+                <div class="awaex-hello-section flex flex-col gap-[8px]">
+                    <text class="text-[13px] font-semibold">@L("hello.toolbarLayout")</text>
+                    <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in ToolbarLayouts)
                         {
                             <div @key="o.Id" class="@OptionClass(ToolbarLayout, o.Id)" @onclick="() => SelectToolbarLayout(o.Id)">
-                                <div class="awaex-hello-preview awaex-hello-mini">
+                                <div class="w-full h-[36px] rounded-[6px] flex flex-col justify-center gap-[5px] p-[8px] awaex-hello-mini h-[40px] p-[0] overflow-hidden bg-background flex-row border border-border">
                                     @if (o.Id is "Top" or "Bottom")
                                     {
-                                        <div class="awaex-hello-mini-col">
+                                        <div class="flex flex-col w-full h-full">
                                             @if (o.Id == "Top")
                                             {
-                                                <div class="awaex-hello-mini-tabs">
-                                                    <span class="awaex-hello-mini-tab"></span>
-                                                    <span class="awaex-hello-mini-tab"></span>
+                                                <div class="flex items-center gap-[4px] h-[11px] py-[0] px-[6px] bg-muted shrink-0">
+                                                    <span class="w-[24px] h-[5px] rounded-[2px] bg-muted-foreground"></span>
+                                                    <span class="w-[24px] h-[5px] rounded-[2px] bg-muted-foreground"></span>
                                                 </div>
                                             }
-                                            <div class="awaex-hello-mini-body">
-                                                <div class="awaex-hello-preview-line"></div>
-                                                <div class="awaex-hello-preview-line awaex-hello-preview-line-short"></div>
+                                            <div class="flex flex-1 flex-col justify-center gap-[4px] py-[4px] px-[8px] min-w-[0]">
+                                                <div class="awaex-hello-preview-line h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70"></div>
+                                                <div class=" awaex-hello-preview-line h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70 w-[42%]! "></div>
                                             </div>
                                             @if (o.Id == "Bottom")
                                             {
-                                                <div class="awaex-hello-mini-tabs">
-                                                    <span class="awaex-hello-mini-tab"></span>
-                                                    <span class="awaex-hello-mini-tab"></span>
+                                                <div class="flex items-center gap-[4px] h-[11px] py-[0] px-[6px] bg-muted shrink-0">
+                                                    <span class="w-[24px] h-[5px] rounded-[2px] bg-muted-foreground"></span>
+                                                    <span class="w-[24px] h-[5px] rounded-[2px] bg-muted-foreground"></span>
                                                 </div>
                                             }
                                         </div>
@@ -102,68 +102,123 @@
                                     {
                                         @if (o.Id == "Left")
                                         {
-                                            <div class="awaex-hello-mini-side"></div>
+                                            <div class="w-[26px] shrink-0 bg-border"></div>
                                         }
-                                        <div class="awaex-hello-mini-body">
-                                            <div class="awaex-hello-preview-line"></div>
-                                            <div class="awaex-hello-preview-line awaex-hello-preview-line-short"></div>
+                                        <div class="flex flex-1 flex-col justify-center gap-[4px] py-[4px] px-[8px] min-w-[0]">
+                                            <div class="awaex-hello-preview-line h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70"></div>
+                                            <div class=" awaex-hello-preview-line h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70 w-[42%]! "></div>
                                         </div>
                                         @if (o.Id == "Right")
                                         {
-                                            <div class="awaex-hello-mini-side"></div>
+                                            <div class="w-[26px] shrink-0 bg-border"></div>
                                         }
                                     }
                                 </div>
-                                <text class="awaex-hello-option-label">@L(o.Label)</text>
+                                <text class="text-xs font-semibold text-center">@L(o.Label)</text>
                             </div>
                         }
                     </div>
                 </div>
-                <div class="awaex-hello-section">
-                    <text class="awaex-hello-section-title">@L("hello.darkTheme")</text>
-                    <div class="awaex-hello-grid">
+                <div class="awaex-hello-section flex flex-col gap-[8px]">
+                    <text class="text-[13px] font-semibold">@L("hello.darkTheme")</text>
+                    <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in ThemePalette.DarkCards)
                         {
                             <div @key="o.Id" class="@OptionClass(DarkTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
-                                <div class="awaex-hello-preview @o.PreviewClass awaex-hello-theme-preview">
-                                    <text class="awaex-hello-theme-aa">Aa</text>
-                                    <div class="awaex-hello-theme-dots">
+                                <div class="w-full h-[36px] rounded-[6px] flex flex-col justify-center gap-[5px] p-[8px] flex-row items-center justify-between" style="@o.PreviewStyle">
+                                    <text class="text-[20px] font-bold">Aa</text>
+                                    <div class="flex gap-[4px]">
                                         @foreach (var dot in o.Swatches)
                                         {
-                                            <span @key="dot" class="awaex-hello-theme-dot" style="@("background:" + dot)"></span>
+                                            <span @key="dot" class="w-[8px] h-[8px] rounded-full" style="@("background:" + dot)"></span>
                                         }
                                     </div>
                                 </div>
-                                <text class="awaex-hello-option-label">@T(o.Name)</text>
+                                <text class="text-xs font-semibold text-center">@T(o.Name)</text>
                             </div>
                         }
                     </div>
                 </div>
-                <div class="awaex-hello-section">
-                    <text class="awaex-hello-section-title">@L("hello.lightTheme")</text>
-                    <div class="awaex-hello-grid">
+                <div class="awaex-hello-section flex flex-col gap-[8px]">
+                    <text class="text-[13px] font-semibold">@L("hello.lightTheme")</text>
+                    <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in ThemePalette.LightCards)
                         {
                             <div @key="o.Id" class="@OptionClass(LightTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
-                                <div class="awaex-hello-preview @o.PreviewClass awaex-hello-theme-preview">
-                                    <text class="awaex-hello-theme-aa">Aa</text>
-                                    <div class="awaex-hello-theme-dots">
+                                <div class="w-full h-[36px] rounded-[6px] flex flex-col justify-center gap-[5px] p-[8px] flex-row items-center justify-between" style="@o.PreviewStyle">
+                                    <text class="text-[20px] font-bold">Aa</text>
+                                    <div class="flex gap-[4px]">
                                         @foreach (var dot in o.Swatches)
                                         {
-                                            <span @key="dot" class="awaex-hello-theme-dot" style="@("background:" + dot)"></span>
+                                            <span @key="dot" class="w-[8px] h-[8px] rounded-full" style="@("background:" + dot)"></span>
                                         }
                                     </div>
                                 </div>
-                                <text class="awaex-hello-option-label">@T(o.Name)</text>
+                                <text class="text-xs font-semibold text-center">@T(o.Name)</text>
                             </div>
                         }
                     </div>
                 </div>
             </div>
-            <div class="awaex-hello-actions">
-                <div class="awaex-hello-back" @onclick="Back">@L("hello.back")</div>
-                <div class="awaex-hello-pill" @onclick="Finish">@L("hello.continue")</div>
+            <div class="flex items-center gap-[10px] mt-[12px]">
+                <div class="w-[36px] h-[36px] rounded-full bg-muted flex items-center justify-center cursor-pointer" @onclick="Back">@L("hello.back")</div>
+                <div class="awaex-hello-pill py-[8px] px-[24px] rounded-full bg-primary text-primary-foreground text-sm font-semibold cursor-pointer" @onclick="Next">@L("hello.continue")</div>
             </div>
+        }
+        else if (Step == 2)
+        {
+            <div class="w-[96px] h-[96px] rounded-[24px] bg-[linear-gradient(135deg,_#ffb347_0%,_#ff6a3d_42%,_#c05cff_75%,_#57c7ff_100%)] flex items-center justify-center text-white shadow-[0_12px_32px_rgba(0,_0,_0,_0.35)] mb-[8px] w-[44px]! h-[44px]! rounded-[12px]! ">
+                <Icon Document="@SettingsIcons.Terminal" Size="24px" />
+            </div>
+            <text class="text-[26px]! font-extrabold tracking-[-0.02em] text-center">@L("hello.server.title")</text>
+            <text class="text-sm text-muted-foreground text-center max-w-[640px] leading-[1.45]">@L("hello.server.subtitle")</text>
+            <div class="flex flex-col gap-[10px] w-full max-w-[560px]">
+                <div class="@RuntimeOptionClass(Runtime, ServerCatalog.RuntimeManaged)" @onclick="() => SelectRuntime(ServerCatalog.RuntimeManaged)">
+                    <div class="flex items-center gap-[8px]">
+                        <text class="text-sm font-semibold">@L("hello.server.managed")</text>
+                        <span class="text-[11px] font-semibold py-[2px] px-[8px] rounded-full bg-primary/15 text-primary">@L("hello.server.recommended")</span>
+                    </div>
+                    <text class="text-xs text-muted-foreground">@(L("hello.server.managedHint") + " " + RexRuntime.Pinned.Version + " · " + RexRuntime.Pinned.ApiRevision)</text>
+                    @if (Runtime == ServerCatalog.RuntimeManaged)
+                    {
+                        <RexEulaConsent />
+                    }
+                </div>
+                <div class="@RuntimeOptionClass(Runtime, ServerCatalog.RuntimeBringYourOwn)" @onclick="() => SelectRuntime(ServerCatalog.RuntimeBringYourOwn)">
+                    <text class="text-sm font-semibold">@L("hello.server.own")</text>
+                    <text class="text-xs text-muted-foreground">@L("hello.server.ownHint")</text>
+                    @if (Runtime == ServerCatalog.RuntimeBringYourOwn)
+                    {
+                        @if (DetectedRex.Length > 0)
+                        {
+                            <text class="text-xs text-primary mt-[4px] font-mono">@TFormat("Detected local Rex: {0}", DetectedRex)</text>
+                        }
+                        else
+                        {
+                            <div class="flex items-center gap-[8px] mt-[6px]">
+                                <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@T("Path to rex executable…")" Class="min-w-0 flex-1 font-mono text-xs" />
+                                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
+                                    <Icon Document="@LucideIcons.Folder" Size="16px" />
+                                </Button>
+                            </div>
+                            <text class="text-xs text-muted-foreground">@T("Leave empty to auto-detect a local Rex server or connect to a remote server.")</text>
+                        }
+                    }
+                </div>
+                @if (Downloading)
+                {
+                    <text class="text-xs text-muted-foreground text-center">@DownloadHint</text>
+                }
+                @if (DownloadError.Length > 0)
+                {
+                    <text class="text-xs text-destructive text-center">@DownloadError</text>
+                }
+            </div>
+            <div class="flex items-center gap-[10px] mt-[12px]">
+                <div class="w-[36px] h-[36px] rounded-full bg-muted flex items-center justify-center cursor-pointer" @onclick="Back">@L("hello.back")</div>
+                <div class="awaex-hello-pill py-[8px] px-[24px] rounded-full bg-primary text-primary-foreground text-sm font-semibold cursor-pointer" @onclick="FinishServer">@L("hello.continue")</div>
+            </div>
+            <div class="mt-[8px] text-[13px] text-primary cursor-pointer" @onclick="SkipServer">@L("hello.skip")</div>
         }
     </div>
 </div>
@@ -184,14 +239,14 @@
 
     static readonly Option[] ColorSchemes =
         [
-        new("Auto", "hello.option.auto", "awaex-hello-preview-auto"),
-        new("Dark", "hello.option.dark", "awaex-hello-preview-dark"),
-        new("Light", "hello.option.light", "awaex-hello-preview-light"),
+        new("Auto", "hello.option.auto", "bg-[linear-gradient(135deg,_#1e293b_50%,_#f8fafc_50%)]"),
+        new("Dark", "hello.option.dark", "bg-[#1e293b]"),
+        new("Light", "hello.option.light", "awaex-hello-preview-light bg-[#f8fafc]"),
         ];
     static readonly Option[] InterfaceStyles =
         [
-        new("Mica", "hello.option.mica", "awaex-hello-preview-mica"),
-        new("Acrylic", "hello.option.acrylic", "awaex-hello-preview-acrylic"),
+        new("Mica", "hello.option.mica", "bg-[linear-gradient(135deg,_#1f2233,_#2d2b45)]"),
+        new("Acrylic", "hello.option.acrylic", "bg-[linear-gradient(135deg,_#241d36,_#3a2b52)]"),
         ];
     static readonly Option[] ToolbarLayouts =
         [
@@ -207,6 +262,12 @@
     [State] string _toolbarLayout = "Right";
     [State] string _lightTheme = ThemePalette.ForMode(false);
     [State] string _darkTheme = ThemePalette.ForMode(true);
+    [State] string _runtime = ServerCatalog.RuntimeMode;
+    [State] string _detectedRex = string.Empty;
+    [State] string _executablePath = ServerCatalog.ExecutablePath;
+    [State] bool _downloading;
+    [State] double _downloadProgress;
+    [State] string _downloadError = string.Empty;
 
     protected override void OnMount()
     {
@@ -216,12 +277,15 @@
         Reactive.Batch(() =>
         {
             Step = InitialStep;
+            Runtime = ServerCatalog.RuntimeMode;
             ColorScheme = SettingsStore.GetString(ThemePalette.KeyAppearance, "Auto");
             Backdrop = SettingsStore.GetString("themes.window_backdrop", WindowAppearance.DefaultBackdrop);
             ToolbarLayout = SettingsStore.GetString("interface.tab_placement", "Right");
             LightTheme = ThemePalette.ForMode(false);
             DarkTheme = ThemePalette.ForMode(true);
+            ExecutablePath = ServerCatalog.ExecutablePath;
         });
+        if (InitialStep == 2) DiscoverLocalRex();
     }
 
     protected override void OnUnmount()
@@ -242,12 +306,82 @@
         return LanguageService.Translate(source, Language);
     }
 
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
     string OptionClass(string selected, string id) =>
-        "awaex-hello-option" + (string.Equals(selected, id, StringComparison.Ordinal) ? " awaex-hello-option-active" : string.Empty);
+        "awaex-hello-option flex flex-col items-center gap-[6px] w-[126px] p-[8px] rounded-[8px] border-[2px] border-transparent cursor-pointer" + (string.Equals(selected, id, StringComparison.Ordinal) ? " border-primary" : string.Empty);
 
     string LanguageOptionClass(string id) =>
-        "awaex-hello-language-option" +
-        (string.Equals(id, Language, StringComparison.Ordinal) ? " awaex-hello-language-option-active" : string.Empty);
+        "py-[6px] px-[16px] rounded-full border border-border bg-[#7f7f7f]/10 text-foreground text-[13px] cursor-pointer hover:bg-[#7f7f7f]/20" +
+        (string.Equals(id, Language, StringComparison.Ordinal) ? " awaex-hello-language-option-active border-primary! bg-accent text-primary font-semibold" : string.Empty);
+
+    string RuntimeOptionClass(string selected, string id) =>
+        "flex flex-col gap-[4px] py-[12px] px-[16px] rounded-[8px] border-[2px] border-transparent cursor-pointer bg-[#7f7f7f]/8 hover:bg-[#7f7f7f]/14" +
+        (string.Equals(selected, id, StringComparison.Ordinal) ? " border-primary! bg-primary/10" : string.Empty);
+
+    /// <summary>Auto-detect an existing Rex executable or local Rex server endpoint.</summary>
+    void DiscoverLocalRex()
+    {
+        try
+        {
+            var exe = ServerCatalog.ResolveExecutablePath(ServerCatalog.ExecutablePath,
+                Environment.GetEnvironmentVariable);
+            if (!string.IsNullOrWhiteSpace(exe) && File.Exists(exe))
+            {
+                DetectedRex = exe;
+                return;
+            }
+            var endpoint = RexLocalEndpoint.Resolve();
+            DetectedRex = RexLocalEndpoint.IsAvailable(endpoint) ? endpoint : string.Empty;
+        }
+        catch { DetectedRex = string.Empty; }
+    }
+
+    void OnExecutablePathChanged(string? value)
+    {
+        ExecutablePath = value ?? string.Empty;
+        ServerCatalog.ExecutablePath = ExecutablePath;
+    }
+
+    async void OnBrowseExecutable()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            DownloadError = T("File selection is not supported on this platform.");
+            return;
+        }
+        var result = await files.PickFilesAsync(new FilePickerOptions
+        {
+            Title = T("Choose the rex executable…"),
+            AllowMultiple = false,
+        });
+        if (!result.IsOk)
+        {
+            if (result.Status != PickerStatus.Cancelled)
+                DownloadError = T("Could not choose the rex executable.");
+            return;
+        }
+        string? path = null;
+        if (result.Value is not null)
+            foreach (var file in result.Value) { path = file.Path; break; }
+        if (string.IsNullOrWhiteSpace(path)) return;
+        OnExecutablePathChanged(path);
+        DownloadError = string.Empty;
+    }
+
+    [Computed] string DownloadHint
+    {
+        get
+        {
+            _ = DownloadProgress;
+            return TFormat("Downloading Rex Server {0}…", (int)(DownloadProgress * 100) + "%");
+        }
+    }
 
     void OnServiceLanguageChanged(string id) => Language = id;
     void SelectLanguage(string id) => LanguageService.SetLanguage(id);
@@ -279,9 +413,74 @@
         else LightTheme = value;
     }
 
-    void Next() => Step = Math.Min(1, Reactive.Untrack(() => Step) + 1);
+    void Next()
+    {
+        int next = Math.Min(2, Reactive.Untrack(() => Step) + 1);
+        Step = next;
+        if (next == 2) DiscoverLocalRex();
+    }
+
     void Back() => Step = Math.Max(0, Reactive.Untrack(() => Step) - 1);
     void SkipForNow() => Finish();
+
+    void SelectRuntime(string value)
+    {
+        if (Downloading || string.Equals(Reactive.Untrack(() => Runtime), value, StringComparison.Ordinal)) return;
+        Runtime = value;
+        if (value == ServerCatalog.RuntimeBringYourOwn) DiscoverLocalRex();
+    }
+
+    void SkipServer()
+    {
+        ServerCatalog.RuntimeMode = ServerCatalog.RuntimeBringYourOwn;
+        Finish();
+    }
+
+    async void FinishServer()
+    {
+        if (Downloading) return;
+        string mode = Reactive.Untrack(() => Runtime);
+        if (mode == ServerCatalog.RuntimeManaged && !RexRuntime.IsInstalled(Environment.GetEnvironmentVariable) &&
+            !ServerCatalog.EulaAccepted)
+        {
+            DownloadError = T("Please accept the Rex End User License Agreement before downloading.");
+            return;
+        }
+        string customExecutable = Reactive.Untrack(() => ExecutablePath);
+        ServerCatalog.RuntimeMode = mode;
+        if (mode == ServerCatalog.RuntimeBringYourOwn && !string.IsNullOrWhiteSpace(customExecutable))
+            ServerCatalog.ExecutablePath = customExecutable;
+        if (mode == ServerCatalog.RuntimeManaged &&
+            !RexRuntime.IsInstalled(Environment.GetEnvironmentVariable))
+        {
+            Downloading = true;
+            DownloadError = string.Empty;
+            DownloadProgress = 0;
+            try
+            {
+                await RexRuntime.InstallAsync(new Progress<double>(p => PostToUi(() => DownloadProgress = p)));
+                Downloading = false;
+                Finish();
+            }
+            catch (Exception ex)
+            {
+                PostToUi(() =>
+                {
+                    Downloading = false;
+                    DownloadError = TFormat("Could not download Rex Server: {0}", ex.Message);
+                });
+            }
+            return;
+        }
+        Finish();
+    }
+
+    void PostToUi(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess()) dispatcher.Post(action);
+        else action();
+    }
 
     void Finish()
     {

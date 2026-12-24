@@ -17,7 +17,7 @@
             {
                 <div class="@TopbarClass">
                     @* 会话名是打开会话切换器的按钮，折叠后仍可换会话。 *@
-                    <div class="awaex-topbar-session" @onclick="OpenSessionSwitcher" aria-label="切换会话">
+                    <div class="flex h-[30px] max-w-[180px] shrink-0 cursor-pointer items-center gap-[6px] rounded-full bg-accent px-[10px] py-[0] text-accent-foreground awaex-topbar-session" @onclick="OpenSessionSwitcher" aria-label="切换会话">
                         <Icon Document="@SettingsIcons.Terminal" Size="14px" />
                         <text class="min-w-0 truncate text-xs">@WorkspaceLabel</text>
                         @if (Sessions.Count > 1)
@@ -26,13 +26,13 @@
                         }
                     </div>
                     @* 侧栏里的窗口行原样搬到顶部，active pill 尾部是 TabEditor。 *@
-                    <div class="awaex-topbar-tabs">
+                    <div class="flex h-[40px] min-w-[0] flex-1 items-center gap-[6px] overflow-x-auto overflow-y-hidden awaex-topbar-tabs">
                         @if (ShowHello)
                         {
                             <div @key="WelcomeTabKey" class="@WelcomeTabClass" @onclick="SelectWelcomeTab" aria-label="Welcome, @Environment.UserName">
                                 <Icon Document="@SettingsIcons.Terminal" Size="12px" />
                                 <text class="min-w-0 flex-1 truncate text-xs">Welcome, @Environment.UserName</text>
-                                <div class="awaex-welcome-close" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
+                                <div class="flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-[13px] text-muted-foreground hover:bg-[#7f7f7f]/22 hover:text-foreground" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
                             </div>
                         }
                         @for (int i = 0; i < Windows.Count; i++)
@@ -42,7 +42,7 @@
                                 <span class="@IconClass(w)">
                                     @if (ShellGlyph(w) is { } shellGlyph)
                                     {
-                                        <text class="awaex-shell-glyph">@shellGlyph</text>
+                                        <text class="text-xs leading-none">@shellGlyph</text>
                                     }
                                     else if (ThemeProgramIcon(w) is { } themeIcon)
                                     {
@@ -52,7 +52,7 @@
                                         }
                                         else if (themeIcon.Image is not null)
                                         {
-                                            <img src="@themeIcon.Image" class="awaex-session-mark" alt="" />
+                                            <img src="@themeIcon.Image" class="h-[16px] w-[16px] object-contain" alt="" />
                                         }
                                     }
                                     else
@@ -61,8 +61,8 @@
                                     }
                                 </span>
                                 <text class="min-w-0 flex-1 truncate text-xs">@WindowPresentation.TitleParts(w).Main</text>
-                                <span class="awaex-tab-shortcut-badge">@(i < 8 ? (i + 1).ToString() : "9")</span>
-                                @if (w.Status is not null)
+                                <span class="hidden! h-[14px] min-w-[14px] items-center justify-center rounded-[3px] bg-muted px-[3px] py-[0] text-[10px] leading-none text-muted-foreground awaex-tab-shortcut-badge">@(i < 8 ? (i + 1).ToString() : "9")</span>
+                                @if (WindowPresentation.ActivityTone(w) is not null)
                                 {
                                     <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
                                 }
@@ -76,7 +76,7 @@
                         }
                         @if (Windows.Count == 0)
                         {
-                            <text class="awaex-topbar-empty">@StatusMessage</text>
+                            <text class="shrink-0 text-xs text-muted-foreground awaex-topbar-empty">@StatusMessage</text>
                         }
                     </div>
                     @if (ActionHint.Length != 0)
@@ -93,10 +93,10 @@
                     </div>
                 </div>
             }
-            <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden awaex-terminal-host" @ref="_terminalHost" tabindex="0" @onpointerdown="OnTerminalPointerDown">
+            <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host" @ref="_terminalHost" tabindex="0" @onpointerdown="OnTerminalPointerDown">
                 @if (WelcomeSelected)
                 {
-                    <div class="awaex-hello-host">
+                    <div class="absolute inset-[0] z-[30] overflow-y-auto overscroll-contain bg-background text-foreground awaex-hello-host">
                         <HelloPage OnFinish="FinishHello" OnOpenSettings="OpenSettings" />
                     </div>
                 }
@@ -109,22 +109,44 @@
                             <div @key="p.BlockId" id="@PaneElementId(p.BlockId)" class="@PaneClass(p)" style="@PaneStyle(p)" @onpointerenter="() => OnPanePointerEnter(p.BlockId)" @onpointerdown="OnPanePointerDown" @onpointermove="OnPanePointerMove" @onpointerup="OnPanePointerUp" @onpointercancel="OnPanePointerCancel">
                                 @if (p.Float is not null)
                                 {
-                                    <div id="@FloatHeaderId(p.BlockId)" class="awaex-float-header" @onpointerdown="OnFloatHeaderPointerDown" @onpointermove="OnFloatHeaderPointerMove" @onpointerup="OnFloatHeaderPointerUp" @onpointercancel="OnFloatHeaderPointerCancel">
-                                        <text class="awaex-float-title">@FloatTitle(p)</text>
-                                        <div class="awaex-float-actions">
-                                            <div id="@FloatMinId(p.BlockId)" class="awaex-float-btn" @onpointerdown="StopPointerEvent" @onclick="OnFloatMinimizeClick" aria-label="最小化浮动面板">–</div>
-                                            <div id="@FloatCloseId(p.BlockId)" class="awaex-float-btn" @onpointerdown="StopPointerEvent" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">×</div>
+                                    <div id="@FloatHeaderId(p.BlockId)" class="absolute top-0 right-0 left-0 z-[2] box-border flex h-[22px] w-auto cursor-grab touch-none items-center justify-between gap-[6px] border-b border-border bg-card p-[0_6px] text-foreground select-none active:cursor-grabbing awaex-float-header" @onpointerdown="OnFloatHeaderPointerDown" @onpointermove="OnFloatHeaderPointerMove" @onpointerup="OnFloatHeaderPointerUp" @onpointercancel="OnFloatHeaderPointerCancel">
+                                        <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap awaex-float-title">@FloatTitle(p)</text>
+                                        <div class="flex shrink-0 items-center gap-[2px]">
+                                            <div id="@FloatMinId(p.BlockId)" class="inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[4px] text-xs leading-none text-muted-foreground hover:bg-accent hover:text-accent-foreground" @onpointerdown="StopPointerEvent" @onclick="OnFloatMinimizeClick" aria-label="最小化浮动面板">–</div>
+                                            <div id="@FloatCloseId(p.BlockId)" class="inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[4px] text-xs leading-none text-muted-foreground hover:bg-accent hover:text-accent-foreground" @onpointerdown="StopPointerEvent" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">×</div>
                                         </div>
                                     </div>
-                                    <div class="awaex-float-body">@(p.Canvas.Element)</div>
-                                    <div id="@FloatGripId(p.BlockId)" class="awaex-float-resize-grip" @onpointerdown="OnFloatGripPointerDown" @onpointermove="OnFloatResizePointerMove" @onpointerup="OnFloatResizePointerUp" @onpointercancel="OnFloatResizePointerCancel" aria-label="调整浮动面板大小"></div>
+                                    <div class="absolute top-[22px] right-0 bottom-0 left-0 h-auto w-auto overflow-hidden awaex-float-body">
+                                        @(p.Canvas.Element)
+                                        @if (ShowPaneError && p.IsFocused)
+                                        {
+                                            <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
+                                        }
+                                        @if (ComposeBlockId == p.BlockId)
+                                        {
+                                            <div class="awaex-pane-compose-host">
+                                                <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
+                                            </div>
+                                        }
+                                    </div>
+                                    <div id="@FloatGripId(p.BlockId)" class="absolute right-0 bottom-0 z-[3] h-[14px] w-[14px] cursor-nwse-resize touch-none bg-[linear-gradient(135deg,transparent_50%,var(--muted-foreground)_50%,var(--muted-foreground)_62%,transparent_62%,transparent_75%,var(--muted-foreground)_75%,var(--muted-foreground)_87%,transparent_87%)] awaex-float-resize-grip" @onpointerdown="OnFloatGripPointerDown" @onpointermove="OnFloatResizePointerMove" @onpointerup="OnFloatResizePointerUp" @onpointercancel="OnFloatResizePointerCancel" aria-label="调整浮动面板大小"></div>
                                 }
                                 else
                                 {
                                     @(p.Canvas.Element)
                                     @if (TiledCount() > 1)
                                     {
-                                        <div id="@PaneHandleId(p.BlockId)" class="awaex-pane-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel" aria-label="拖动停靠面板"></div>
+                                        <div id="@PaneHandleId(p.BlockId)" class="absolute top-[2px] right-[2px] z-[5] h-[18px] w-[18px] cursor-grab touch-none rounded-[4px] bg-[#7f7f7f]/18 bg-[radial-gradient(rgba(160,160,160,0.9)_1px,transparent_1px)] bg-[length:5px_5px] opacity-55 hover:bg-[#7f7f7f]/32 hover:opacity-100 awaex-pane-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel" aria-label="拖动停靠面板"></div>
+                                    }
+                                    @if (ShowPaneError && p.IsFocused)
+                                    {
+                                        <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
+                                    }
+                                    @if (ComposeBlockId == p.BlockId)
+                                    {
+                                        <div class="awaex-pane-compose-host">
+                                            <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
+                                        </div>
                                     }
                                 }
                             </div>
@@ -136,46 +158,31 @@
                     }
                     else if (CanvasReady && _controller?.Canvas is not null)
                     {
-                        <div class="awaex-terminal-pane" style="left:0;top:0;width:100%;height:100%;">@_controller.Canvas.Element</div>
+                        <div class="absolute overflow-hidden awaex-terminal-pane" style="left:0;top:0;width:100%;height:100%;">
+                            @_controller.Canvas.Element
+                            @if (ShowPaneError)
+                            {
+                                <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
+                            }
+                        </div>
                     }
-                    <div @ref="_dragGuide" class="awaex-pane-drag-guide"></div>
-                    <div @ref="_dockGuide" class="awaex-pane-dock-guide"></div>
+                    <div @ref="_dragGuide" class="pointer-events-none absolute z-[210] hidden bg-ring"></div>
+                    <div @ref="_dockGuide" class="pointer-events-none absolute z-[220] box-border hidden border border-ring bg-[#6366f1]/28"></div>
                     @foreach (var f in Floats)
                     {
                         if (f.Minimized && !string.IsNullOrEmpty(f.BlockId))
                         {
-                            <div @key="FloatKey(f)" class="awaex-float-minimized-chip">
-                                <text class="awaex-float-minimized-label">@FloatLabel(f)</text>
-                                <div id="@FloatRestoreId(f.BlockId!)" class="awaex-float-btn" @onclick="OnFloatRestoreClick" aria-label="还原浮动面板">▢</div>
-                                <div id="@FloatCloseId(f.BlockId!)" class="awaex-float-btn" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">×</div>
+                            <div @key="FloatKey(f)" class="absolute top-[6px] right-[6px] z-[230] flex max-w-[220px] items-center gap-[4px] rounded-[6px] border border-border bg-card px-[6px] py-[3px] text-foreground shadow-[0_4px_12px_rgba(0,_0,_0,_0.25)] awaex-float-minimized-chip">
+                                <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap">@FloatLabel(f)</text>
+                                <div id="@FloatRestoreId(f.BlockId!)" class="inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[4px] text-xs leading-none text-muted-foreground hover:bg-accent hover:text-accent-foreground" @onclick="OnFloatRestoreClick" aria-label="还原浮动面板">▢</div>
+                                <div id="@FloatCloseId(f.BlockId!)" class="inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[4px] text-xs leading-none text-muted-foreground hover:bg-accent hover:text-accent-foreground" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">×</div>
                             </div>
                         }
                     }
                     @if (FindOpen)
                     {
-                        <div class="awaex-findbar-host">
+                        <div class="absolute top-[8px] right-[12px] z-[6] awaex-findbar-host">
                             <FindBar Query="@FindQuery" Total="@FindTotal" Selected="@FindSelected" Regex="@FindRegex" CaseSensitive="@FindCaseSensitive" QueryChanged="@OnFindQueryChanged" Next="@FindNext" Previous="@FindPrevious" Close="@CloseFind" RegexChanged="@OnFindRegexChanged" CaseSensitiveChanged="@OnFindCaseSensitiveChanged" />
-                        </div>
-                    }
-                    @if (ShowErrorOverlay)
-                    {
-                        <div class="absolute inset-0 flex items-center justify-center bg-background/85 p-6">
-                            <Card Class="w-full max-w-sm awaex-dialog-card">
-                                <CardHeader>
-                                    <CardTitle>连接已断开</CardTitle>
-                                    <CardDescription>@StatusMessage</CardDescription>
-                                </CardHeader>
-                                <CardContent Class="flex flex-col gap-3">
-                                    <text class="text-xs text-muted-foreground">@Endpoint</text>
-                                    <div class="flex items-center gap-2">
-                                        <Button Variant="ButtonVariant.Default" @onclick="OnReconnectClick">
-                                            <Icon Document="@LucideIcons.RefreshCw" Size="16px" />
-                                            <text>重新连接</text>
-                                        </Button>
-                                        <Button Variant="ButtonVariant.Outline" @onclick="OpenSettings">设置</Button>
-                                    </div>
-                                </CardContent>
-                            </Card>
                         </div>
                     }
                 }
@@ -202,17 +209,17 @@
                             <div @key="WelcomeTabKey" class="@WelcomeRowClass" @onclick="SelectWelcomeTab">
                                 <Icon Document="@SettingsIcons.Terminal" Size="12px" />
                                 <text class="min-w-0 flex-1 truncate">Welcome, @Environment.UserName</text>
-                                <div class="awaex-welcome-close" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
+                                <div class="flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-[13px] text-muted-foreground hover:bg-[#7f7f7f]/22 hover:text-foreground" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
                             </div>
                         }
                         @foreach (var g in sessionGroups)
                         {
-                            <div @key="g.Id" class="awaex-session-group">
+                            <div @key="g.Id" class="mb-[14px]">
                                 <div class="@SessionHeaderClass(g)" @onclick="() => OnSessionHeaderClick(g.Id)" @ondblclick="() => StartSessionRename(g.Id)">
                                     @if (RenamingSessionId == g.Id)
                                     {
                                         <div class="flex min-w-0 flex-1" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-                                            <Input Value="@SessionRenameDraft" ValueChanged="OnSessionRenameChanged" OnSubmit="CommitSessionRename" Class="awaex-session-rename-input" aria-label="Rename session" />
+                                            <Input Value="@SessionRenameDraft" ValueChanged="OnSessionRenameChanged" OnSubmit="CommitSessionRename" Class="box-border h-[26px] w-full rounded-[4px] border border-border bg-background px-[6px] py-[0] text-[13px]" aria-label="Rename session" />
                                         </div>
                                     }
                                     else
@@ -224,28 +231,28 @@
                                 {
                                     <div @key="w.Id" class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSessionWindowClick(g.Id, w.Id)">
                                         <span class="@IconClass(w)">
-                                    @if (ShellGlyph(w) is { } shellGlyph)
-                                    {
-                                        <text class="awaex-shell-glyph">@shellGlyph</text>
-                                    }
-                                    else if (ThemeProgramIcon(w) is { } themeIcon)
-                                    {
-                                        @if (themeIcon.Vector is not null)
-                                        {
-                                            <Icon Document="@themeIcon.Vector" Size="16px" />
-                                        }
-                                        else if (themeIcon.Image is not null)
-                                        {
-                                            <img src="@themeIcon.Image" class="awaex-session-mark" alt="" />
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <Icon Document="@SettingsIcons.Terminal" Size="14px" />
-                                    }
-                                </span>
+                                            @if (ShellGlyph(w) is { } shellGlyph)
+                                            {
+                                                <text class="text-xs leading-none">@shellGlyph</text>
+                                            }
+                                            else if (ThemeProgramIcon(w) is { } themeIcon)
+                                            {
+                                                @if (themeIcon.Vector is not null)
+                                                {
+                                                    <Icon Document="@themeIcon.Vector" Size="16px" />
+                                                }
+                                                else if (themeIcon.Image is not null)
+                                                {
+                                                    <img src="@themeIcon.Image" class="h-[16px] w-[16px] object-contain" alt="" />
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <Icon Document="@SettingsIcons.Terminal" Size="14px" />
+                                            }
+                                        </span>
                                         <text class="min-w-0 flex-1 truncate">@WindowPresentation.TitleParts(w).Main</text>
-                                        @if (w.Status is not null)
+                                        @if (WindowPresentation.ActivityTone(w) is not null)
                                         {
                                             <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
                                         }
@@ -279,72 +286,66 @@
     @* ── 键盘驱动的覆盖层：命令面板 / Agent 活动（互斥） ── *@
     @if (PaletteOpen)
     {
-        <div class="awaex-overlay" @onclick="ClosePalette">
+        <div class="absolute inset-[0] z-[40] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="ClosePalette">
             <CommandPalette CommandIds="@PaletteCommandIds" Describe="@DescribeChord" OnRun="@RunCommandFromPalette" OnClose="@ClosePalette" />
         </div>
     }
     @if (ActivityOpen && !SidebarOpen)
     {
-        <div class="awaex-overlay" @onclick="CloseActivity">
+        <div class="absolute inset-[0] z-[40] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="CloseActivity">
             <ActivityPopover Windows="@Windows" OnSelect="@SelectActivityWindow" OnClose="@CloseActivity" />
         </div>
     }
     @if (MenuOpen)
     {
-        <div class="awaex-menu-dismiss" @onclick="CloseMenu"></div>
+        <div class="absolute inset-[0] z-[55]" @onclick="CloseMenu"></div>
         <AppMenu Describe="@DescribeChord" OnCommand="@RunMenuCommand" OnClose="@CloseMenu" OnAbout="@OpenAbout" Windows="@Windows" Sessions="@Sessions" ActiveWindowId="@ActiveWindowId" CurrentSessionId="@CurrentSessionId" OnSelectWindow="@SelectActivityWindow" OnSelectSession="@SelectSession" />
     }
     @if (AboutOpen)
     {
-        <div class="awaex-overlay awaex-about-overlay" @onclick="CloseAbout">
+        <div class="absolute inset-[0] z-[40] z-[65] flex items-center items-start justify-center bg-[#000000]/35 pt-[0] pt-[75px]" @onclick="CloseAbout">
             <AboutDialog OnClose="@CloseAbout" OnCheckUpdates="@CheckUpdatesFromAbout" />
-        </div>
-    }
-    @if (Confirm is not null)
-    {
-        <div class="awaex-overlay awaex-about-overlay" @onclick="() => OnConfirmResult(false)">
-            <ConfirmDialog Title="@Confirm.Title" Message="@Confirm.Message" ConfirmLabel="@Confirm.ConfirmLabel" CancelLabel="@Confirm.CancelLabel" Destructive="@Confirm.Destructive" OnResult="@OnConfirmResult" />
         </div>
     }
     @if (ContextMenuOpen)
     {
-        <div class="awaex-menu-dismiss" @onclick="CloseContextMenu"></div>
-        <div class="awaex-context-menu awaex-popover-surface" style="@ContextMenuStyle" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.copy")'>
+        <div class="absolute inset-[0] z-[55]" @onclick="CloseContextMenu"></div>
+        <div class="absolute z-[70] flex min-w-[220px] flex-col gap-[2px] p-[6px] awaex-popover-surface" style="@ContextMenuStyle" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+            <div class="hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.copy")'>
                 <text class="min-w-0 flex-1 truncate">@T("Copy")</text>
                 <text class="awaex-menu-key">@DescribeChord("pane.copy")</text>
             </div>
-            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.paste")'>
+            <div class="hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.paste")'>
                 <text class="min-w-0 flex-1 truncate">@T("Paste")</text>
                 <text class="awaex-menu-key">@DescribeChord("pane.paste")</text>
             </div>
-            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.selectAll")'>
+            <div class="hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.selectAll")'>
                 <text class="min-w-0 flex-1 truncate">@T("Select All in Pane")</text>
                 <text class="awaex-menu-key">@DescribeChord("pane.selectAll")</text>
             </div>
-            <div class="awaex-menu-sep"></div>
-            <div class="awaex-menu-row" @onclick='() => RunContextCommand("find.find")'>
+            <div class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
+            <div class="hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("find.find")'>
                 <text class="min-w-0 flex-1 truncate">@T("Find…")</text>
                 <text class="awaex-menu-key">@DescribeChord("find.find")</text>
             </div>
-            <div class="awaex-menu-sep"></div>
-            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.clear")'>
+            <div class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
+            <div class="hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.clear")'>
                 <text class="min-w-0 flex-1 truncate">@T("Clear Terminal")</text>
             </div>
-            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.reset")'>
+            <div class="hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.reset")'>
                 <text class="min-w-0 flex-1 truncate">@T("Reset Terminal")</text>
             </div>
         </div>
     }
     @if (SessionSwitcherOpen)
     {
-        <div class="awaex-overlay" @onclick="CloseSessionSwitcher">
+        <div class="absolute inset-[0] z-[40] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="CloseSessionSwitcher">
             <SessionSwitcher Sessions="@Sessions" CurrentSessionId="@CurrentSessionId" OnSelect="@SelectSession" OnNewSession="@NewSession" OnClose="@CloseSessionSwitcher" />
         </div>
     }
     @if (TabEditorOpen)
     {
-        <div class="awaex-overlay" @onclick="CloseTabEditor">
+        <div class="absolute inset-[0] z-[40] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="CloseTabEditor">
             <TabEditor Windows="@TabEditorWindows" ActiveWindowId="@ActiveWindowId" OnRename="@RenameWindow" OnClose="@CloseWindowById" OnCloseOthers="@CloseOtherWindows" OnMove="@MoveWindow" OnCloseAction="@CloseTabEditor" />
         </div>
     }
@@ -353,7 +354,7 @@
 </div>
 
 @code {
-#pragma warning disable CS8669 // generated AwAUI state properties use nullable annotations
+    #pragma warning disable CS8669 // generated AwAUI state properties use nullable annotations
     public string PlatformLabel { get; set; } = "Cross-Platform";
 
     static readonly SvgDocument PanelRightGlyph = SettingsIcons.Glyph(
@@ -434,7 +435,7 @@
     bool _hasImeCaretRect;
 
     const string WelcomeTabKey = "awaex-welcome";
-    const string TerminalHostKey = "awaex-terminal-host";
+    const string TerminalHostKey = "awaex-terminal-host focus:outline-none";
 
     [State] string _language = LanguageService.Current;
     [State] string _sessionTitle = "Rex 终端";
@@ -446,8 +447,11 @@
     [State] int _tabIconRevision;
     [State] bool _menuOpen;
     [State] bool _aboutOpen;
-    [State] ConfirmRequest? _confirm;
-    TaskCompletionSource<bool>? _confirmTcs;
+    [State] string _composeBlockId = string.Empty;
+    [State] string _composeText = string.Empty;
+    [State] IReadOnlyList<ComposeAttachment> _composeAttachments = [];
+    readonly Dictionary<string, string> _composeDrafts = new(StringComparer.Ordinal);
+    readonly Dictionary<string, IReadOnlyList<ComposeAttachment>> _composeAttachmentDrafts = new(StringComparer.Ordinal);
     [State] bool _contextMenuOpen;
     [State] double _contextMenuX;
     [State] double _contextMenuY;
@@ -466,6 +470,7 @@
     [State] string _tabPlacement = "Right";
     [State] RexConnectionState _connectionState = RexConnectionState.Disconnected;
     [State] string _statusMessage = "未连接";
+    [State] string _dismissedPaneError = string.Empty;
     [State] string _endpoint = AppPreferences.DefaultEndpoint;
     [State] bool _showHello;
     [State] bool _welcomeSelected;
@@ -491,8 +496,6 @@
     [State] Thickness _titleBarInsets;
     [State] bool _maximized;
 
-    [Computed] bool ShowErrorOverlay => ConnectionState is RexConnectionState.Error or RexConnectionState.Disconnected;
-
     [Computed] string RootClass => "flex h-full w-full flex-col text-foreground" +
         (TransparentRoot ? " awaex-root-transparent" : " bg-background");
 
@@ -500,9 +503,9 @@
 
     [Computed] bool SidebarOnLeft => SidebarOpen && TabPlacement == "Left";
     [Computed] string SidebarClass => "flex w-80 shrink-0 flex-col bg-card/30 " +
-        (SidebarOnLeft ? "awaex-sidebar-left" : "awaex-sidebar-right");
-    [Computed] string TopbarClass => "awaex-topbar flex h-10 shrink-0 items-center gap-2 px-3" +
-        (!SidebarOpen && TabPlacement == "Bottom" ? " awaex-topbar-below" : string.Empty);
+        (SidebarOnLeft ? "awaex-sidebar-left -order-1 border-r border-border" : "awaex-sidebar-right border-l border-border");
+    [Computed] string TopbarClass => "awaex-topbar min-w-[0] border-b border-border flex h-10 shrink-0 items-center gap-2 px-3" +
+        (!SidebarOpen && TabPlacement == "Bottom" ? " awaex-topbar-below order-2 border-b-0 border-t border-border" : string.Empty);
 
     /// <summary>Caption text for the extended title bar, e.g. <c>pwsh ~\Desktop\awaex</c>.</summary>
     [Computed] string WindowTitleText
@@ -531,7 +534,7 @@
         int count = 0;
         foreach (var w in Windows)
         {
-            string tone = WindowPresentation.ActivityTone(w.Status);
+            string? tone = WindowPresentation.ActivityTone(w);
             if (tone is "blocked" or "error" or "working") count++;
         }
         return count > 0 ? $"({count}) " : string.Empty;
@@ -548,10 +551,10 @@
 
     [Computed] string StatusDotClass => ConnectionState switch
     {
-        RexConnectionState.Connected => "awaex-dot awaex-dot-connected",
-            RexConnectionState.Connecting or RexConnectionState.Reconnecting => "awaex-dot awaex-dot-pending",
-            RexConnectionState.Error => "awaex-dot awaex-dot-error",
-            _ => "awaex-dot awaex-dot-idle",
+        RexConnectionState.Connected => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#22c55e]",
+            RexConnectionState.Connecting or RexConnectionState.Reconnecting => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#f59e0b]",
+            RexConnectionState.Error => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#ef4444]",
+            _ => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#9ca3af]",
     };
 
     static readonly IReadOnlyList<ClientAction> ClientLuaClientActions =
@@ -592,8 +595,6 @@
 
     sealed record SessionGroup(string Id, string Label, IReadOnlyList<RexWindowInfo> Windows, bool IsCurrent);
 
-    sealed record ConfirmRequest(string Title, string Message, string ConfirmLabel, string CancelLabel, bool Destructive = false);
-
     /// <summary>Sidebar groups: every session on the service, each with its own windows.</summary>
     IReadOnlyList<SessionGroup> BuildSessionGroups()
     {
@@ -623,25 +624,25 @@
     }
 
     string SessionHeaderClass(SessionGroup g) => g.IsCurrent
-        ? "awaex-session-header awaex-session-header-current"
-        : "awaex-session-header";
+        ? " awaex-session-header flex items-center gap-[8px] min-h-[30px] py-[4px] px-[10px] mb-[4px] rounded-[8px] cursor-pointer text-[13px] text-muted-foreground text-foreground! font-semibold "
+        : "awaex-session-header flex items-center gap-[8px] min-h-[30px] py-[4px] px-[10px] mb-[4px] rounded-[8px] cursor-pointer text-[13px] text-muted-foreground";
 
     string WindowRowClass(bool isCurrent, string windowId) => isCurrent && windowId == ActiveWindowId
-        ? "awaex-session-window awaex-session-window-active"
-        : "awaex-session-window";
+        ? " awaex-session-window flex items-center gap-[10px] min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full cursor-pointer hover:bg-accent awaex-session-window-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
+        : "awaex-session-window flex items-center gap-[10px] min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full cursor-pointer hover:bg-accent";
 
     /// <summary>Top bar pill for the folded (toolbarLayout:"above") layout.</summary>
     string TopTabClass(string windowId) => !WelcomeSelected && windowId == ActiveWindowId
-        ? "awaex-topbar-tab awaex-topbar-tab-active"
-        : "awaex-topbar-tab";
+        ? " awaex-topbar-tab flex items-center gap-[8px] flex-1 min-w-[64px] max-w-[240px] h-[30px] py-[0] px-[8px] border border-transparent rounded-full cursor-pointer text-muted-foreground hover:bg-accent awaex-topbar-tab-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
+        : "awaex-topbar-tab flex items-center gap-[8px] flex-1 min-w-[64px] max-w-[240px] h-[30px] py-[0] px-[8px] border border-transparent rounded-full cursor-pointer text-muted-foreground hover:bg-accent";
 
     [Computed] string WelcomeTabClass => WelcomeSelected
-        ? "awaex-topbar-tab awaex-topbar-tab-active"
-        : "awaex-topbar-tab";
+        ? " awaex-topbar-tab flex items-center gap-[8px] flex-1 min-w-[64px] max-w-[240px] h-[30px] py-[0] px-[8px] border border-transparent rounded-full cursor-pointer text-muted-foreground hover:bg-accent awaex-topbar-tab-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
+        : "awaex-topbar-tab flex items-center gap-[8px] flex-1 min-w-[64px] max-w-[240px] h-[30px] py-[0] px-[8px] border border-transparent rounded-full cursor-pointer text-muted-foreground hover:bg-accent";
 
     [Computed] string WelcomeRowClass => WelcomeSelected
-        ? "awaex-session-window awaex-session-window-active"
-        : "awaex-session-window";
+        ? " awaex-session-window flex items-center gap-[10px] min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full cursor-pointer hover:bg-accent awaex-session-window-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
+        : "awaex-session-window flex items-center gap-[10px] min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full cursor-pointer hover:bg-accent";
 
     static PaneChip PrimaryChip(RexWindowInfo w)
     {
@@ -649,7 +650,7 @@
         return chips.Count > 0 ? chips[0] : new PaneChip(w.Id + ":0", "•", "other");
     }
 
-    static string IconClass(RexWindowInfo w) => "awaex-session-icon awaex-session-icon-" + PrimaryChip(w).Kind;
+    static string IconClass(RexWindowInfo w) => "awaex-session-icon inline-flex items-center justify-center w-[26px] h-[26px] shrink-0 rounded-[7px] border border-[#7f7f7f]/28 bg-[#7f7f7f]/14 font-mono text-[11px] leading-none text-[#9ca3af] awaex-session-icon inline-flex items-center justify-center w-[26px] h-[26px] shrink-0 rounded-[7px] border border-[#7f7f7f]/28 bg-[#7f7f7f]/14 font-mono text-[11px] leading-none text-[#9ca3af]-" + PrimaryChip(w).Kind;
 
     string? ShellGlyph(RexWindowInfo w)
     {
@@ -677,18 +678,12 @@
     string ActivityDotClass(RexWindowInfo w)
     {
         _ = NotificationSettingsVersion; // live refresh when notification settings change
-        if (!NotificationSettings.ShowActivityInTabs) return "awaex-dot-hidden";
-        string tone = WindowPresentation.ActivityTone(w.Status);
-        if (tone == "idle" && !NotificationSettings.IncludeIdleInActivity) return "awaex-dot-hidden";
-        string cls = tone switch
-        {
-            "blocked" or "error" => "awaex-dot awaex-act-blocked",
-                "working" => "awaex-dot awaex-act-working",
-                "done" => "awaex-dot awaex-act-done",
-                _ => "awaex-dot awaex-dot-idle",
-        };
-        if ((tone == "blocked" || tone == "error") && NotificationSettings.AnimateBlockedTabs)
-            cls += " awaex-act-blocked-animated";
+        if (!NotificationSettings.ShowActivityInTabs) return "hidden";
+        string? tone = WindowPresentation.ActivityTone(w);
+        if (tone is null) return "hidden";
+        if (tone == "idle" && !NotificationSettings.IncludeIdleInActivity) return "hidden";
+        string cls = ProgramStatusCatalog.DotClass(tone, NotificationSettings.AnimateBlockedTabs);
+        if (tone == "working") cls += " animate-[awaex-pulse_1.4s_ease-in-out_infinite]";
         return cls;
     }
 
@@ -747,6 +742,7 @@
         _updateCoordinator = new UpdateCoordinator(Platform, PostToUi);
         UpdateBridge.CheckForUpdates = manual => _updateCoordinator!.CheckAsync(manual);
         UpdateBridge.DownloadUpdate = () => _updateCoordinator!.DownloadAsync();
+        UpdateBridge.DownloadRexUpdate = () => _updateCoordinator!.DownloadRexAsync();
         UpdateBridge.OpenReleasesPage = () => _updateCoordinator!.OpenReleasesPage();
         _updateCoordinator.Start();
 
@@ -767,15 +763,15 @@
         _bridgeHandlers = new SettingsBridge.Handlers
         {
             ApplyFont = ApplyFontFromSettings,
-            ApplyDark = ApplyDarkFromSettings,
-            Connect = ConnectFromSettings,
-            ApplyTabPlacement = ApplyTabPlacementFromSettings,
-            ApplyWindowAppearance = UpdateWindowAppearance,
-            ApplyCommon = ApplyCommonFromSettings,
-            ApplyTerminalOptions = ApplyTerminalOptionsFromSettings,
-            ApplyProgramIcons = OnProgramIconsChanged,
-            ApplyTray = () => _trayService?.Refresh(),
-            GetStatusText = () => Reactive.Untrack(() => StatusMessage),
+                ApplyDark = ApplyDarkFromSettings,
+                Connect = ConnectFromSettings,
+                ApplyTabPlacement = ApplyTabPlacementFromSettings,
+                ApplyWindowAppearance = UpdateWindowAppearance,
+                ApplyCommon = ApplyCommonFromSettings,
+                ApplyTerminalOptions = ApplyTerminalOptionsFromSettings,
+                ApplyProgramIcons = OnProgramIconsChanged,
+                ApplyTray = () => _trayService?.Refresh(),
+                GetStatusText = () => Reactive.Untrack(() => StatusMessage),
         };
         SettingsBridge.Register(_bridgeHandlers);
         AppServices.ShowTerminalNotification = ShowTerminalNotificationFromRex;
@@ -893,12 +889,22 @@
         {
             ConnectionState = state;
             StatusMessage = text;
-            if (becameConnected && Reactive.Untrack(() => WorkspaceLabel) == "未连接")
-                WorkspaceLabel = "Rex 会话";
+            if (becameConnected)
+            {
+                DismissedPaneError = string.Empty;
+                if (Reactive.Untrack(() => WorkspaceLabel) == "未连接")
+                    WorkspaceLabel = "Rex 会话";
+            }
         });
+
         // Load ~/.config/awaex/init.lua through client.set_script once the service is up.
         if (becameConnected) _ = ReloadClientLuaAsync();
     }
+
+    [Computed] bool ShowPaneError => ConnectionState == RexConnectionState.Error &&
+        !string.IsNullOrWhiteSpace(StatusMessage) && StatusMessage != DismissedPaneError;
+
+    void DismissPaneError() => DismissedPaneError = Reactive.Untrack(() => StatusMessage);
 
     void OnClientLuaStoreChanged() => PostToUi(() => PaletteCommandIds = BuildPaletteIds());
 
@@ -1025,10 +1031,10 @@
             await svc.ShowAsync(new NotificationRequest
             {
                 Id = "awaex-terminal-" + Environment.TickCount64.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                Title = string.IsNullOrWhiteSpace(title) ? "awaex · Terminal" : title,
-                Body = body,
-                ChannelId = "awaex.activity",
-                Silent = silent,
+                    Title = string.IsNullOrWhiteSpace(title) ? "awaex · Terminal" : title,
+                    Body = body,
+                    ChannelId = "awaex.activity",
+                    Silent = silent,
             });
             if (!silent) AppServices.PlayNotificationSound?.Invoke("Attention");
         }
@@ -1462,13 +1468,16 @@
 
     string PaneClass(TerminalPane p)
     {
-        if (p.Float is not null)
-            return p.IsFocused
-            ? "awaex-terminal-pane awaex-terminal-pane-float awaex-terminal-pane-focused"
-            : "awaex-terminal-pane awaex-terminal-pane-float";
+        string compose = string.Equals(ComposeBlockId, p.BlockId, StringComparison.Ordinal)
+            ? " awaex-pane-compose-open" : string.Empty;
+        const string basePane = "awaex-terminal-pane absolute overflow-hidden";
+        const string floatPane = "awaex-terminal-pane-float border border-border shadow-[0_8px_24px_rgba(0,0,0,0.35)] bg-background";
+        const string focused = "awaex-terminal-pane-focused shadow-[inset_0_0_0_1px_var(--ring)]";
+        if(Panes.Count <=1)
+            return "awaex-terminal-pane awaex-terminal-pane-solo";
         return p.IsFocused && Panes.Count > 1
-            ? "awaex-terminal-pane awaex-terminal-pane-focused"
-            : "awaex-terminal-pane";
+            ? $"{basePane} {focused}{compose}"
+            : basePane + compose;
     }
 
     static string PaneStyle(TerminalPane p)
@@ -1486,8 +1495,8 @@
     static string DividerElementId(DividerRect d) => DividerIdPrefix + DividerKey(d);
 
     static string DividerClass(DividerRect d) => d.Axis == RexLayoutAxis.Horizontal
-        ? "awaex-pane-divider awaex-pane-divider-horizontal"
-        : "awaex-pane-divider awaex-pane-divider-vertical";
+        ? "awaex-pane-divider absolute z-[10] touch-none hover:bg-[#7f7f7f]/35 cursor-col-resize"
+        : "awaex-pane-divider absolute z-[10] touch-none hover:bg-[#7f7f7f]/35 cursor-row-resize";
 
     static string DividerStyle(DividerRect d)
     {
@@ -1514,6 +1523,7 @@
 
     void OnPanePointerDown(PointerEvent e)
     {
+        if (ComposeBlockId.Length > 0) CloseCompose();
         ActionHint = string.Empty;
         e.StopPropagation();
         var blockId = PaneBlockIdFromId(e.CurrentTarget?.Id);
@@ -2224,6 +2234,7 @@
 
     void OnTerminalPointerDown(PointerEvent e)
     {
+        if (ComposeBlockId.Length > 0) CloseCompose();
         if (WelcomeSelected) return;
         ActionHint = string.Empty;
         e.CurrentTarget?.Focus();
@@ -2271,6 +2282,34 @@
                 e.PreventDefault();
                 e.StopPropagation();
                 FindStep((e.Modifiers & KeyModifiers.Shift) != 0);
+                return;
+            }
+            return;
+        }
+        // Pane compose buffer owns typing while open; Esc closes, Ctrl+Enter sends.
+        if (ComposeBlockId.Length > 0)
+        {
+            if (e.PhysicalKey == PhysicalKey.Escape)
+            {
+                e.PreventDefault();
+                e.StopPropagation();
+                CloseCompose();
+                return;
+            }
+            if ((e.PhysicalKey is PhysicalKey.Enter or PhysicalKey.NumpadEnter) &&
+                (e.Modifiers & KeyModifiers.Control) != 0)
+            {
+                e.PreventDefault();
+                e.StopPropagation();
+                _ = OnComposeSend(Reactive.Untrack(() => ComposeText));
+                return;
+            }
+            var composeChord = CommandCatalog.ChordOf(e.PhysicalKey, e.Key, e.Modifiers);
+            if (ShortcutStore.Resolve(composeChord) == "pane.toggleCompose")
+            {
+                e.PreventDefault();
+                e.StopPropagation();
+                ToggleCompose();
                 return;
             }
             return;
@@ -2330,8 +2369,8 @@
         int delay = (int)Math.Clamp(SettingsStore.GetDouble("interface.tab_shortcut_delay", 700), 100, 2000);
         if (_modifierHintTimer is null)
             _modifierHintTimer = new System.Threading.Timer(_ =>
-                PostToUi(() => Root?.RootElement.SetAttributeOverride("data-awaex-modifiers-held", "false")),
-                null, delay, System.Threading.Timeout.Infinite);
+            PostToUi(() => Root?.RootElement.SetAttributeOverride("data-awaex-modifiers-held", "false")),
+            null, delay, System.Threading.Timeout.Infinite);
         else
             _modifierHintTimer.Change(delay, System.Threading.Timeout.Infinite);
     }
@@ -2416,6 +2455,7 @@
             break;
             case "pane.copy": _ = CopySelectionAsync(); break;
             case "pane.paste": _ = PasteFromClipboardAsync(); break;
+            case "pane.toggleCompose": ToggleCompose(); break;
             case "view.fontBigger": AdjustFontSize(1); break;
             case "view.fontSmaller": AdjustFontSize(-1); break;
             case "view.fontReset": ResetFontSize(); break;
@@ -2483,7 +2523,7 @@
             var all = new List<(string SessionId, string WindowId)>();
             foreach (var group in BuildSessionGroups())
                 foreach (var w in group.Windows)
-                    all.Add((group.Id, w.Id));
+                all.Add((group.Id, w.Id));
             if (all.Count == 0) return;
             int j = index == 8 ? all.Count - 1 : index;
             if (j < 0 || j >= all.Count) return;
@@ -2820,20 +2860,9 @@
             await _controller.BalancePanesAsync();
     }
 
-    Task<bool> ConfirmCloseTabAsync()
+    void CloseWindow(string id)
     {
-        if (!SettingsStore.GetBool("interface.warn_before_closing_tabs", true)) return Task.FromResult(true);
-        return ShowConfirmAsync(
-            T("Close tab"),
-            T("Are you sure you want to close this tab?"),
-            T("Close"),
-            T("Cancel"),
-            destructive: true);
-    }
-
-    async Task CloseWindowIfAllowed(string id)
-    {
-        if (id.Length == 0 || !await ConfirmCloseTabAsync()) return;
+        if (id.Length == 0) return;
         var last = Reactive.Untrack(() => Windows).Count <= 1;
         bool destroyEmptySession = true;
         if (last)
@@ -2845,11 +2874,7 @@
         _ = _controller?.CloseWindowAsync(id, destroyEmptySession);
     }
 
-    void CloseActiveWindow()
-    {
-        var id = Reactive.Untrack(() => ActiveWindowId);
-        _ = CloseWindowIfAllowed(id);
-    }
+    void CloseActiveWindow() => CloseWindow(Reactive.Untrack(() => ActiveWindowId));
     async Task SplitAndMaybeBalanceAsync(string direction)
     {
         if (_controller is null) return;
@@ -2885,21 +2910,76 @@
     void CloseAbout() => AboutOpen = false;
     void CheckUpdatesFromAbout() => _ = UpdateBridge.CheckForUpdates?.Invoke(true) ?? UpdateService.CheckAsync();
 
-    Task<bool> ShowConfirmAsync(string title, string message, string confirmLabel, string cancelLabel, bool destructive = false)
+    void ToggleCompose()
     {
-        _confirmTcs?.TrySetResult(false);
-        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _confirmTcs = tcs;
-        Confirm = new ConfirmRequest(title, message, confirmLabel, cancelLabel, destructive);
-        return tcs.Task;
+        var blockId = Reactive.Untrack(() => FocusedBlockId);
+        if (blockId.Length == 0) return;
+        if (string.Equals(Reactive.Untrack(() => ComposeBlockId), blockId, StringComparison.Ordinal))
+            CloseCompose();
+        else
+            OpenCompose(blockId, null);
     }
 
-    void OnConfirmResult(bool confirmed)
+    void OpenCompose(string blockId, string? appendText)
     {
-        var tcs = _confirmTcs;
-        _confirmTcs = null;
-        Confirm = null;
-        tcs?.TrySetResult(confirmed);
+        var current = Reactive.Untrack(() => ComposeBlockId);
+        if (current.Length > 0 && !string.Equals(current, blockId, StringComparison.Ordinal))
+        {
+            _composeDrafts[current] = Reactive.Untrack(() => ComposeText);
+            _composeAttachmentDrafts[current] = Reactive.Untrack(() => ComposeAttachments);
+        }
+        var draft = _composeDrafts.TryGetValue(blockId, out var saved) ? saved : string.Empty;
+        if (!string.IsNullOrEmpty(appendText))
+            draft = draft.Length == 0 ? appendText : draft + (draft.EndsWith('\n') ? string.Empty : "\n") + appendText;
+        _composeDrafts[blockId] = draft;
+        ComposeText = draft;
+        ComposeAttachments = _composeAttachmentDrafts.TryGetValue(blockId, out var savedAttachments) ? savedAttachments : [];
+        ComposeBlockId = blockId;
+    }
+
+    void CloseCompose(bool clear = false)
+    {
+        var blockId = Reactive.Untrack(() => ComposeBlockId);
+        if (blockId.Length == 0) return;
+        if (clear)
+        {
+            _composeDrafts.Remove(blockId);
+            _composeAttachmentDrafts.Remove(blockId);
+            ComposeText = string.Empty;
+            ComposeAttachments = [];
+        }
+        else
+        {
+            _composeDrafts[blockId] = Reactive.Untrack(() => ComposeText);
+            _composeAttachmentDrafts[blockId] = Reactive.Untrack(() => ComposeAttachments);
+        }
+        ComposeBlockId = string.Empty;
+    }
+
+    void OnComposeTextChanged(string text)
+    {
+        ComposeText = text;
+        var blockId = Reactive.Untrack(() => ComposeBlockId);
+        if (blockId.Length > 0) _composeDrafts[blockId] = text;
+    }
+
+    void OnComposeAttachmentsChanged(IReadOnlyList<ComposeAttachment> items)
+    {
+        ComposeAttachments = items;
+        var blockId = Reactive.Untrack(() => ComposeBlockId);
+        if (blockId.Length > 0) _composeAttachmentDrafts[blockId] = items;
+    }
+
+    async Task OnComposeSend(string text)
+    {
+        var blockId = Reactive.Untrack(() => ComposeBlockId);
+        CloseCompose(clear: true);
+        if (_controller is null || string.IsNullOrEmpty(text)) return;
+        if (string.IsNullOrEmpty(blockId))
+            await _controller.SendPasteAsync(text);
+        else
+            await _controller.SendPasteToBlockAsync(blockId, text);
+        ShowCopyPasteToast("Pasted");
     }
 
     void RunMenuCommand(string id)
@@ -2924,17 +3004,17 @@
             case AppMenuActions.CloseOtherSessions: CloseOtherSessions(); break;
             case AppMenuActions.AddRemoteHost: OpenSettings("remote-hosts"); break;
             case var action when action.StartsWith(AppMenuActions.MenuShellPrefix, StringComparison.Ordinal):
-                await OpenNewTabWithShellAsync(action[AppMenuActions.MenuShellPrefix.Length..]);
-                break;
+            await OpenNewTabWithShellAsync(action[AppMenuActions.MenuShellPrefix.Length..]);
+            break;
             case AppMenuActions.ServerRestart:
             case AppMenuActions.ServerStop:
             case AppMenuActions.ServerStart:
-                await RunServerMenuActionAsync(id);
-                break;
+            await RunServerMenuActionAsync(id);
+            break;
             default:
-                if (id.StartsWith("menu.tabPlacement.", StringComparison.Ordinal))
-                    SetTabPlacement(id["menu.tabPlacement.".Length..]);
-                break;
+            if (id.StartsWith("menu.tabPlacement.", StringComparison.Ordinal))
+                SetTabPlacement(id["menu.tabPlacement.".Length..]);
+            break;
         }
     }
 
@@ -3001,7 +3081,7 @@
         string? id = await _controller.NewWindowAsync(shell.Command);
         if (hadSession && id is null)
             ToastCenter.Show(ToastKind.Error, T("Open New Tab"),
-                TFormat("Could not open a new tab with {0}.", T(shell.Label)));
+            TFormat("Could not open a new tab with {0}.", T(shell.Label)));
     }
 
     void CloseOtherSessions()
@@ -3010,7 +3090,7 @@
         var sessions = Reactive.Untrack(() => Sessions);
         foreach (var s in sessions)
             if (s is not null && !string.Equals(s.Id, current, StringComparison.Ordinal))
-                _ = _controller?.CloseSessionAsync(s.Id);
+            _ = _controller?.CloseSessionAsync(s.Id);
     }
 
     async Task RunServerMenuActionAsync(string id)
@@ -3018,9 +3098,9 @@
         var action = id switch
         {
             AppMenuActions.ServerRestart => ServerBridge.Restart,
-            AppMenuActions.ServerStop => ServerBridge.Stop,
-            AppMenuActions.ServerStart => ServerBridge.Start,
-            _ => null,
+                AppMenuActions.ServerStop => ServerBridge.Stop,
+                AppMenuActions.ServerStart => ServerBridge.Start,
+                _ => null,
         };
         if (action is null)
         {
@@ -3105,7 +3185,7 @@
     }
     void CloseTabEditor() => TabEditorOpen = false;
     void RenameWindow(string id, string label) => _ = _controller?.RenameWindowAsync(id, label);
-    void CloseWindowById(string id) => _ = CloseWindowIfAllowed(id);
+    void CloseWindowById(string id) => CloseWindow(id);
     void CloseOtherWindows(string keep) => _ = _controller?.CloseOtherWindowsAsync(keep);
     void MoveWindow(string id, string? before) => _ = _controller?.MoveWindowAsync(id, before);
 
@@ -3118,10 +3198,18 @@
         return false;
     }
 
+    bool IsComposeEvent(Element? target)
+    {
+        for (var cur = target; cur is not null; cur = cur.Parent)
+            if (string.Equals(cur.Id, "awaex-compose-root", StringComparison.Ordinal)) return true;
+        return false;
+    }
+
     void OnWheel(WheelEvent e)
     {
-        // Welcome tab scrolls natively; do not turn its wheel into terminal scrollback.
+        // Welcome tab and the pane compose buffer scroll natively; never turn their wheel into terminal scrollback.
         if (WelcomeSelected) return;
+        if (ComposeBlockId.Length > 0 && IsComposeEvent(e.Target)) return;
         if (!IsTerminalEvent(e.Target)) return;
         if (Math.Abs(e.DeltaY) < 0.01f && Math.Abs(e.DeltaX) < 0.01f) return;
         e.PreventDefault();
@@ -3147,8 +3235,8 @@
             string mode = e.DeltaMode switch
             {
                 WheelDeltaMode.Line => "line",
-                WheelDeltaMode.Page => "page",
-                _ => "pixel",
+                    WheelDeltaMode.Page => "page",
+                    _ => "pixel",
             };
             _ = _controller?.SendWheelAsync(pane.BlockId, e.DeltaX, e.DeltaY, mode,
                 RexMouseMap.FormatModifiers(e.Modifiers), col, row);
@@ -3157,7 +3245,7 @@
         if (Math.Abs(e.DeltaY) < 0.01f) return;
         double speed = Math.Clamp(options.ScrollSpeedMultiplier, 0.1, 10.0);
         int lines = (int)Math.Sign(e.DeltaY) * Math.Max(1, (int)(Math.Abs(e.DeltaY) * speed / 24f));
-        _controller?.ScrollBy(-lines);
+        _controller?.ScrollBy(lines);
     }
 
     void ShowCopyPasteToast(string title)
@@ -3177,13 +3265,17 @@
             var options = _terminalOptions;
             if (options.TrimTrailingWhitespaceWhenPasting)
                 text = text.TrimEnd();
+            var target = string.IsNullOrEmpty(blockId) ? Reactive.Untrack(() => FocusedBlockId) : blockId;
+            var composeId = Reactive.Untrack(() => ComposeBlockId);
+            if (composeId.Length > 0 && string.Equals(composeId, target, StringComparison.Ordinal))
+            {
+                OpenCompose(target, text);
+                return;
+            }
             if (options.WarnBeforePasting && (text.Contains('\n') || text.Contains('\r')))
             {
-                bool proceed = await ShowConfirmAsync(
-                    T("Paste multi-line text"),
-                    T("Pasting multiple lines into the terminal may execute commands. Continue?"),
-                    T("Paste"), T("Cancel"));
-                if (!proceed) return;
+                OpenCompose(target, text);
+                return;
             }
             if (string.IsNullOrEmpty(blockId))
                 await _controller.SendPasteAsync(text);

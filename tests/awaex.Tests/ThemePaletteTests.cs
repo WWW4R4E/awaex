@@ -5,37 +5,55 @@ using Xunit;
 
 namespace awaex.Tests;
 
-/// <summary>Built-in theme cards resolve to real Shadcn tokens and root attributes.</summary>
+/// <summary>Built-in base16 theme cards drive both the preview swatches and the applied root variables.</summary>
 public sealed class ThemePaletteTests
 {
-	[Theory]
-	[InlineData("default-dark", true)]
-	[InlineData("midnight", true)]
-	[InlineData("nord", true)]
-	[InlineData("solarized", true)]
-	[InlineData("dracula", true)]
-	[InlineData("gruvbox", true)]
-	[InlineData("default-light", false)]
-	[InlineData("alpine-milk", false)]
-	[InlineData("buttercream-diner", false)]
-	[InlineData("coastal-linen", false)]
-	[InlineData("glacier-mint", false)]
-	[InlineData("ivory", false)]
-	[InlineData("unknown-theme", false)]
-	[InlineData(null, false)]
-	public void IsDarkTheme_matches_the_twelve_theme_cards(string? id, bool expected)
-		=> Assert.Equal(expected, ThemePalette.IsDarkTheme(id));
+	[Fact]
+	public void Theme_cards_cover_dark_and_light_base16_schemes()
+	{
+		Assert.NotEmpty(ThemePalette.DarkCards);
+		Assert.NotEmpty(ThemePalette.LightCards);
+		Assert.All(ThemePalette.DarkCards, c => Assert.True(c.IsDark));
+		Assert.All(ThemePalette.LightCards, c => Assert.False(c.IsDark));
+		Assert.True(ThemePalette.IsDarkTheme("midnight")); // legacy alias
+		Assert.False(ThemePalette.IsDarkTheme("buttercream-diner")); // legacy alias
+		Assert.Equal("tokyo-night-dark", ThemePalette.Card("midnight")!.Id);
+	}
 
 	[Fact]
-	public void App_css_defines_palettes_for_all_twelve_theme_cards()
+	public void Card_preview_colors_match_applied_theme_tokens()
 	{
-		var css = System.IO.File.ReadAllText(
-			System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory,
-				"..", "..", "..", "..", "..", "src", "awaex", "Styles", "app.css")));
-		foreach (var id in new[] { "default-dark", "midnight", "nord", "solarized", "dracula", "gruvbox",
-								   "default-light", "alpine-milk", "buttercream-diner", "coastal-linen",
-								   "glacier-mint", "ivory" })
-			Assert.Contains("[data-awaex-settings=\"true\"][data-awaex-theme-id=\"" + id + "\"][data-awaex-theme-tint]", css);
+		var root = new UIRoot();
+		var el = root.RootElement;
+		var previous = Snapshot();
+		var previousPlatform = SettingsStore.Platform;
+		try
+		{
+			SettingsStore.Platform = null;
+			SettingsStore.SetBool("themes.use_system_accent_color", false);
+			SettingsStore.SetString(ThemePalette.KeyAccentDark, ThemePalette.AccentAutoValue);
+			SettingsStore.SetString(ThemePalette.KeyAccentLight, ThemePalette.AccentAutoValue);
+
+			foreach (var card in ThemePalette.Cards)
+			{
+				SettingsStore.SetString("themes.appearance", card.IsDark ? "Dark" : "Light");
+				SettingsStore.SetString(card.IsDark ? ThemePalette.KeyDarkTheme : ThemePalette.KeyLightTheme, card.Id);
+				ThemePalette.Apply(root);
+
+				Assert.Equal(card.Id, el.GetAttributeOverride(ThemePalette.AttrThemeId));
+				Assert.Equal(card.Background, el.GetStyleOverride("--background"));
+				Assert.Equal(card.Primary, el.GetStyleOverride("--primary"));
+				Assert.Equal(card.Primary, el.GetStyleOverride("--ring"));
+				Assert.Equal(card.Primary, ThemePalette.ThemeAccentCss(card.Id));
+				Assert.Contains(card.Primary, card.AccentStyle);
+			}
+		}
+		finally
+		{
+			SettingsStore.Platform = previousPlatform;
+			Restore(previous);
+			CommonSettings.Unregister(root);
+		}
 	}
 
 	[Fact]
@@ -81,6 +99,8 @@ public sealed class ThemePaletteTests
 			SettingsStore.SetString("themes.appearance", "Dark");
 			SettingsStore.SetDouble("themes.background_opacity", 0.45);
 			SettingsStore.SetBool("themes.use_system_accent_color", false);
+			SettingsStore.SetString(ThemePalette.KeyAccentDark, ThemePalette.AccentAutoValue);
+			SettingsStore.SetString(ThemePalette.KeyAccentLight, ThemePalette.AccentAutoValue);
 			SettingsStore.SetBool("themes.adaptive_color_palette", true);
 			SettingsStore.SetBool("themes.tint_with_theme", true);
 
@@ -88,8 +108,7 @@ public sealed class ThemePaletteTests
 
 			Assert.Equal("nord", el.GetAttributeOverride(ThemePalette.AttrThemeId));
 			Assert.Equal("dark", el.GetAttributeOverride("data-aw-theme"));
-			Assert.Equal("slate", el.GetAttributeOverride("data-aw-base"));
-			Assert.Equal("blue", el.GetAttributeOverride("data-aw-accent"));
+			Assert.Equal("#88C0D0", el.GetStyleOverride("--primary"));
 			Assert.Equal("0.45", el.GetStyleOverride(ThemePalette.VarBackgroundOpacity));
 			Assert.Equal("true", el.GetAttributeOverride(ThemePalette.AttrTint));
 			Assert.Equal("true", el.GetAttributeOverride(ThemePalette.AttrAdaptive));
@@ -115,23 +134,22 @@ public sealed class ThemePaletteTests
 		{
 			SettingsStore.Platform = null;
 			SettingsStore.SetBool("themes.use_system_accent_color", false);
+			SettingsStore.SetString(ThemePalette.KeyAccentDark, ThemePalette.AccentAutoValue);
+			SettingsStore.SetString(ThemePalette.KeyAccentLight, ThemePalette.AccentAutoValue);
 
 			SettingsStore.SetString(ThemePalette.KeyDarkTheme, "dracula");
 			SettingsStore.SetString("themes.appearance", "Dark");
 			ThemePalette.Apply(root);
 			Assert.Equal("dracula", el.GetAttributeOverride(ThemePalette.AttrThemeId));
 			Assert.Equal("dark", el.GetAttributeOverride("data-aw-theme"));
-			Assert.Equal("zinc", el.GetAttributeOverride("data-aw-base"));
-			Assert.Equal("violet", el.GetAttributeOverride("data-aw-accent"));
+			Assert.Equal("#BD93F9", el.GetStyleOverride("--primary"));
 
 			SettingsStore.SetString(ThemePalette.KeyLightTheme, "buttercream-diner");
 			SettingsStore.SetString("themes.appearance", "Light");
 			ThemePalette.Apply(root);
-			Assert.Equal("buttercream-diner", el.GetAttributeOverride(ThemePalette.AttrThemeId));
-			// ShadcnTheme clears data-aw-theme for light mode (dark is opt-in via the attribute).
+			Assert.Equal("flexoki-light", el.GetAttributeOverride(ThemePalette.AttrThemeId));
 			Assert.Null(el.GetAttributeOverride("data-aw-theme"));
-			Assert.Equal("stone", el.GetAttributeOverride("data-aw-base"));
-			Assert.Equal("orange", el.GetAttributeOverride("data-aw-accent"));
+			Assert.Equal(ThemePalette.ThemeAccentCss("flexoki-light"), el.GetStyleOverride("--primary"));
 		}
 		finally
 		{
@@ -182,18 +200,18 @@ public sealed class ThemePaletteTests
 			Assert.Equal("default-light", SettingsStore.GetString(ThemePalette.KeyLightTheme));
 			Assert.Equal("Auto", SettingsStore.GetString(ThemePalette.KeyAppearance));
 
-			Assert.True(ThemePalette.Select("buttercream-diner"));
-			Assert.Equal("buttercream-diner", SettingsStore.GetString(ThemePalette.KeyLightTheme));
+			Assert.True(ThemePalette.Select("one-light"));
+			Assert.Equal("one-light", SettingsStore.GetString(ThemePalette.KeyLightTheme));
 			Assert.Equal("nord", SettingsStore.GetString(ThemePalette.KeyDarkTheme));
 			Assert.Equal("Auto", SettingsStore.GetString(ThemePalette.KeyAppearance));
 
 			ThemePalette.SetAppearance("Dark");
 			Assert.Equal("nord", ThemePalette.Effective());
 			ThemePalette.SetAppearance("Light");
-			Assert.Equal("buttercream-diner", ThemePalette.Effective());
+			Assert.Equal("one-light", ThemePalette.Effective());
 			ThemePalette.SetAppearance("Auto");
 			Assert.Equal("nord", ThemePalette.ForMode(true));
-			Assert.Equal("buttercream-diner", ThemePalette.ForMode(false));
+			Assert.Equal("one-light", ThemePalette.ForMode(false));
 		}
 		finally
 		{

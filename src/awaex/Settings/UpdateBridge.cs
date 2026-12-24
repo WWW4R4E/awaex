@@ -15,6 +15,7 @@ public static class UpdateBridge
 
 	public static Func<bool, Task<UpdateCheckResult>>? CheckForUpdates { get; set; }
 	public static Func<Task>? DownloadUpdate { get; set; }
+	public static Func<Task>? DownloadRexUpdate { get; set; }
 	public static Action? OpenReleasesPage { get; set; }
 
 	public static void NotifyChanged() => Changed?.Invoke();
@@ -23,6 +24,7 @@ public static class UpdateBridge
 	{
 		CheckForUpdates = null;
 		DownloadUpdate = null;
+		DownloadRexUpdate = null;
 		OpenReleasesPage = null;
 	}
 }

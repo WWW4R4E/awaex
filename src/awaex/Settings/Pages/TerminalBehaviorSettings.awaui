@@ -3,94 +3,66 @@
 <div class="flex flex-col gap-6">
     @if (SettingsVisibility.IsVisible("terminal.selection"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Selection")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Selection")">
                 @if (SettingsVisibility.IsVisible("terminal.selection.copy_on_selection"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection.copy_on_selection">
-                        <text class="awaex-set-label">@T("Copy on selection")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Copy on selection")" data-setting-id="terminal.selection.copy_on_selection">
                             <Switch Checked="@CopyOnSelection" CheckedChanged="SetCopyOnSelection" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.selection.play_animation_on_copy"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection.play_animation_on_copy">
-                        <text class="awaex-set-label">@T("Play animation on copy")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Play animation on copy")" data-setting-id="terminal.selection.play_animation_on_copy">
                             <Switch Checked="@PlayAnimationOnCopy" CheckedChanged="SetPlayAnimationOnCopy" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.selection.paste_on_right_click"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection.paste_on_right_click">
-                        <text class="awaex-set-label">@T("Paste on right click")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Paste on right click")" data-setting-id="terminal.selection.paste_on_right_click">
                             <Switch Checked="@PasteOnRightClick" CheckedChanged="SetPasteOnRightClick" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.selection.paste_on_middle_click"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection.paste_on_middle_click">
-                        <text class="awaex-set-label">@T("Paste on middle click")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Paste on middle click")" data-setting-id="terminal.selection.paste_on_middle_click">
                             <Switch Checked="@PasteOnMiddleClick" CheckedChanged="SetPasteOnMiddleClick" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.selection.warn_before_pasting"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection.warn_before_pasting">
-                        <text class="awaex-set-label">@T("Warn before pasting")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Warn before pasting")" data-setting-id="terminal.selection.warn_before_pasting">
                             <Switch Checked="@WarnBeforePasting" CheckedChanged="SetWarnBeforePasting" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.selection.use_compose_input_on_unsafe_paste"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection.use_compose_input_on_unsafe_paste">
-                        <text class="awaex-set-label">@T("Use Compose Input on unsafe paste")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Use Compose Input on unsafe paste")" data-setting-id="terminal.selection.use_compose_input_on_unsafe_paste">
                             <Switch Checked="@UseComposeInputOnUnsafePaste" CheckedChanged="SetUseComposeInputOnUnsafePaste" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.selection.trim_trailing_whitespace_when_pasting"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection.trim_trailing_whitespace_when_pasting">
-                        <text class="awaex-set-label">@T("Trim trailing whitespace when pasting")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Trim trailing whitespace when pasting")" data-setting-id="terminal.selection.trim_trailing_whitespace_when_pasting">
                             <Switch Checked="@TrimTrailingWhitespaceWhenPasting" CheckedChanged="SetTrimTrailingWhitespaceWhenPasting" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("terminal.selection-colors"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Selection Colors")</text>
-            <div class="awaex-set-group">
-                <div class="awaex-set-row" data-setting-id="terminal.selection-colors">
-                    <div class="awaex-selection-preview">
+        <SettingsSection Title="@T("Selection Colors")">
+                <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="terminal.selection-colors">
+                    <div class="awaex-selection-preview flex items-center gap-[6px] w-full py-[8px] px-[12px] rounded-[6px] bg-[#0c0c0c] text-[#e6e6e6] font-mono text-[13px]">
                         <text>@T("On branch")</text>
-                        <span class="awaex-selection-preview-sample" style="@SelectionSampleStyle">feature/tabs</span>
+                        <span class="py-[1px] px-[4px] rounded-[2px]" style="@SelectionSampleStyle">feature/tabs</span>
                     </div>
                 </div>
                 @if (SettingsVisibility.IsVisible("terminal.selection-colors.selection_foreground"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection-colors.selection_foreground">
-                        <text class="awaex-set-label">@T("Selection Foreground")</text>
-                        <div class="awaex-set-control">
-                            <span class="awaex-set-swatch" style="@("background: " + CommonSettings.SelectionColorCss(SelectionForeground, true))"></span>
+                    <SettingsRow Label="@T("Selection Foreground")" data-setting-id="terminal.selection-colors.selection_foreground">
+                            <span class="inline-block w-[14px] h-[14px] rounded-[3px] shrink-0" style="@("background: " + CommonSettings.SelectionColorCss(SelectionForeground, true))"></span>
                             <Select Value="@SelectionForegroundChoice" ValueChanged="OnSelectionForegroundChoiceChanged">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Theme")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -107,17 +79,14 @@
                                 <Input Value="@CustomForegroundHex" ValueChanged="OnCustomForegroundHexChanged"
                                        Placeholder="#FFFFFF" Class="awaex-set-hex" aria-label="Custom selection foreground color" />
                             }
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.selection-colors.selection_background"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.selection-colors.selection_background">
-                        <text class="awaex-set-label">@T("Selection Background")</text>
-                        <div class="awaex-set-control">
-                            <span class="awaex-set-swatch" style="@("background: " + CommonSettings.SelectionColorCss(SelectionBackground, false))"></span>
+                    <SettingsRow Label="@T("Selection Background")" data-setting-id="terminal.selection-colors.selection_background">
+                            <span class="inline-block w-[14px] h-[14px] rounded-[3px] shrink-0" style="@("background: " + CommonSettings.SelectionColorCss(SelectionBackground, false))"></span>
                             <Select Value="@SelectionBackgroundChoice" ValueChanged="OnSelectionBackgroundChoiceChanged">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Theme")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -134,42 +103,30 @@
                                 <Input Value="@CustomBackgroundHex" ValueChanged="OnCustomBackgroundHexChanged"
                                        Placeholder="#60A5FA" Class="awaex-set-hex" aria-label="Custom selection background color" />
                             }
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("terminal.uploads"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Uploads")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Uploads")">
                 @if (SettingsVisibility.IsVisible("terminal.uploads.files_to_upload_at_once"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.uploads.files_to_upload_at_once">
-                        <text class="awaex-set-label">@T("Files to upload at once")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@FilesToUploadAtOnce.ToString("0")</text>
-                            <Slider Class="awaex-set-slider" Min="1" Max="16" Step="1" Value="@FilesToUploadAtOnce" ValueChanged="SetFilesToUploadAtOnce" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Files to upload at once")" data-setting-id="terminal.uploads.files_to_upload_at_once">
+                            <SettingsValue Value="@FilesToUploadAtOnce.ToString("0")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="1" Max="16" Step="1" Value="@FilesToUploadAtOnce" ValueChanged="SetFilesToUploadAtOnce" />
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("terminal.compose-input"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Compose Input")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Compose Input")">
                 @if (SettingsVisibility.IsVisible("terminal.compose-input.send_with"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.compose-input.send_with">
-                        <text class="awaex-set-label">@T("Send with")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Send with")" data-setting-id="terminal.compose-input.send_with">
                             <Select Value="@SendWith" ValueChanged="SetSendWith">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Ctrl+Enter")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -178,71 +135,53 @@
                                     <SelectItem Value="Ctrl+Shift+Enter">@T("Ctrl+Shift+Enter")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.compose-input.use_terminal_font"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.compose-input.use_terminal_font">
-                        <text class="awaex-set-label">@T("Use terminal font")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Use terminal font")" data-setting-id="terminal.compose-input.use_terminal_font">
                             <Switch Checked="@UseTerminalFont" CheckedChanged="SetUseTerminalFont" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("terminal.titles"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Titles")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Titles")">
                 @if (SettingsVisibility.IsVisible("terminal.titles.prefer_generated_titles"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.titles.prefer_generated_titles">
-                        <text class="awaex-set-label">@T("Prefer generated titles")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Prefer generated titles")" data-setting-id="terminal.titles.prefer_generated_titles">
                             <Switch Checked="@PreferGeneratedTitles" CheckedChanged="SetPreferGeneratedTitles" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("terminal.new-sessions"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("New Sessions")</text>
-            <div class="awaex-set-group">
+        <div class="flex flex-col gap-[10px]">
+            <text class="awaex-set-section-title text-[15px] font-bold">@T("New Sessions")</text>
+            <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
                 @if (SettingsVisibility.IsVisible("terminal.new-sessions.default_folder"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.new-sessions.default_folder">
-                        <text class="awaex-set-label">@T("Default folder")</text>
-                        <div class="awaex-set-control">
-                            <text class="font-mono awaex-set-value">@DefaultFolder</text>
+                    <SettingsRow Label="@T("Default folder")" data-setting-id="terminal.new-sessions.default_folder">
+                            <SettingsValue Value="@DefaultFolder" Class="font-mono" />
                             <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="Choose default folder" @onclick="OnChooseFolder">
                                 <Icon Document="@LucideIcons.Folder" Size="16px" />
                             </Button>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
             </div>
-            <text class="awaex-set-hint">@FolderHint</text>
+            <text class="awaex-set-hint text-xs text-muted-foreground">@FolderHint</text>
         </div>
     }
     @if (SettingsVisibility.IsVisible("terminal.advanced"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Advanced")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Advanced")">
                 @if (SettingsVisibility.IsVisible("terminal.advanced.icon_fallback_font"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.icon_fallback_font">
-                        <text class="awaex-set-label">@T("Icon fallback font")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Icon fallback font")" data-setting-id="terminal.advanced.icon_fallback_font">
                             <Select Value="@IconFallbackFont" ValueChanged="SetIconFallbackFont">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T("Default")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -251,85 +190,59 @@
                                     <SelectItem Value="Noto Color Emoji">@T("Noto Color Emoji")</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.fallback_fonts"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.fallback_fonts">
-                        <text class="awaex-set-label">@T("Fallback fonts")</text>
-                        <div class="awaex-set-control">
-                            <text class="font-mono awaex-set-value">@FallbackFonts</text>
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Fallback fonts")" data-setting-id="terminal.advanced.fallback_fonts">
+                            <SettingsValue Value="@FallbackFonts" Class="font-mono" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.character_spacing"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.character_spacing">
-                        <text class="awaex-set-label">@T("Character spacing")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@SettingsStore.Format(CharacterSpacing, "0")</text>
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Character spacing")" data-setting-id="terminal.advanced.character_spacing">
+                            <SettingsValue Value="@SettingsStore.Format(CharacterSpacing, "0")" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.ligatures"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.ligatures">
-                        <text class="awaex-set-label">@T("Ligatures")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Ligatures")" data-setting-id="terminal.advanced.ligatures">
                             <Switch Checked="@Ligatures" CheckedChanged="SetLigatures" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.font_features"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.font_features">
-                        <text class="awaex-set-label">@T("Font features")</text>
-                        <div class="awaex-set-control">
-                            <text class="font-mono awaex-set-value">@FontFeatures</text>
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("Font features")" data-setting-id="terminal.advanced.font_features">
+                            <SettingsValue Value="@FontFeatures" Class="font-mono" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.use_cleartype"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.use_cleartype">
-                        <text class="awaex-set-label">@T("Use ClearType")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Use ClearType")" data-setting-id="terminal.advanced.use_cleartype">
                             <Switch Checked="@UseClearType" CheckedChanged="SetUseClearType" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.cleartype_gamma"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.cleartype_gamma">
-                        <text class="awaex-set-label">@T("ClearType gamma")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@SettingsStore.Format(ClearTypeGamma, "0.#")</text>
-                            <Slider Class="awaex-set-slider" Min="0" Max="4" Step="0.1" Value="@ClearTypeGamma" ValueChanged="SetClearTypeGamma" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("ClearType gamma")" data-setting-id="terminal.advanced.cleartype_gamma">
+                            <SettingsValue Value="@SettingsStore.Format(ClearTypeGamma, "0.#")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="4" Step="0.1" Value="@ClearTypeGamma" ValueChanged="SetClearTypeGamma" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.cleartype_contrast"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.cleartype_contrast">
-                        <text class="awaex-set-label">@T("ClearType contrast")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@SettingsStore.Format(ClearTypeContrast, "0.##")</text>
-                            <Slider Class="awaex-set-slider" Min="0" Max="2" Step="0.05" Value="@ClearTypeContrast" ValueChanged="SetClearTypeContrast" />
-                        </div>
-                    </div>
+                    <SettingsRow Label="@T("ClearType contrast")" data-setting-id="terminal.advanced.cleartype_contrast">
+                            <SettingsValue Value="@SettingsStore.Format(ClearTypeContrast, "0.##")" />
+                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="2" Step="0.05" Value="@ClearTypeContrast" ValueChanged="SetClearTypeContrast" />
+                    </SettingsRow>
                 }
                 @if (SettingsVisibility.IsVisible("terminal.advanced.use_transparent_terminal_background"))
                 {
-                    <div class="awaex-set-row" data-setting-id="terminal.advanced.use_transparent_terminal_background">
-                        <text class="awaex-set-label">@T("Use Transparent Terminal Background")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Use Transparent Terminal Background")" data-setting-id="terminal.advanced.use_transparent_terminal_background">
                             <Switch Checked="@UseTransparentTerminalBackground" CheckedChanged="SetUseTransparentTerminalBackground" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
 </div>
 

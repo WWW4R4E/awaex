@@ -3,20 +3,20 @@
 <div class="flex flex-col gap-6">
     @if (SettingsVisibility.IsVisible("server.rex-server"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Rex Server")</text>
-            <div class="awaex-set-group">
+        <div class="flex flex-col gap-[10px]">
+            <text class="awaex-set-section-title text-[15px] font-bold">@T("Rex Server")</text>
+            <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
                 @if (SettingsVisibility.IsVisible("server.rex-server.status"))
                 {
-                    <div class="awaex-set-row" data-setting-id="server.rex-server.status">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="server.rex-server.status">
                         <div class="flex min-w-0 flex-1 flex-col gap-1">
                             <div class="flex items-center gap-2">
                                 <span class="@StatusDotClass"></span>
-                                <text class="awaex-set-label">@T("Connected to the Rex server on this computer")</text>
+                                <text class="awaex-set-label text-sm">@T("Connected to the Rex server on this computer")</text>
                             </div>
-                            <text class="awaex-set-hint">@StatusHint</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@StatusHint</text>
                         </div>
-                        <div class="awaex-set-control awaex-set-control-fixed">
+                        <div class=" awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden flex-[0_0_auto]! ">
                             <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnRestart">@T("Restart Server")</Button>
                             <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStop">@T("Stop Server")</Button>
                         </div>
@@ -24,30 +24,25 @@
                 }
                 @if (SettingsVisibility.IsVisible("server.rex-server.system_service"))
                 {
-                    <div class="awaex-set-row" data-setting-id="server.rex-server.system_service">
-                        <text class="awaex-set-label">@T("Install Rex Server as a System Service")</text>
-                        <div class="awaex-set-control">
+                    <SettingsRow Label="@T("Install Rex Server as a System Service")" data-setting-id="server.rex-server.system_service">
                             <Switch Checked="@SystemService" CheckedChanged="OnSystemServiceChanged" />
-                        </div>
-                    </div>
+                    </SettingsRow>
                 }
             </div>
-            <text class="awaex-set-hint">@Hint</text>
+            <text class="awaex-set-hint text-xs text-muted-foreground">@Hint</text>
         </div>
     }
     @if (SettingsVisibility.IsVisible("server.tailscale"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Tailscale")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Tailscale")">
                 @if (SettingsVisibility.IsVisible("server.tailscale.sign_in"))
                 {
-                    <div class="awaex-set-row" data-setting-id="server.tailscale.sign_in">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="server.tailscale.sign_in">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <text class="awaex-set-label">@TailscaleTitle</text>
-                            <text class="awaex-set-hint">@TailscaleHint</text>
+                            <text class="awaex-set-label text-sm">@TailscaleTitle</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@TailscaleHint</text>
                         </div>
-                        <div class="awaex-set-control">
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
                             @if (TailscaleSignedIn)
                             {
                                 <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OnTailscaleSignOut">@T("Sign Out")</Button>
@@ -59,34 +54,73 @@
                         </div>
                     </div>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("server.server-version"))
     {
-        <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Server Version")</text>
-            <div class="awaex-set-group">
+        <SettingsSection Title="@T("Server Version")">
+                <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18" data-setting-id="server.server-version.runtime_mode">
+                    <div class="flex min-w-0 flex-col gap-1">
+                        <text class="awaex-set-label text-sm">@T("Rex Server Source")</text>
+                        <text class="awaex-set-hint text-xs text-muted-foreground">@T("Choose between a pinned Rex build downloaded by awaex and your own Rex installation.")</text>
+                    </div>
+                    <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                        <Select Value="@RuntimeMode" ValueChanged="OnRuntimeModeChanged">
+                            <SelectTrigger Class="awaex-set-select w-[190px]">
+                                <SelectValue Placeholder="@T("Use my own Rex")" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem Value="@ServerCatalog.RuntimeManaged">@T("Downloaded by awaex")</SelectItem>
+                                <SelectItem Value="@ServerCatalog.RuntimeBringYourOwn">@T("Use my own Rex")</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                @if (IsManagedRuntime && !IsManagedInstalled)
+                {
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18" data-setting-id="server.server-version.download">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label text-sm">@T("Download Rex Server")</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@DownloadHint</text>
+                            <RexEulaConsent />
+                        </div>
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnDownloadManaged">@T("Download")</Button>
+                        </div>
+                    </div>
+                }
+                @if (IsManagedRuntime && IsManagedInstalled && RexUpdateAvailable)
+                {
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18" data-setting-id="server.server-version.update">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label text-sm">@T("Update Rex Server")</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@RexUpdateHint</text>
+                        </div>
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnUpdateManaged">@T("Download")</Button>
+                        </div>
+                    </div>
+                }
                 @if (SettingsVisibility.IsVisible("server.server-version.installed"))
                 {
-                    <div class="awaex-set-row" data-setting-id="server.server-version.installed">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="server.server-version.installed">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <text class="awaex-set-label">@T("Installed")</text>
-                            <text class="awaex-set-hint">@T("Bundled with Rex.")</text>
+                            <text class="awaex-set-label text-sm">@T("Installed")</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@InstalledHint</text>
                         </div>
-                        <div class="awaex-set-control">
-                            <text class="font-mono awaex-set-value">@InstalledVersion</text>
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                            <SettingsValue Value="@InstalledVersion" Class="font-mono" />
                         </div>
                     </div>
                 }
                 @if (SettingsVisibility.IsVisible("server.server-version.compatibility"))
                 {
-                    <div class="awaex-set-row" data-setting-id="server.server-version.compatibility">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="server.server-version.compatibility">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <text class="awaex-set-label">@T("Works with this app")</text>
-                            <text class="awaex-set-hint">@CompatibilityHint</text>
+                            <text class="awaex-set-label text-sm">@T("Works with this app")</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@CompatibilityHint</text>
                         </div>
-                        <div class="awaex-set-control">
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
                             @if (IsCompatible == true)
                             {
                                 <Icon Document="@LucideIcons.Check" Size="16px" />
@@ -96,13 +130,13 @@
                 }
                 @if (SettingsVisibility.IsVisible("server.server-version.executable_path"))
                 {
-                    <div class="awaex-set-row" data-setting-id="server.server-version.executable_path">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="server.server-version.executable_path">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <text class="awaex-set-label">@T("Executable Path")</text>
-                            <text class="awaex-set-hint">@T("The rex executable used for the local server and SSH hosts. Leave empty to use the default rex bundled with Rex.")</text>
+                            <text class="awaex-set-label text-sm">@T("Executable Path")</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@T("The rex executable used for the local server and SSH hosts. Leave empty to use the default rex for this mode.")</text>
                         </div>
-                        <div class="min-w-0 flex items-center gap-1 awaex-set-control awaex-set-path-control">
-                            <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@BundledPath" Class="min-w-0 flex-1 font-mono text-xs awaex-set-select" />
+                        <div class="flex items-center awaex-set-control flex items-center justify-end gap-[10px] min-w-[0] max-w-full overflow-hidden awaex-set-path-control flex-[1_1_320px] max-w-[420px]!">
+                            <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@BundledPath" Class="min-w-0 flex-1 font-mono text-xs awaex-set-select w-[190px]" />
                             <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="shrink-0" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
                                 <Icon Document="@LucideIcons.Folder" Size="16px" />
                             </Button>
@@ -111,14 +145,14 @@
                 }
                 @if (SettingsVisibility.IsVisible("server.server-version.channel"))
                 {
-                    <div class="awaex-set-row" data-setting-id="server.server-version.channel">
+                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="server.server-version.channel">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <text class="awaex-set-label">@T("Server Channel")</text>
-                            <text class="awaex-set-hint">@ChannelHint</text>
+                            <text class="awaex-set-label text-sm">@T("Server Channel")</text>
+                            <text class="awaex-set-hint text-xs text-muted-foreground">@ChannelHint</text>
                         </div>
-                        <div class="awaex-set-control">
+                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
                             <Select Value="@Channel" ValueChanged="OnChannelChanged">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select w-[190px]">
                                     <SelectValue Placeholder="@T(ServerCatalog.ChannelBundled)" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -131,8 +165,7 @@
                         </div>
                     </div>
                 }
-            </div>
-        </div>
+        </SettingsSection>
     }
 </div>
 
@@ -141,7 +174,13 @@
     [State] int _revision;
     [State] string _executablePath = ServerCatalog.ExecutablePath;
     [State] string _channel = ServerCatalog.Channel;
+    [State] string _runtimeMode = ServerCatalog.RuntimeMode;
     [State] bool _systemService = ServerCatalog.SystemService;
+    [State] bool _downloading;
+    [State] double _downloadProgress;
+    [State] string _downloadError = string.Empty;
+    [State] bool _rexUpdateAvailable = RexRuntimeUpdateService.HasUpdate;
+    [State] string _rexUpdateHint = string.Empty;
     [State] string _hint = string.Empty;
 
     protected override void OnMount()
@@ -149,6 +188,8 @@
         base.OnMount();
         LanguageService.Changed += OnServiceLanguageChanged;
         ServerCatalog.Changed += OnCatalogChanged;
+        UpdateBridge.Changed += OnUpdateChanged;
+        OnUpdateChanged();
         _ = Language;
         _ = RefreshAsync();
         if (ServerBridge.SetSystemService is not null) _ = DetectServiceAsync();
@@ -158,11 +199,20 @@
     {
         LanguageService.Changed -= OnServiceLanguageChanged;
         ServerCatalog.Changed -= OnCatalogChanged;
+        UpdateBridge.Changed -= OnUpdateChanged;
         base.OnUnmount();
     }
 
     void OnServiceLanguageChanged(string id) => Language = id;
     void OnCatalogChanged() => Revision = Revision + 1;
+    void OnUpdateChanged() => Reactive.Batch(() =>
+    {
+        RexUpdateAvailable = RexRuntimeUpdateService.HasUpdate;
+        RexUpdateHint = RexRuntimeUpdateService.HasUpdate
+            ? TFormat("Rex Server {0} is available (current: {1}).",
+                RexRuntimeUpdateService.LastResult!.Release.Version, RexRuntime.ActiveVersion)
+            : string.Empty;
+    });
 
     async Task RefreshAsync()
     {
@@ -186,10 +236,10 @@
             _ = Revision;
             return ServerCatalog.Connection switch
             {
-                Awaex.RexConnectionState.Connected => "awaex-dot awaex-dot-connected",
-                Awaex.RexConnectionState.Connecting or Awaex.RexConnectionState.Reconnecting => "awaex-dot awaex-dot-pending",
-                Awaex.RexConnectionState.Error => "awaex-dot awaex-dot-error",
-                _ => "awaex-dot awaex-dot-idle",
+                Awaex.RexConnectionState.Connected => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#22c55e]",
+                Awaex.RexConnectionState.Connecting or Awaex.RexConnectionState.Reconnecting => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#f59e0b]",
+                Awaex.RexConnectionState.Error => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#ef4444]",
+                _ => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#9ca3af]",
             };
         }
     }
@@ -234,6 +284,48 @@
     };
 
     [Computed] string BundledPath => ServerCatalog.BundledExecutablePath(Environment.GetEnvironmentVariable);
+
+    [Computed] bool IsManagedRuntime
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.IsManagedRuntime;
+        }
+    }
+
+    [Computed] bool IsManagedInstalled
+    {
+        get
+        {
+            _ = Revision;
+            return RexRuntime.IsInstalled(Environment.GetEnvironmentVariable);
+        }
+    }
+
+    [Computed] string InstalledHint
+    {
+        get
+        {
+            _ = Revision;
+            return IsManagedRuntime
+                ? TFormat("Managed Rex {0} for API revision {1}.", RexRuntime.ActiveVersion, RexRuntime.ActiveApiRevision)
+                : T("Bundled with Rex.");
+        }
+    }
+
+    [Computed] string DownloadHint
+    {
+        get
+        {
+            _ = DownloadProgress;
+            _ = DownloadError;
+            if (Downloading) return TFormat("Downloading Rex Server {0}…", (int)(DownloadProgress * 100) + "%");
+            if (DownloadError.Length > 0) return DownloadError;
+            return TFormat("Rex {0} · API revision {1} · ~{2} MB", RexRuntime.Pinned.Version,
+                RexRuntime.Pinned.ApiRevision, Math.Max(1, (int)(RexRuntime.Pinned.ForRuntime(UpdateService.CurrentRuntimeId)?.Size ?? 0) / 1000000));
+        }
+    }
 
     [Computed] string ChannelHint
     {
@@ -381,6 +473,69 @@
     {
         Channel = value;
         ServerCatalog.Channel = value;
+    }
+
+    void OnRuntimeModeChanged(string value)
+    {
+        RuntimeMode = value;
+        ServerCatalog.RuntimeMode = value;
+        Hint = string.Empty;
+    }
+
+    async void OnDownloadManaged()
+    {
+        if (Downloading) return;
+        if (!ServerCatalog.EulaAccepted)
+        {
+            DownloadError = T("Please accept the Rex End User License Agreement before downloading.");
+            return;
+        }
+        Downloading = true;
+        DownloadError = string.Empty;
+        DownloadProgress = 0;
+        try
+        {
+            await RexRuntime.InstallAsync(new Progress<double>(p => PostToUi(() => DownloadProgress = p)));
+            PostToUi(() =>
+            {
+                Downloading = false;
+                Hint = TFormat("Rex Server {0} downloaded.", RexRuntime.Pinned.Version);
+            });
+        }
+        catch (Exception ex)
+        {
+            PostToUi(() =>
+            {
+                Downloading = false;
+                DownloadError = TFormat("Could not download Rex Server: {0}", ex.Message);
+            });
+        }
+    }
+
+    async void OnUpdateManaged()
+    {
+        if (Downloading || !ServerCatalog.EulaAccepted) return;
+        Downloading = true;
+        DownloadError = string.Empty;
+        try
+        {
+            var version = RexRuntimeUpdateService.LastResult?.Release.Version ?? string.Empty;
+            if (UpdateBridge.DownloadRexUpdate is { } download) await download();
+            else await RexRuntimeUpdateService.InstallAsync();
+            PostToUi(() => Hint = TFormat("Rex Server {0} downloaded.", version));
+        }
+        catch (Exception ex)
+        {
+            PostToUi(() => DownloadError = TFormat("Could not download Rex Server: {0}", ex.Message));
+        }
+        finally { PostToUi(() => Downloading = false); }
+    }
+
+    void PostToUi(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess()) dispatcher.Post(action);
+        else action();
     }
 
     string T(string source)

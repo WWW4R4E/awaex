@@ -120,6 +120,13 @@ public static class WindowPresentation
 		return "other";
 	}
 
+	/// <summary>
+	/// Activity tone from Rex's OSC 7501 program_status records; null when the pane
+	/// reported no status at all (a plain shell is not activity).
+	/// </summary>
+	public static string? ActivityTone(RexWindowInfo w)
+		=> w.ProgramStatus is { Count: > 0 } ? ProgramStatusCatalog.ToneOf(w.ProgramStatus) : null;
+
 	/// <summary>Activity tone for an OSC 7501 status such as "working: building".</summary>
 	public static string ActivityTone(string? status)
 	{

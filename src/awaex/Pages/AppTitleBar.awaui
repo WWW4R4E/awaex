@@ -6,9 +6,9 @@
 <div class="@BarClass" style="@PaddingStyle" data-window-region="caption">
     @if (Mode != "Hidden")
     {
-        <div class="awaex-titlebar-brand" data-window-region="client">
-            <div class="awaex-titlebar-logo" data-window-region="sysmenu" title="系统菜单">
-                <img src="@LogoSource" class="awaex-titlebar-logo-img" alt="awaex" />
+        <div class="flex items-center gap-[2px] shrink-0 h-full" data-window-region="client">
+            <div class="inline-flex items-center justify-center w-[28px] h-[28px] mr-[4px] cursor-default" data-window-region="sysmenu" title="系统菜单">
+                <img src="@LogoSource" class="w-[20px] h-[20px]" alt="awaex" />
             </div>
             <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnMenu" aria-label="菜单">
                 <Icon Document="@MenuGlyph" Size="18px" />
@@ -22,20 +22,20 @@
         </div>
         @if (Mode == "Expanded")
         {
-            <div class="awaex-titlebar-title" data-window-region="client">
-                <text class="awaex-titlebar-title-text">@Title</text>
+            <div class="flex items-center min-w-[0] flex-[0_1_auto] overflow-hidden" data-window-region="client">
+                <text class="awaex-titlebar-title-text overflow-hidden text-ellipsis whitespace-nowrap text-xs text-foreground">@Title</text>
             </div>
         }
     }
-    <div class="awaex-titlebar-spacer"></div>
+    <div class="flex-1 h-full"></div>
     @if (ShowControls && !OperatingSystem.IsMacOS())
     {
-        <div class="awaex-caption-controls">
-            <div class="awaex-caption-slot" @ref="MinimizeButtonRef" data-window-region="minimize">
-                <AwAUI.UI.Button Class="awaex-caption-btn" aria-label="最小化" @onclick="OnMinimize">
+        <div class="flex items-center shrink-0 h-full ml-[8px]">
+            <div class="awaex-caption-slot inline-flex items-center justify-center w-[46px] h-[36px]" @ref="MinimizeButtonRef" data-window-region="minimize">
+                <AwAUI.UI.Button Class="awaex-caption-btn inline-flex items-center justify-center w-[46px] h-[36px] border-0 rounded-[4px] bg-transparent text-foreground cursor-default" aria-label="最小化" @onclick="OnMinimize">
                     @if (UseWindowsGlyphs)
                     {
-                        <text class="awaex-caption-glyph">@GlyphMinimize</text>
+                        <text class="font-segoe text-xs leading-none">@GlyphMinimize</text>
                     }
                     else
                     {
@@ -43,11 +43,11 @@
                     }
                 </AwAUI.UI.Button>
             </div>
-            <div class="awaex-caption-slot" @ref="MaximizeButtonRef" data-window-region="maximize">
-                <AwAUI.UI.Button Class="awaex-caption-btn" aria-label="最大化或还原" @onclick="OnToggleMaximize">
+            <div class="awaex-caption-slot inline-flex items-center justify-center w-[46px] h-[36px]" @ref="MaximizeButtonRef" data-window-region="maximize">
+                <AwAUI.UI.Button Class="awaex-caption-btn inline-flex items-center justify-center w-[46px] h-[36px] border-0 rounded-[4px] bg-transparent text-foreground cursor-default" aria-label="最大化或还原" @onclick="OnToggleMaximize">
                     @if (UseWindowsGlyphs)
                     {
-                        <text class="awaex-caption-glyph">@(Maximized ? GlyphRestore : GlyphMaximize)</text>
+                        <text class="font-segoe text-xs leading-none">@(Maximized ? GlyphRestore : GlyphMaximize)</text>
                     }
                     else
                     {
@@ -55,11 +55,11 @@
                     }
                 </AwAUI.UI.Button>
             </div>
-            <div class="awaex-caption-slot awaex-caption-close" @ref="CloseButtonRef" data-window-region="close">
-                <AwAUI.UI.Button Class="awaex-caption-btn awaex-caption-close" aria-label="关闭" @onclick="OnClose">
+            <div class="awaex-caption-slot inline-flex items-center justify-center w-[46px] h-[36px] awaex-caption-close" @ref="CloseButtonRef" data-window-region="close">
+                <AwAUI.UI.Button Class="awaex-caption-btn inline-flex items-center justify-center w-[46px] h-[36px] border-0 rounded-[4px] bg-transparent text-foreground cursor-default awaex-caption-close" aria-label="关闭" @onclick="OnClose">
                     @if (UseWindowsGlyphs)
                     {
-                        <text class="awaex-caption-glyph">@GlyphClose</text>
+                        <text class="font-segoe text-xs leading-none">@GlyphClose</text>
                     }
                     else
                     {
@@ -124,12 +124,12 @@
     public Action? OnToggleMaximize { get; set; }
     public Action? OnClose { get; set; }
 
-    string BarClass => "awaex-titlebar flex shrink-0 items-center gap-2 px-3 " + (Mode switch
+    string BarClass => "awaex-titlebar border-b border-border select-none min-w-[0] flex shrink-0 items-center gap-2 px-3 " + (Mode switch
     {
-        "Compact" => "awaex-titlebar-compact",
-            "Hidden" => "awaex-titlebar-hidden",
-            "Expanded" => "awaex-titlebar-expanded",
-            _ => "awaex-titlebar-default",
+        "Compact" => "h-[32px]",
+            "Hidden" => "h-[8px] border-b-0",
+            "Expanded" => "h-[48px]",
+            _ => "h-[48px]",
     });
 
     /// <summary>
