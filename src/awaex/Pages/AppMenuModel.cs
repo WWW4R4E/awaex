@@ -22,6 +22,31 @@ public sealed record MenuRow(
 	SvgDocument? ShellIcon = null);
 
 /// <summary>
+/// Menu-only actions that intentionally do not live in <see cref="awaex.Commands.CommandCatalog"/>
+/// (they must not appear in the command palette or shortcuts settings). Handled by MainPage.
+/// </summary>
+public static class AppMenuActions
+{
+	public const string ThemeDark = "menu.theme.dark";
+	public const string ThemeLight = "menu.theme.light";
+	public const string ThemeAuto = "menu.theme.auto";
+	public const string ServerRestart = "menu.server.restart";
+	public const string ServerStop = "menu.server.stop";
+	public const string ServerStart = "menu.server.start";
+	public const string ConfigEdit = "menu.config.edit";
+	public const string ConfigOpenFolder = "menu.config.openFolder";
+	public const string ZoomIn = "menu.view.zoomIn";
+	public const string ZoomOut = "menu.view.zoomOut";
+	public const string ResetZoom = "menu.view.resetZoom";
+	public const string CloseOtherSessions = "menu.session.closeOthers";
+	public const string AddRemoteHost = "menu.session.addRemoteHost";
+	public const string MenuShellPrefix = "menu.shell.";
+
+	public static string TabPlacement(string value) => "menu.tabPlacement." + value;
+	public static string Shell(string id) => MenuShellPrefix + id;
+}
+
+/// <summary>
 /// Static structure of the Rex for Windows main menu (inspect the reference screenshots).
 /// Windows rows carry Segoe Fluent Icons glyphs; other platforms fall back to Lucide SVGs.
 /// </summary>
@@ -33,7 +58,7 @@ public static class AppMenuCatalog
 	public const string Settings = "\uE713";
 	public const string Download = "\uE896";
 	public const string Info = "\uE946";
-	public const string CloseWindow = "\uE89F";
+	public const string CloseWindow = "\uE8BB";
 	public const string Close = "\uE8BB";
 	public const string ChevronRight = "\uE76C";
 	public const string ChevronLeft = "\uE76B";
@@ -69,6 +94,14 @@ public static class AppMenuCatalog
 	public const string CmdPalette = "app.commandPalette";
 	public const string CmdCloseWindow = "window.close";
 
+	// Path-only SVGs for glyphs missing from the curated Lucide 0.3.13 set.
+	static readonly SvgDocument DocumentIcon = SettingsIcons.Glyph(
+		"<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/>");
+	static readonly SvgDocument StopIcon = SettingsIcons.Glyph(
+		"<rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\"/>");
+	static readonly SvgDocument PlayIcon = SettingsIcons.Glyph(
+		"<path d=\"M6 4l14 8-14 8V4z\"/>");
+
 	public static readonly MenuRow Divider = new(string.Empty, Divider: true);
 
 	public static readonly IReadOnlyList<string> GroupKeys =
@@ -85,7 +118,7 @@ public static class AppMenuCatalog
 			new("Next Tab", "tab.next", Glyph: ChevronRight, Icon: LucideIcons.ChevronRight),
 			new("Previous Tab", "tab.previous", Glyph: ChevronLeft, Icon: LucideIcons.ChevronLeft),
 			new("Last Tab", "tab.goTo9"),
-			new("Go To Anything…", CmdPalette, "Alt+P", Glyph: Folder, Icon: LucideIcons.Folder),
+			new("Go To Anything…", CmdPalette, Glyph: Folder, Icon: LucideIcons.Folder),
 			new("Go to Tab…", CmdPalette, Glyph: List, Icon: LucideIcons.Ellipsis),
 			Divider,
 			new("Rename Tab…", "tab.rename", Glyph: Edit),
@@ -95,15 +128,15 @@ public static class AppMenuCatalog
 		],
 		"Pane" =>
 		[
-			new("Split Right", "pane.splitRight", "Alt+D", Glyph: TaskView, Icon: LucideIcons.LayoutDashboard),
+			new("Split Right", "pane.splitRight", Glyph: TaskView, Icon: LucideIcons.LayoutDashboard),
 			new("Split Down", "pane.splitDown", Glyph: List, Icon: LucideIcons.GripVertical),
 			Divider,
-			new("Focus Next Pane", "pane.focusNext", "Alt+]", Glyph: ChevronRight, Icon: LucideIcons.ChevronRight),
-			new("Focus Previous Pane", "pane.focusPrevious", "Alt+[", Glyph: ChevronLeft, Icon: LucideIcons.ChevronLeft),
-			new("Maximize Pane", "pane.zoom", "Ctrl+Shift+Enter", Glyph: Maximize, Icon: LucideIcons.LayoutDashboard),
+			new("Focus Next Pane", "pane.focusNext", Glyph: ChevronRight, Icon: LucideIcons.ChevronRight),
+			new("Focus Previous Pane", "pane.focusPrevious", Glyph: ChevronLeft, Icon: LucideIcons.ChevronLeft),
+			new("Maximize Pane", "pane.zoom", Glyph: Maximize, Icon: LucideIcons.LayoutDashboard),
 			new("Mark Unread", Disabled: true),
 			Divider,
-			new("Close Pane", "pane.close", "Ctrl+Shift+W", Glyph: Close, Icon: LucideIcons.X),
+			new("Close Pane", "pane.close", Glyph: Close, Icon: LucideIcons.X),
 			new("Close Other Panes", "pane.closeOthers", Glyph: Close, Icon: LucideIcons.X),
 		],
 		"Edit" =>
@@ -112,8 +145,8 @@ public static class AppMenuCatalog
 			new("Paste", "pane.paste", Glyph: Paste, Icon: LucideIcons.Folder),
 			new("Select All", "pane.selectAll", Glyph: Check, Icon: LucideIcons.Check),
 			new("Insert File…", Glyph: Insert, Disabled: true),
-			new("Insert Path…", "Ctrl+Shift+I", Glyph: Insert, Disabled: true),
-			new("Compose Input…", "Ctrl+Shift+E", Glyph: Edit, Disabled: true),
+			new("Insert Path…", Glyph: Insert, Disabled: true),
+			new("Compose Input…", Glyph: Edit, Disabled: true),
 			Divider,
 			new("Find…", "find.find", Glyph: Search, Icon: LucideIcons.Search),
 			new("Clear Terminal", "pane.clear", Glyph: List, Icon: LucideIcons.Ellipsis),
@@ -125,27 +158,27 @@ public static class AppMenuCatalog
 			new("Decrease Font Size", "view.fontSmaller", Glyph: Font),
 			new("Reset Font Size", "view.fontReset", Glyph: Font),
 			Divider,
-			new("Zoom In", Glyph: Font, Disabled: true),
-			new("Zoom Out", Glyph: Font, Disabled: true),
-			new("Reset Zoom", Glyph: Font, Disabled: true),
+			new("Zoom In", AppMenuActions.ZoomIn, Glyph: Font),
+			new("Zoom Out", AppMenuActions.ZoomOut, Glyph: Font),
+			new("Reset Zoom", AppMenuActions.ResetZoom, Glyph: Font),
 			Divider,
 			new("Toggle Theme", "view.switchAppearance", Glyph: Contrast, Icon: LucideIcons.Moon),
-			new("Adaptive Color Palette", "Ctrl+Shift+0", Glyph: Check, Icon: LucideIcons.Check, Disabled: true),
+			new("Adaptive Color Palette", Glyph: Check, Icon: LucideIcons.Check, Disabled: true),
 			Divider,
-			new("Toggle Sidebar", "view.toggleSidebar", "Alt+/", Glyph: ViewAll, Icon: LucideIcons.LayoutDashboard),
-			new("Toggle Tab Style", "view.toggleToolbarLayout", "Ctrl+Shift+S", Glyph: TaskView, Icon: LucideIcons.LayoutDashboard),
-			new("Toggle Fullscreen", "window.toggleFullScreen", "F11", Glyph: FullScreen, Icon: LucideIcons.GripVertical),
+			new("Toggle Sidebar", "view.toggleSidebar", Glyph: ViewAll, Icon: LucideIcons.LayoutDashboard),
+			new("Toggle Tab Style", "view.toggleToolbarLayout", Glyph: TaskView, Icon: LucideIcons.LayoutDashboard),
+			new("Toggle Fullscreen", "window.toggleFullScreen", Glyph: FullScreen, Icon: LucideIcons.GripVertical),
 		],
 		"Session" =>
 		[
-			new("Switch Session…", "session.change", "Alt+K", Glyph: List, Icon: LucideIcons.Ellipsis),
-			new("New Session", "session.new", "Ctrl+Shift+N", Glyph: NewWindow, Icon: LucideIcons.Copy),
+			new("Switch Session…", "session.change", Glyph: List, Icon: LucideIcons.Ellipsis),
+			new("New Session", "session.new", Glyph: NewWindow, Icon: LucideIcons.Copy),
 			new("Rename Session…", "session.rename", Glyph: Edit),
 			new("Restore Session Name", Disabled: true),
 			new("Close Session", "session.close", Glyph: Delete),
-			new("Close Other Sessions", Glyph: Delete, Disabled: true),
+			new("Close Other Sessions", AppMenuActions.CloseOtherSessions, Glyph: Delete),
 			Divider,
-			new("Add Remote Host…", Glyph: Globe, Disabled: true),
+			new("Add Remote Host…", AppMenuActions.AddRemoteHost, Glyph: Globe),
 			new("Disconnect from Remote Host", Glyph: Disconnect, Disabled: true),
 			new("Forward Port…", Glyph: Forward, Disabled: true),
 			Divider,
@@ -153,7 +186,7 @@ public static class AppMenuCatalog
 		],
 		"Favorites" =>
 		[
-			new("Go to Favorite…", "Alt+G", Glyph: Star, Disabled: true),
+			new("Go to Favorite…", Glyph: Star, Disabled: true),
 			new("Favorite Current Folder", Glyph: Star, Disabled: true),
 			Divider,
 			new("No Favorites", Disabled: true),
@@ -164,14 +197,14 @@ public static class AppMenuCatalog
 			new("Tab Placement", Arrow: true, Submenu: "tabPlacement"),
 			Divider,
 			new("Change Theme…", "view.changeTheme", Glyph: Moon, Icon: LucideIcons.Moon),
-			new("Edit Config File", Glyph: Document, Disabled: true),
-			new("Open Config File Folder", "Alt+Shift+F", Glyph: Folder, Icon: LucideIcons.Folder, Disabled: true),
+			new("Edit Config File", AppMenuActions.ConfigEdit, Glyph: Document, Icon: DocumentIcon),
+			new("Open Config File Folder", AppMenuActions.ConfigOpenFolder, Glyph: Folder, Icon: LucideIcons.Folder),
 		],
 		"Server" =>
 		[
-			new("Restart Server…", Glyph: Refresh, Icon: LucideIcons.RefreshCw, Disabled: true),
-			new("Stop Server…", Glyph: Stop, Disabled: true),
-			new("Start Server", Glyph: Play, Disabled: true),
+			new("Restart Server…", AppMenuActions.ServerRestart, Glyph: Refresh, Icon: LucideIcons.RefreshCw),
+			new("Stop Server…", AppMenuActions.ServerStop, Glyph: Stop, Icon: StopIcon),
+			new("Start Server", AppMenuActions.ServerStart, Glyph: Play, Icon: PlayIcon),
 		],
 		"__openNewTab" =>
 		[
@@ -179,16 +212,16 @@ public static class AppMenuCatalog
 		],
 		"theme" =>
 		[
-			new("Dark Mode", "view.switchAppearance", Glyph: Moon, Icon: LucideIcons.Moon),
-			new("Light Mode", "view.switchAppearance", Glyph: Contrast, Icon: LucideIcons.Sun),
-			new("Follow System", "view.switchAppearance", Glyph: Settings, Icon: LucideIcons.Settings),
+			new("Auto", AppMenuActions.ThemeAuto),
+			new("Dark", AppMenuActions.ThemeDark),
+			new("Light", AppMenuActions.ThemeLight),
 		],
 		"tabPlacement" =>
 		[
-			new("Top", "view.toggleToolbarLayout"),
-			new("Left", "view.toggleToolbarLayout"),
-			new("Right", "view.toggleToolbarLayout"),
-			new("Bottom", "view.toggleToolbarLayout"),
+			new("Top", AppMenuActions.TabPlacement("Top")),
+			new("Left", AppMenuActions.TabPlacement("Left")),
+			new("Right", AppMenuActions.TabPlacement("Right")),
+			new("Bottom", AppMenuActions.TabPlacement("Bottom")),
 		],
 		_ => [],
 	};

@@ -59,8 +59,11 @@ jobs:
       - name: Publish (NativeAOT)
         shell: bash
         run: |
+          ver="${GITHUB_REF_NAME#v}"
+          ver="${ver%%[-+]*}"
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
           dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
-            -c Release -r win-x64 --self-contained true -p:PublishAot=true \
+            -c Release -r win-x64 --self-contained true -p:PublishAot=true -p:Version="$ver" \
             -o publish/win-x64
 
       - name: Package portable zip
@@ -109,8 +112,11 @@ jobs:
       - name: Publish (NativeAOT)
         shell: bash
         run: |
+          ver="${GITHUB_REF_NAME#v}"
+          ver="${ver%%[-+]*}"
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
           dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
-            -c Release -r linux-x64 --self-contained true -p:PublishAot=true \
+            -c Release -r linux-x64 --self-contained true -p:PublishAot=true -p:Version="$ver" \
             -o publish/linux-x64
 
       - name: Package portable tar.gz
@@ -197,8 +203,11 @@ jobs:
       - name: Publish (NativeAOT)
         shell: bash
         run: |
+          ver="${GITHUB_REF_NAME#v}"
+          ver="${ver%%[-+]*}"
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
           dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
-            -c Release -r osx-arm64 --self-contained true -p:PublishAot=true \
+            -c Release -r osx-arm64 --self-contained true -p:PublishAot=true -p:Version="$ver" \
             -o publish/osx-arm64
 
       - name: Package portable tar.gz

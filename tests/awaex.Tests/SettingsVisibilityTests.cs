@@ -23,7 +23,10 @@ public sealed class SettingsVisibilityTests : IDisposable
 		Assert.False(SettingsVisibility.IsVisible("server.tailscale.sign_in"));
 		Assert.False(SettingsVisibility.IsVisible("general.installation.open_setup"));
 		Assert.False(SettingsVisibility.IsVisible("general.installation.copy_debug_info"));
-		Assert.False(SettingsVisibility.IsVisible("app-menu.check_for_updates"));
+		Assert.True(SettingsVisibility.IsVisible("app-menu.check_for_updates"));
+		Assert.True(SettingsVisibility.IsVisible("general.updates"));
+		Assert.False(SettingsVisibility.IsVisible("general.updates.update_channel"));
+		Assert.True(SettingsVisibility.IsVisible("general.installation.check_for_updates_button"));
 		Assert.Contains("plugins", SettingsVisibility.HiddenIds);
 		Assert.False(string.IsNullOrWhiteSpace(SettingsVisibility.Reason("plugins")));
 	}

@@ -9,14 +9,14 @@
                 @if (SettingsVisibility.IsVisible("server.rex-server.status"))
                 {
                     <div class="awaex-set-row" data-setting-id="server.rex-server.status">
-                        <div class="flex min-w-0 flex-col gap-1">
+                        <div class="flex min-w-0 flex-1 flex-col gap-1">
                             <div class="flex items-center gap-2">
                                 <span class="@StatusDotClass"></span>
                                 <text class="awaex-set-label">@T("Connected to the Rex server on this computer")</text>
                             </div>
                             <text class="awaex-set-hint">@StatusHint</text>
                         </div>
-                        <div class="awaex-set-control">
+                        <div class="awaex-set-control awaex-set-control-fixed">
                             <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnRestart">@T("Restart Server")</Button>
                             <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStop">@T("Stop Server")</Button>
                         </div>

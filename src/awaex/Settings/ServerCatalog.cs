@@ -305,6 +305,7 @@ public static class ServerBridge
 {
 	public static Func<Task<RexServerStatus?>>? Refresh { get; set; }
 	public static Func<Task<string>>? Stop { get; set; }
+	public static Func<Task<string>>? Start { get; set; }
 	public static Func<Task<string>>? Restart { get; set; }
 	public static Func<bool, Task<string>>? SetSystemService { get; set; }
 	public static Func<Task<string>>? TailscaleSignIn { get; set; }
@@ -314,6 +315,7 @@ public static class ServerBridge
 	{
 		Refresh = null;
 		Stop = null;
+		Start = null;
 		Restart = null;
 		SetSystemService = null;
 		TailscaleSignIn = null;

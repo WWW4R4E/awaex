@@ -283,6 +283,9 @@ public sealed class SessionController : IDisposable
 	public Task<string?> NewWindowAsync(CancellationToken ct = default) =>
 		SafeClientCall(c => c.NewWindowAsync(ct), (string?)null);
 
+	public Task<string?> NewWindowAsync(string? shellPath, CancellationToken ct = default) =>
+		SafeClientCall(c => c.NewWindowAsync(shellPath, ct), (string?)null);
+
 	public Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, CancellationToken ct = default) =>
 		SafeClientCall(c => c.CloseWindowAsync(windowId, destroyEmptySession, ct));
 

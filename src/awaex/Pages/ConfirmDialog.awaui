@@ -1,0 +1,49 @@
+@* 应用内确认对话框，替代系统 Win32 消息框。 *@
+
+@namespace awaex.Pages
+@using awaex.I18n
+
+<div class="awaex-confirm-card awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    <text class="awaex-confirm-title">@Title</text>
+    <text class="awaex-confirm-message">@Message</text>
+    <div class="awaex-confirm-actions">
+        <div class="awaex-confirm-button" @onclick="OnCancelClick">
+            <text>@CancelLabel</text>
+        </div>
+        <div class="awaex-confirm-button @(Destructive ? "awaex-confirm-button-destructive" : "awaex-confirm-button-primary")" @onclick="OnConfirmClick">
+            <text>@ConfirmLabel</text>
+        </div>
+    </div>
+</div>
+
+@code {
+    public string Title { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public string ConfirmLabel { get; set; } = "OK";
+    public string CancelLabel { get; set; } = "Cancel";
+    public bool Destructive { get; set; }
+    public Action<bool>? OnResult { get; set; }
+
+    void OnConfirmClick() => OnResult?.Invoke(true);
+    void OnCancelClick() => OnResult?.Invoke(false);
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        OnCancelClick();
+    }
+}

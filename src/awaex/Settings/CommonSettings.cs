@@ -58,6 +58,7 @@ public static class CommonSettings
 	public const string VarBackgroundOpacity = "--awaex-background-opacity";
 	public const string VarRootBackground = "--awaex-root-bg";
 	public const string VarMenuBackground = "--awaex-menu-bg";
+	public const string VarPopoverBackground = "--awaex-popover-bg";
 	public const string VarSurfaceBackgroundLight = "--awaex-surface-bg-light";
 	public const string VarSurfaceBackgroundDark = "--awaex-surface-bg-dark";
 	public const string VarTabShortcutDelay = "--awaex-tab-shortcut-delay";
@@ -74,12 +75,18 @@ public static class CommonSettings
 	/// <summary>Menus are slightly more opaque than the workspace so items stay readable.</summary>
 	public static double MenuAlpha(double opacity) => Math.Clamp(0.25 + opacity * 0.65, 0.33, 0.92);
 
+	/// <summary>Floating popovers are a little translucent, slightly more opaque than menus.</summary>
+	public static double PopoverAlpha(double opacity) => Math.Clamp(0.5 + opacity * 0.45, 0.55, 0.94);
+
 	/// <summary>Turn the Background Opacity slider into a ready-to-use translucent color.</summary>
 	public static string SurfaceColor(int r, int g, int b, double opacity)
 		=> Rgba(r, g, b, SurfaceAlpha(opacity));
 
 	public static string MenuColor(int r, int g, int b, double opacity)
 		=> Rgba(r, g, b, MenuAlpha(opacity));
+
+	public static string PopoverColor(int r, int g, int b, double opacity)
+		=> Rgba(r, g, b, PopoverAlpha(opacity));
 
 	static string Rgba(int r, int g, int b, double alpha)
 		=> string.Create(CultureInfo.InvariantCulture, $"rgba({r}, {g}, {b}, {alpha:0.###})");
@@ -226,6 +233,9 @@ public static class CommonSettings
 		el.SetStyleOverride(VarMenuBackground, dark
 			? MenuColor(18, 18, 24, backgroundOpacity)
 			: MenuColor(255, 255, 255, backgroundOpacity));
+		el.SetStyleOverride(VarPopoverBackground, dark
+			? PopoverColor(18, 18, 24, backgroundOpacity)
+			: PopoverColor(255, 255, 255, backgroundOpacity));
 		el.SetStyleOverride(VarSurfaceBackgroundLight, SurfaceColor(255, 255, 255, backgroundOpacity));
 		el.SetStyleOverride(VarSurfaceBackgroundDark, SurfaceColor(10, 10, 16, backgroundOpacity));
 		el.SetStyleOverride(VarTabShortcutDelay, F(Math.Clamp(SettingsStore.GetDouble("interface.tab_shortcut_delay", 700), 0, 2000)) + "ms");

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using awaex.I18n;
+using awaex.Pages;
 using awaex.Settings;
 using Xunit;
 
@@ -31,5 +32,8 @@ internal static class TestCultureSetup
 		CultureInfo.DefaultThreadCurrentUICulture = english;
 		CultureInfo.CurrentUICulture = english;
 		LanguageService.SetLanguage(LanguageService.DefaultId);
+		// Tests that mount MainPage assume onboarding is already complete; pin it here so
+		// test order cannot change whether the welcome page covers the terminal host.
+		HelloPage.MarkCompleted();
 	}
 }

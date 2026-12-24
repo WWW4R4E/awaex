@@ -86,11 +86,70 @@ public static class SettingsIcons
 }
 
 /// <summary>
-/// Couples the settings window (its own UIRoot/window) back to the main window's
-/// session controller. Registered by MainPage in OnMount, cleared in OnUnmount.
+/// Couples the settings window (its own UIRoot/window) back to every open main window's
+/// session controller. Each MainPage registers its handlers in OnMount and unregisters them in
+/// OnUnmount, so unified core settings reach all windows in this single process.
 /// </summary>
 public static class SettingsBridge
 {
+	/// <summary>Live callbacks contributed by one mounted MainPage window.</summary>
+	public sealed class Handlers
+	{
+		public Action<string, double, double>? ApplyFont { get; set; }
+		public Action<bool>? ApplyDark { get; set; }
+		public Action<string>? Connect { get; set; }
+		public Action<string>? ApplyTabPlacement { get; set; }
+		public Action? ApplyWindowAppearance { get; set; }
+		public Action? ApplyCommon { get; set; }
+		public Action<CommonSettings.TerminalOptions>? ApplyTerminalOptions { get; set; }
+		public Action? ApplyProgramIcons { get; set; }
+		public Action? ApplyTray { get; set; }
+		public Func<string>? GetStatusText { get; set; }
+	}
+
+	static readonly object Sync = new();
+	static readonly List<Handlers> Registered = new();
+
+	/// <summary>Add a MainPage window's callbacks to the broadcast bridge.</summary>
+	public static void Register(Handlers handlers)
+	{
+		if (handlers is null) return;
+		lock (Sync)
+		{
+			if (!Registered.Contains(handlers)) Registered.Add(handlers);
+			ApplyFont += handlers.ApplyFont;
+			ApplyDark += handlers.ApplyDark;
+			Connect += handlers.Connect;
+			ApplyTabPlacement += handlers.ApplyTabPlacement;
+			ApplyWindowAppearance += handlers.ApplyWindowAppearance;
+			ApplyCommon += handlers.ApplyCommon;
+			ApplyTerminalOptions += handlers.ApplyTerminalOptions;
+			ApplyProgramIcons += handlers.ApplyProgramIcons;
+			ApplyTray += handlers.ApplyTray;
+			GetStatusText += handlers.GetStatusText;
+		}
+	}
+
+	/// <summary>Remove a MainPage window's callbacks when it unmounts.</summary>
+	public static void Unregister(Handlers handlers)
+	{
+		if (handlers is null) return;
+		lock (Sync)
+		{
+			if (!Registered.Remove(handlers)) return;
+			ApplyFont -= handlers.ApplyFont;
+			ApplyDark -= handlers.ApplyDark;
+			Connect -= handlers.Connect;
+			ApplyTabPlacement -= handlers.ApplyTabPlacement;
+			ApplyWindowAppearance -= handlers.ApplyWindowAppearance;
+			ApplyCommon -= handlers.ApplyCommon;
+			ApplyTerminalOptions -= handlers.ApplyTerminalOptions;
+			ApplyProgramIcons -= handlers.ApplyProgramIcons;
+			ApplyTray -= handlers.ApplyTray;
+			GetStatusText -= handlers.GetStatusText;
+		}
+	}
+
 	public static Action<string, double, double>? ApplyFont { get; set; }
 	public static Action<bool>? ApplyDark { get; set; }
 	public static Action<string>? Connect { get; set; }
@@ -109,6 +168,8 @@ public static class SettingsBridge
 	public static Func<string>? GetStatusText { get; set; }
 	/// <summary>Setting row being navigated to from search; lets collapsible pages expand their target.</summary>
 	public static string PendingSettingFocusId { get; set; } = string.Empty;
+	/// <summary>Category requested when opening the settings window (e.g. from the app menu).</summary>
+	public static string PendingCategory { get; set; } = string.Empty;
 
 	private static Action<string>? _settingFocusRequested;
 	public static event Action<string>? SettingFocusRequested

@@ -14,12 +14,12 @@
 		"notifications.delivery.sound": "Per-state sound dropdowns replace the legacy Sound toggle.",
 		"notifications.events.hints": "Rex Notifications page does not show explanatory hints.",
 		"notifications.delivery.hints": "Rex Notifications page does not show explanatory hints.",
-		"general.updates": "更新设置不属于 General",
 		"general.connection": "连接设置不在 General 中",
 		"interface.app.app_icon": "应用图标不属于 Interface",
 		"interface.client-info": "客户端信息不属于 Interface",
+		"general.updates.update_channel": "当前仅通过 v0.x.x 标签发布单一通道",
+		"general.installation.installed_version": "与当前版本重复",
 		"general.installation.start_rex_at_login": "开机自启尚未接入系统 API",
-		"general.installation.check_for_updates_button": "awaex 尚无更新器",
 		"terminal.selection.use_compose_input_on_unsafe_paste": "Compose Input 尚未实现",
 		"terminal.uploads": "终端文件上传尚未实现",
 		"terminal.compose-input": "Compose Input 尚未实现",
@@ -42,7 +42,6 @@
 		"interface.menus-and-toasts.use_native_context_menus": "原生右键菜单尚未实现",
 		"server.tailscale": "Tailscale 登录尚未对接",
 		"general.installation.open_setup": "打开安装程序尚未对接",
-		"general.installation.copy_debug_info": "复制调试信息暂不暴露",
-		"app-menu.check_for_updates": "awaex 尚无更新器"
+		"general.installation.copy_debug_info": "复制调试信息暂不暴露"
 	}
 }

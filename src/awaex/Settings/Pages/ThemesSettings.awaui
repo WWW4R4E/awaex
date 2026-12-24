@@ -30,7 +30,7 @@
                     <div class="awaex-set-row" data-setting-id="themes.appearance.use_system_accent_color">
                         <text class="awaex-set-label">@T("Use System Accent Color")</text>
                         <div class="awaex-set-control">
-                            <span class="@AccentPreviewClass"></span>
+                            <span class="@AccentPreviewClass" style="@AccentPreviewStyle"></span>
                             <Switch Checked="@UseSystemAccentColor" CheckedChanged="SetUseSystemAccentColor" />
                         </div>
                     </div>
@@ -42,7 +42,7 @@
                             <text class="awaex-set-label">@T("Accent Color")</text>
                             <text class="awaex-set-hint">@T("Choose an accent color for the interface.")</text>
                         </div>
-                        <div class="awaex-set-control">
+                        <div class="awaex-set-control awaex-set-control-visible">
                             <div class="@AccentPaletteClass" role="group" aria-label="@T("Accent Color")">
                                 @foreach (var choice in ThemePalette.AccentChoices)
                                 {
@@ -249,16 +249,15 @@
         if (Root is not null) ShadcnTheme.SetDark(Root, CommonSettings.ResolveDark());
     }
 
-    [Computed] string AccentPreviewClass
-    {
-        get
-        {
-            foreach (var choice in ThemePalette.AccentChoices)
-                if (string.Equals(choice.Value, AccentColor, StringComparison.OrdinalIgnoreCase))
-                    return "awaex-set-swatch " + (choice.Value == ThemePalette.AccentThemeValue ? "bg-blue-500" : choice.SwatchClass);
-            return "awaex-set-swatch bg-blue-500";
-        }
-    }
+    /// <summary>Always previews the OS accent reported by the platform, independent of
+    /// the switch state and independent of the in-app accent chosen below.</summary>
+    [Computed] string AccentPreviewClass => ThemePalette.SystemAccentCss() is not null
+        ? "awaex-set-swatch"
+        : "awaex-set-swatch awaex-set-swatch-system";
+
+    [Computed] string AccentPreviewStyle => ThemePalette.SystemAccentCss() is { } css
+        ? "background-color: " + css + ";"
+        : string.Empty;
 
     [Computed] string AccentPaletteClass =>
         "awaex-accent-palette" + (UseSystemAccentColor ? " awaex-accent-palette-disabled" : string.Empty);

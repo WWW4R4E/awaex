@@ -39,6 +39,27 @@ public static class LanguageService
 		["zh-CN"] = LocalizedStrings.SimplifiedChineseText,
 	};
 
+	/// <summary>Reverse lookup from a localized string to its unique English source string.</summary>
+	static readonly Dictionary<string, string> SourceTextByTranslation = BuildSourceTextMap();
+
+	static Dictionary<string, string> BuildSourceTextMap()
+	{
+		var map = new Dictionary<string, string>(StringComparer.Ordinal);
+		var ambiguous = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var pair in LocalizedStrings.SimplifiedChineseText)
+		{
+			if (string.IsNullOrEmpty(pair.Value)) continue;
+			if (map.TryGetValue(pair.Value, out var existing))
+			{
+				if (!string.Equals(existing, pair.Key, StringComparison.Ordinal))
+					ambiguous.Add(pair.Value);
+			}
+			else map[pair.Value] = pair.Key;
+		}
+		foreach (var key in ambiguous) map.Remove(key);
+		return map;
+	}
+
 	/// <summary>Raised after <see cref="SetLanguage"/> persists a different language.</summary>
 	public static event Action<string>? Changed;
 
@@ -123,6 +144,15 @@ public static class LanguageService
 		if (lang == DefaultId) return source;
 		return TextCatalogs.TryGetValue(lang, out var map) && map.TryGetValue(source, out var value)
 			? value : source;
+	}
+
+	/// <summary>Resolve a localized label back to its canonical English source string when the
+	/// translation is unique; otherwise return the input unchanged.</summary>
+	public static string SourceText(string localized)
+	{
+		if (string.IsNullOrWhiteSpace(localized)) return localized;
+		return SourceTextByTranslation.TryGetValue(localized.Trim(), out var source)
+			? source : localized;
 	}
 
 	/// <summary>Formatted <see cref="Translate"/> for strings with placeholders.</summary>

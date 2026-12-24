@@ -47,17 +47,20 @@
                 @if (SettingsVisibility.IsVisible("interface.rendering.preferred_gpu_driver"))
                 {
                     <div class="awaex-set-row" data-setting-id="interface.rendering.preferred_gpu_driver">
-                        <text class="awaex-set-label">@T("Preferred GPU Driver")</text>
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("Preferred GPU Driver")</text>
+                            <text class="awaex-set-hint">@TFormat("Auto uses {0}. Restart awaex to change the rendering backend.", GpuDriverOptions.AutoBackend)</text>
+                        </div>
                         <div class="awaex-set-control">
                             <Select Value="@PreferredGpuDriver" ValueChanged="SetPreferredGpuDriver">
                                 <SelectTrigger Class="awaex-set-select">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem Value="Auto">@T("Auto")</SelectItem>
-                                    <SelectItem Value="Vulkan">@T("Vulkan")</SelectItem>
-                                    <SelectItem Value="OpenGL">@T("OpenGL")</SelectItem>
-                                    <SelectItem Value="Software">@T("Software")</SelectItem>
+                                    @foreach (var driver in GpuDriverOptions.Supported)
+                                    {
+                                        <SelectItem @key="driver" Value="@driver">@T(driver)</SelectItem>
+                                    }
                                 </SelectContent>
                             </Select>
                         </div>
@@ -329,7 +332,7 @@
     [State] double _animationSpeedMultiplier = SettingsStore.GetDouble("interface.animation_speed_multiplier", 1);
     [State] bool _showCursorTrailInInputs = SettingsStore.GetBool("interface.show_cursor_trail_in_inputs", true);
 
-    [State] string _preferredGpuDriver = SettingsStore.GetString("interface.preferred_gpu_driver", "Auto");
+    [State] string _preferredGpuDriver = GpuDriverOptions.Normalize(SettingsStore.GetString("interface.preferred_gpu_driver", GpuDriverOptions.Auto));
     [State] bool _enableVSync = SettingsStore.GetBool("interface.enable_vsync", true);
     [State] double _maxFps = SettingsStore.GetDouble("interface.max_fps", 0);
     [State] bool _useBackdropBlur = SettingsStore.GetBool("interface.use_backdrop_blur", true);
@@ -375,9 +378,10 @@
         SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
     }
 
-    void SetPreferredGpuDriver(string value)
+    void SetPreferredGpuDriver(string? value)
     {
-        PreferredGpuDriver = value ?? string.Empty;
+        if (!GpuDriverOptions.IsSupported(value)) value = GpuDriverOptions.Auto;
+        PreferredGpuDriver = GpuDriverOptions.Normalize(value);
         SettingsStore.SetString("interface.preferred_gpu_driver", PreferredGpuDriver);
     }
     void SetEnableVSync(bool value)

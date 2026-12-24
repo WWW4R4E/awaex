@@ -1,42 +1,38 @@
 @namespace awaex.Pages
+@using awaex.Commands
 
 @* 会话切换弹层：键盘优先（Root 级 PreviewKeyDown），由 MainPage 的定位遮罩容器承载。 *@
 @{
     var visible = Filter(Query);
     var activeRow = ActiveRowOf(visible.Count, ActiveIndex);
 }
-<div class="flex flex-col gap-2 awaex-switch-card">
-    <div class="flex items-center gap-2">
-        <text class="shrink-0 text-sm text-muted-foreground">⌕</text>
-        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Search sessions…" Class="awaex-switch-input" />
+<div class="flex flex-col awaex-switch-card awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    <div class="awaex-switch-filter">
+        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Filter or create…" Class="awaex-switch-input" />
     </div>
-    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto awaex-switch-list">
         @foreach (var s in visible)
         {
             <div @key="s.Id" class="@RowClass(s.Id, visible, activeRow)" @onclick="() => Select(s.Id)">
-                <text class="w-5 shrink-0 text-xs text-muted-foreground tabular-nums">@(IndexOf(visible, s.Id) + 1)</text>
+                <text class="min-w-0 flex-1 truncate">@(s.Label ?? string.Empty)</text>
                 @if (IsCurrent(s.Id))
                 {
-                    <span class="awaex-dot awaex-dot-connected"></span>
-                    <text class="shrink-0 text-xs text-muted-foreground">✓</text>
+                    <Icon Document="@LucideIcons.Check" Size="16px" Class="awaex-switch-check" />
                 }
-                <div class="flex min-w-0 flex-1 flex-col">
-                    <text class="min-w-0 truncate text-sm">@(s.Label ?? string.Empty)</text>
-                    <text class="min-w-0 truncate text-xs text-muted-foreground">@ShortId(s.Id)</text>
-                </div>
             </div>
         }
         @if (visible.Count == 0)
         {
             <text class="awaex-switch-empty">@EmptyTextOf(Query)</text>
         }
+        <div class="awaex-switch-sep"></div>
         <div class="@NewRowClassOf(visible.Count, activeRow)" @onclick="NewSession">
-            <text class="shrink-0 text-sm text-muted-foreground">+</text>
-            <text class="min-w-0 flex-1 truncate text-sm">@NewSessionTitleOf(visible.Count, Query)</text>
+            <text class="min-w-0 flex-1 truncate">@NewSessionTitleOf(visible.Count, Query)</text>
+            @if (NewSessionShortcut.Length > 0)
+            {
+                <text class="awaex-switch-key">@NewSessionShortcut</text>
+            }
         </div>
-    </div>
-    <div class="flex items-center gap-2 awaex-switch-hint">
-        <text>↑ ↓ · ↵ · Esc · 1–9</text>
     </div>
 </div>
 
@@ -54,6 +50,8 @@
 
     [State] string _query = string.Empty;
     [State] int _activeIndex = 0;
+
+    [Computed] string NewSessionShortcut => ShortcutOf("session.new");
 
     /// <summary>Substring or in-order subsequence match against Label / Id (case-insensitive).</summary>
     IReadOnlyList<RexSessionEntryInfo> Filter(string? query)
@@ -90,12 +88,12 @@
         return at >= q.Length;
     }
 
-    static int IndexOf(IReadOnlyList<RexSessionEntryInfo> rows, string? id)
+    static string ShortcutOf(string id)
     {
-        for (int i = 0; i < rows.Count; i++)
-            if (rows[i] is not null && string.Equals(rows[i].Id ?? string.Empty, id ?? string.Empty, StringComparison.Ordinal))
-            return i;
-        return -1;
+        var def = CommandCatalog.Find(id);
+        if (def is null) return string.Empty;
+        var keys = ShortcutStore.EffectiveKeys(def);
+        return keys.Length > 0 ? CommandCatalog.Display(keys[0]) : string.Empty;
     }
 
     /// <summary>Rows are the filtered sessions plus the fixed "New Session" row.</summary>
@@ -121,12 +119,6 @@
     {
         var q = query?.Trim() ?? string.Empty;
         return q.Length == 0 ? "No sessions yet" : "No sessions match \"" + q + "\"";
-    }
-
-    static string ShortId(string? id)
-    {
-        var value = id ?? string.Empty;
-        return value.Length <= 12 ? value : value[..8] + "…" + value[^4..];
     }
 
     bool IsCurrent(string? id)

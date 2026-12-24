@@ -1,0 +1,59 @@
+@* 应用内「关于 awaex」对话框：与暗色主题一致的卡片，不使用系统 Win32 消息框。 *@
+
+@namespace awaex.Pages
+@using awaex.I18n
+
+<div class="awaex-about-card awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    <div class="awaex-about-close" @onclick="Close">
+        <Icon Document="@LucideIcons.X" Size="16px" />
+    </div>
+    <img src="@AppIcon.ImageSource" class="awaex-about-icon" alt="awaex" />
+    <text class="awaex-about-title">awaex</text>
+    <text class="awaex-about-line">@TFormat("Version {0}", AppVersion.Current)</text>
+    <text class="awaex-about-path">@AppInstallInfo.Location</text>
+    <div class="awaex-about-button" @onclick="OnCheckUpdatesClick">
+        <text>@T("Check for Updates")</text>
+    </div>
+</div>
+
+@code {
+    public Action? OnClose { get; set; }
+    public Action? OnCheckUpdates { get; set; }
+
+    [State] string _language = LanguageService.Current;
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+
+    string TFormat(string source, params object[] args) => LanguageService.TranslateFormat(source, args);
+
+    void Close() => OnClose?.Invoke();
+    void OnCheckUpdatesClick() => OnCheckUpdates?.Invoke();
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        Close();
+    }
+}

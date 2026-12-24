@@ -258,3 +258,13 @@ dotnet build                        # Compile Roslyn-generated .awaui components
 dotnet test                         # Run AwAUI.Headless UI interaction tests
 dotnet run -- --devtools            # Launch desktop host with built-in F12 DevTools
 ```
+
+## 测试约束（必须遵守）
+
+> 本项目测试要少而精，禁止为了“覆盖率”堆砌过渡测试。违反以下约束的测试 PR/改动应被删除或精简。
+
+1. **配置类改动不新增测试**：调整 `settings-visibility.json`、翻译表、CSS、图标或纯展示文案时，只同步修改已有断言，不新增测试文件/测试用例。
+2. **每个功能最多 1–2 个测试**：只在「纯核心逻辑」与「关键用户入口接线」各留一个高价值用例；不要做矩阵式 `[Theory]` 穷举、分支覆盖、HTTP 状态码/缓存头/重试/校验细节的逐项测试。
+3. **不写实现细节断言**：避免把字形数量、DOM 层级、内部缓存键、具体 HTTP header 或临时实现细节写死在断言里；这类测试只会制造维护负担。
+4. **不为测试过度改造生产代码**：不要为了可测性给生产代码塞一堆 `Func<HttpClient>` / `Clock` / 工厂注入钩子，除非该能力本身就是产品需求。
+5. **优先跑现有套件验证回归**：`dotnet build` + `dotnet test` 通过即可；能用一次手工操作验证的行为，就不必再写测试。新增测试文件控制在 ~60 行以内。

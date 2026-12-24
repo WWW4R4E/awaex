@@ -242,7 +242,7 @@
                 @if (SettingsVisibility.IsVisible("interface.tabs.program_icon_theme"))
                 {
                     <div class="awaex-set-row" data-setting-id="interface.tabs.program_icon_theme">
-                        <div class="flex min-w-0 flex-col gap-1">
+                        <div class="flex min-w-0 flex-1 flex-col gap-1">
                             <text class="awaex-set-label">@T("Program icon theme")</text>
                             <text class="awaex-set-hint">@T("Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon. Shell icon theme overrides shell windows with shell icons instead of MacTahoe icons.")</text>
                             @if (IconThemeScanStatus.Length > 0)
@@ -250,9 +250,9 @@
                                 <text class="awaex-set-hint">@IconThemeScanStatus</text>
                             }
                         </div>
-                        <div class="awaex-set-control">
+                        <div class="awaex-set-control awaex-set-control-fixed">
                             <Select Value="@ProgramIconTheme" ValueChanged="SetProgramIconTheme">
-                                <SelectTrigger Class="awaex-set-select">
+                                <SelectTrigger Class="awaex-set-select awaex-set-select-theme">
                                     <SelectValue Placeholder="@T("Program icon theme")" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -262,7 +262,7 @@
                                     }
                                 </SelectContent>
                             </Select>
-                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ScanIconThemes">@T("Scan icon libraries")</Button>
+                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="shrink-0" @onclick="ScanIconThemes">@T("Scan icon libraries")</Button>
                         </div>
                     </div>
                 }
@@ -337,9 +337,15 @@
         RefreshIconThemes();
     }
 
-    void RefreshIconThemes()
+    /// <summary>Returns the number of scanned system icon themes (excluding built-in Default/None).</summary>
+    int RefreshIconThemes()
     {
-        var themes = new List<IconThemeInfo>(DesktopIconTheme.ScanThemes());
+        var scanned = DesktopIconTheme.ScanThemes();
+        int systemCount = 0;
+        foreach (var theme in scanned)
+            if (!theme.IsBuiltIn) systemCount++;
+
+        var themes = new List<IconThemeInfo>(scanned);
         string current = Reactive.Untrack(() => ProgramIconTheme);
         bool found = false;
         foreach (var theme in themes)
@@ -351,6 +357,7 @@
         if (!found && !string.IsNullOrWhiteSpace(current))
             themes.Add(new IconThemeInfo(current, current, false, null));
         IconThemes = themes;
+        return systemCount;
     }
 
     /// <summary>"System UI" plus the installed families, keeping the persisted value selectable.</summary>
@@ -489,8 +496,8 @@
     void ScanIconThemes()
     {
         DesktopIconTheme.InvalidateCache();
-        RefreshIconThemes();
-        IconThemeScanStatus = TFormat("Found {0} icon themes", IconThemes.Count);
+        int systemCount = RefreshIconThemes();
+        IconThemeScanStatus = TFormat("Icon scan: {0} system themes, plus built-in Default/None", systemCount);
         SettingsBridge.ApplyProgramIcons?.Invoke();
     }
     string ThemeLabel(IconThemeInfo theme)

@@ -1,6 +1,7 @@
 @* awaex Rex 客户端主界面：左终端区 + 右会话侧栏，设置是独立弹出窗口。 *@
 
 @namespace awaex.Pages
+@using System.IO
 
 @{
     var sessionGroups = BuildSessionGroups();
@@ -207,10 +208,19 @@
                         @foreach (var g in sessionGroups)
                         {
                             <div @key="g.Id" class="awaex-session-group">
-                                <div class="@SessionHeaderClass(g)" @onclick="() => ActivateSession(g.Id)">
-                                    <text class="min-w-0 truncate">@g.Label</text>
+                                <div class="@SessionHeaderClass(g)" @onclick="() => OnSessionHeaderClick(g.Id)" @ondblclick="() => StartSessionRename(g.Id)">
+                                    @if (RenamingSessionId == g.Id)
+                                    {
+                                        <div class="flex min-w-0 flex-1" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+                                            <Input Value="@SessionRenameDraft" ValueChanged="OnSessionRenameChanged" OnSubmit="CommitSessionRename" Class="awaex-session-rename-input" aria-label="Rename session" />
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <text class="min-w-0 truncate">@g.Label</text>
+                                    }
                                 </div>
-                                @foreach (var w in g.Windows)
+                                @foreach (var w in VisibleWindows(g))
                                 {
                                     <div @key="w.Id" class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSessionWindowClick(g.Id, w.Id)">
                                         <span class="@IconClass(w)">
@@ -282,12 +292,24 @@
     @if (MenuOpen)
     {
         <div class="awaex-menu-dismiss" @onclick="CloseMenu"></div>
-        <AppMenu Describe="@DescribeChord" OnCommand="@RunMenuCommand" OnClose="@CloseMenu" Windows="@Windows" Sessions="@Sessions" ActiveWindowId="@ActiveWindowId" CurrentSessionId="@CurrentSessionId" OnSelectWindow="@SelectActivityWindow" OnSelectSession="@SelectSession" />
+        <AppMenu Describe="@DescribeChord" OnCommand="@RunMenuCommand" OnClose="@CloseMenu" OnAbout="@OpenAbout" Windows="@Windows" Sessions="@Sessions" ActiveWindowId="@ActiveWindowId" CurrentSessionId="@CurrentSessionId" OnSelectWindow="@SelectActivityWindow" OnSelectSession="@SelectSession" />
+    }
+    @if (AboutOpen)
+    {
+        <div class="awaex-overlay awaex-about-overlay" @onclick="CloseAbout">
+            <AboutDialog OnClose="@CloseAbout" OnCheckUpdates="@CheckUpdatesFromAbout" />
+        </div>
+    }
+    @if (Confirm is not null)
+    {
+        <div class="awaex-overlay awaex-about-overlay" @onclick="() => OnConfirmResult(false)">
+            <ConfirmDialog Title="@Confirm.Title" Message="@Confirm.Message" ConfirmLabel="@Confirm.ConfirmLabel" CancelLabel="@Confirm.CancelLabel" Destructive="@Confirm.Destructive" OnResult="@OnConfirmResult" />
+        </div>
     }
     @if (ContextMenuOpen)
     {
         <div class="awaex-menu-dismiss" @onclick="CloseContextMenu"></div>
-        <div class="awaex-context-menu" style="@ContextMenuStyle">
+        <div class="awaex-context-menu awaex-popover-surface" style="@ContextMenuStyle" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
             <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.copy")'>
                 <text class="min-w-0 flex-1 truncate">@T("Copy")</text>
                 <text class="awaex-menu-key">@DescribeChord("pane.copy")</text>
@@ -331,6 +353,7 @@
 </div>
 
 @code {
+#pragma warning disable CS8669 // generated AwAUI state properties use nullable annotations
     public string PlatformLabel { get; set; } = "Cross-Platform";
 
     static readonly SvgDocument PanelRightGlyph = SettingsIcons.Glyph(
@@ -359,6 +382,8 @@
     }
     SessionController? _controller;
     TrayService? _trayService;
+    SettingsBridge.Handlers? _bridgeHandlers;
+    UpdateCoordinator? _updateCoordinator;
     AppPreferences _prefs = AppPreferences.Load();
     CommonSettings.TerminalOptions _terminalOptions = CommonSettings.ReadTerminalOptions();
     bool _textInputAttached;
@@ -420,12 +445,19 @@
     [State] int _programIconRevision;
     [State] int _tabIconRevision;
     [State] bool _menuOpen;
+    [State] bool _aboutOpen;
+    [State] ConfirmRequest? _confirm;
+    TaskCompletionSource<bool>? _confirmTcs;
     [State] bool _contextMenuOpen;
     [State] double _contextMenuX;
     [State] double _contextMenuY;
     [State] bool _sessionSwitcherOpen;
     [State] bool _tabEditorOpen;
     [State] IReadOnlyList<RexSessionEntryInfo> _sessions = [];
+    [State] string _collapsedSessions = string.Empty;
+    [State] string _renamingSessionId = string.Empty;
+    [State] string _sessionRenameDraft = string.Empty;
+    long _lastSessionHeaderClickMs;
     [State] string _currentSessionId = string.Empty;
     [State] string _workspaceLabel = "未连接";
     [State] IReadOnlyList<RexWindowInfo> _windows = [];
@@ -559,6 +591,8 @@
     }
 
     sealed record SessionGroup(string Id, string Label, IReadOnlyList<RexWindowInfo> Windows, bool IsCurrent);
+
+    sealed record ConfirmRequest(string Title, string Message, string ConfirmLabel, string CancelLabel, bool Destructive = false);
 
     /// <summary>Sidebar groups: every session on the service, each with its own windows.</summary>
     IReadOnlyList<SessionGroup> BuildSessionGroups()
@@ -705,10 +739,16 @@
             HostWindow.NonClientHitTest = HitTestWindowCaption;
         }
 
-        // System tray icon + minimize-to-tray wiring (Settings ▸ Interface ▸ App).
-        _trayService = new TrayService(Platform, HostWindow, OpenSettings);
-        SettingsBridge.ApplyTray = () => _trayService?.Refresh();
+        // Single tray icon per process, shared by every main window.
+        _trayService = TrayService.GetOrCreate(Platform, HostWindow, OpenSettings);
         _trayService.Refresh();
+
+        // GitHub Releases update checks, notifications, downloads and installer launch.
+        _updateCoordinator = new UpdateCoordinator(Platform, PostToUi);
+        UpdateBridge.CheckForUpdates = manual => _updateCoordinator!.CheckAsync(manual);
+        UpdateBridge.DownloadUpdate = () => _updateCoordinator!.DownloadAsync();
+        UpdateBridge.OpenReleasesPage = () => _updateCoordinator!.OpenReleasesPage();
+        _updateCoordinator.Start();
 
         _controller = new SessionController(_prefs, PostToUi, PostToUiDeferred);
         // 控制器在 OnMount 才创建，需要显式触发一次重建把自绘画布挂到树上。
@@ -723,16 +763,21 @@
         _controller.PanesChanged += OnControllerPanesChanged;
         _controller.TerminalFramePainted += OnTerminalFramePainted;
 
-        // 设置窗口有独立 UIRoot，通过轻量桥接把改动回传到本窗口的会话控制器。
-        SettingsBridge.ApplyFont = ApplyFontFromSettings;
-        SettingsBridge.ApplyDark = ApplyDarkFromSettings;
-        SettingsBridge.Connect = ConnectFromSettings;
-        SettingsBridge.ApplyTabPlacement = ApplyTabPlacementFromSettings;
-        SettingsBridge.ApplyWindowAppearance = UpdateWindowAppearance;
-        SettingsBridge.ApplyCommon = ApplyCommonFromSettings;
-        SettingsBridge.ApplyTerminalOptions = ApplyTerminalOptionsFromSettings;
-        SettingsBridge.ApplyProgramIcons = OnProgramIconsChanged;
-        SettingsBridge.GetStatusText = () => Reactive.Untrack(() => StatusMessage);
+        // 设置窗口有独立 UIRoot，通过轻量桥接把改动回传到所有主窗口的会话控制器。
+        _bridgeHandlers = new SettingsBridge.Handlers
+        {
+            ApplyFont = ApplyFontFromSettings,
+            ApplyDark = ApplyDarkFromSettings,
+            Connect = ConnectFromSettings,
+            ApplyTabPlacement = ApplyTabPlacementFromSettings,
+            ApplyWindowAppearance = UpdateWindowAppearance,
+            ApplyCommon = ApplyCommonFromSettings,
+            ApplyTerminalOptions = ApplyTerminalOptionsFromSettings,
+            ApplyProgramIcons = OnProgramIconsChanged,
+            ApplyTray = () => _trayService?.Refresh(),
+            GetStatusText = () => Reactive.Untrack(() => StatusMessage),
+        };
+        SettingsBridge.Register(_bridgeHandlers);
         AppServices.ShowTerminalNotification = ShowTerminalNotificationFromRex;
         HostBridge.Refresh = () => _controller.ListHostsAsync();
         HostBridge.Add = (label, endpoints) => _controller.PutHostAsync(null, label, endpoints);
@@ -744,6 +789,7 @@
         };
         ServerBridge.Refresh = () => _controller.RefreshServerAsync();
         ServerBridge.Stop = () => _controller.StopServerAsync();
+        ServerBridge.Start = StartLocalServerAsync;
         ServerBridge.Restart = RestartLocalServerAsync;
         ServerBridge.SetSystemService = async install =>
         {
@@ -790,22 +836,16 @@
             HostWindow.TitleBarInsetsChanged -= OnHostWindowInsetsChanged;
             HostWindow.NonClientHitTest = null;
         }
-        SettingsBridge.ApplyFont = null;
-        SettingsBridge.ApplyDark = null;
-        SettingsBridge.Connect = null;
-        SettingsBridge.ApplyTabPlacement = null;
-        SettingsBridge.ApplyWindowAppearance = null;
-        // The settings window owns its own UIRoot; only clear bridges still bound to this page.
-        if (SettingsBridge.ApplyCommon == ApplyCommonFromSettings)
-            SettingsBridge.ApplyCommon = null;
-        if (SettingsBridge.ApplyTerminalOptions == ApplyTerminalOptionsFromSettings)
-            SettingsBridge.ApplyTerminalOptions = null;
-        if (SettingsBridge.ApplyProgramIcons == OnProgramIconsChanged)
-            SettingsBridge.ApplyProgramIcons = null;
-        SettingsBridge.ApplyTray = null;
-        _trayService?.Dispose();
+        if (_bridgeHandlers is not null)
+        {
+            SettingsBridge.Unregister(_bridgeHandlers);
+            _bridgeHandlers = null;
+        }
+        _trayService?.Release(HostWindow);
         _trayService = null;
-        SettingsBridge.GetStatusText = null;
+        _updateCoordinator?.Dispose();
+        _updateCoordinator = null;
+        UpdateBridge.Clear();
         AppServices.ShowTerminalNotification = null;
         HostBridge.Clear();
         ServerBridge.Clear();
@@ -1104,8 +1144,11 @@
     void ApplyTabPlacementFromSettings(string placement) => SetTabPlacement(placement);
 
     /// <summary>设置是一个独立弹出窗口；同名窗口已存在时直接激活，不重复打开。</summary>
-    void OpenSettings()
+    void OpenSettings() => OpenSettings(string.Empty);
+
+    void OpenSettings(string category)
     {
+        SettingsBridge.PendingCategory = category;
         WindowManager?.OpenOrActivate("awaex-settings", () =>
         {
             var options = new WindowOptions
@@ -1217,6 +1260,18 @@
         _ = _controller?.ConnectAsync(endpoint);
     }
 
+    /// <summary>Start the local Rex server via the rex CLI, then reconnect.</summary>
+    async Task<string> StartLocalServerAsync()
+    {
+        var (ok, output) = await ServerProcess.RunAsync("server start");
+        if (!ok) return output;
+        var endpoint = AppPreferences.DefaultEndpoint;
+        for (int i = 0; i < 40 && !RexLocalEndpoint.IsAvailable(endpoint); i++)
+            await Task.Delay(250);
+        ConnectFromSettings(endpoint);
+        return "Server started.";
+    }
+
     /// <summary>Restart the local Rex server: stop over RPC, relaunch via the rex CLI, then reconnect.</summary>
     async Task<string> RestartLocalServerAsync()
     {
@@ -1255,13 +1310,78 @@
         _ = _controller?.FocusWindowAsync(id);
     }
 
-    /// <summary>Clicking a session group header switches to that session.</summary>
-    void ActivateSession(string sessionId)
+    /// <summary>Single click toggles the session's windows; a rapid second click belongs to the double-click rename.</summary>
+    void OnSessionHeaderClick(string sessionId)
     {
         if (string.IsNullOrEmpty(sessionId)) return;
-        WelcomeSelected = false;
-        if (string.Equals(sessionId, Reactive.Untrack(() => CurrentSessionId), StringComparison.Ordinal)) return;
-        _ = _controller?.SelectSessionAsync(sessionId);
+        long now = Environment.TickCount64;
+        if (now - _lastSessionHeaderClickMs < 300)
+        {
+            _lastSessionHeaderClickMs = 0;
+            return;
+        }
+        _lastSessionHeaderClickMs = now;
+        CollapsedSessions = ToggleCollapsed(Reactive.Untrack(() => CollapsedSessions), sessionId);
+    }
+
+    static string ToggleCollapsed(string value, string sessionId)
+    {
+        var ids = new List<string>(value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        if (!ids.Remove(sessionId)) ids.Add(sessionId);
+        return string.Join(';', ids);
+    }
+
+    IReadOnlyList<RexWindowInfo> VisibleWindows(SessionGroup g)
+        => IsSessionCollapsed(g.Id) ? [] : g.Windows;
+
+    bool IsSessionCollapsed(string sessionId)
+    {
+        foreach (var id in Reactive.Untrack(() => CollapsedSessions).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (string.Equals(id, sessionId, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    /// <summary>Double-clicking the session header opens inline rename.</summary>
+    void StartSessionRename(string sessionId)
+    {
+        if (string.IsNullOrEmpty(sessionId)) return;
+        _lastSessionHeaderClickMs = 0;
+        Reactive.Batch(() =>
+        {
+            RenamingSessionId = sessionId;
+            SessionRenameDraft = SessionLabelOf(sessionId);
+        });
+    }
+
+    string SessionLabelOf(string sessionId)
+    {
+        foreach (var s in Reactive.Untrack(() => Sessions))
+        {
+            if (s is null || !string.Equals(s.Id, sessionId, StringComparison.Ordinal)) continue;
+            return string.IsNullOrEmpty(s.Label) ? s.Id : s.Label;
+        }
+        return string.Empty;
+    }
+
+    void OnSessionRenameChanged(string value) => SessionRenameDraft = value ?? string.Empty;
+
+    void CommitSessionRename(SubmitEvent e)
+    {
+        var sessionId = Reactive.Untrack(() => RenamingSessionId);
+        var label = (e.Value ?? Reactive.Untrack(() => SessionRenameDraft)).Trim();
+        CancelSessionRename();
+        if (sessionId.Length == 0 || label.Length == 0) return;
+        _ = _controller?.RenameSessionAsync(sessionId, label);
+    }
+
+    void CancelSessionRename()
+    {
+        if (Reactive.Untrack(() => RenamingSessionId).Length == 0) return;
+        Reactive.Batch(() =>
+        {
+            RenamingSessionId = string.Empty;
+            SessionRenameDraft = string.Empty;
+        });
     }
 
     /// <summary>Clicking a window under any session switches session first when needed, then focuses it.</summary>
@@ -2118,6 +2238,13 @@
     /// </summary>
     void OnKeyDown(KeyEvent e)
     {
+        if (e.PhysicalKey == PhysicalKey.Escape && Reactive.Untrack(() => RenamingSessionId).Length > 0)
+        {
+            e.PreventDefault();
+            e.StopPropagation();
+            CancelSessionRename();
+            return;
+        }
         if (ContextMenuOpen)
         {
             if (e.PhysicalKey == PhysicalKey.Escape)
@@ -2224,7 +2351,7 @@
             case "window.close": case "tab.close": CloseFocusedPaneOrWindow(); break;
             case "app.commandPalette": OpenPalette(); break;
             case "app.settings": OpenSettings(); break;
-            case "app.diagnostics": OpenSettings(); break;
+            case "app.diagnostics": OpenSettings("developer"); break;
             case "app.reloadPlugins": _ = ReloadClientLuaAsync(); break;
             case "app.refreshView": RefreshView(); break;
             case "app.undoClose": UndoClose(); break;
@@ -2232,7 +2359,7 @@
             case "session.change": OpenSessionSwitcher(); break;
             case "session.next": CycleSession(1); break;
             case "session.previous": CycleSession(-1); break;
-            case "session.rename": OpenSessionSwitcher(); break;
+            case "session.rename": StartSessionRename(Reactive.Untrack(() => CurrentSessionId)); break;
             case "session.close": CloseCurrentSession(); break;
             case "tab.new": NewWindow(); break;
             case "tab.rename": OpenTabEditor(); break;
@@ -2296,7 +2423,7 @@
             case "view.toggleToolbarLayout": ToggleSidebar(); break;
             case "view.toggleActivity": ToggleActivity(); break;
             case "view.switchAppearance": SwitchAppearance(); break;
-            case "view.changeTheme": OpenSettings(); break;
+            case "view.changeTheme": OpenSettings("themes"); break;
             case "find.find": OpenFind(); break;
             case "find.next": FindStep(false); break;
             case "find.previous": FindStep(true); break;
@@ -2632,6 +2759,8 @@
         return LanguageService.Translate(source, Language);
     }
 
+    string TFormat(string source, params object[] args) => LanguageService.TranslateFormat(source, args);
+
     void OnTerminalFramePainted() => NotifyTerminalTextInputStateChanged();
 
     /// <summary>
@@ -2691,12 +2820,10 @@
             await _controller.BalancePanesAsync();
     }
 
-    async Task<bool> ConfirmCloseTabAsync()
+    Task<bool> ConfirmCloseTabAsync()
     {
-        if (!SettingsStore.GetBool("interface.warn_before_closing_tabs", true)) return true;
-        var dialogs = Platform?.Dialogs;
-        if (dialogs is null || !dialogs.IsSupported) return true;
-        return await dialogs.ConfirmAsync(
+        if (!SettingsStore.GetBool("interface.warn_before_closing_tabs", true)) return Task.FromResult(true);
+        return ShowConfirmAsync(
             T("Close tab"),
             T("Are you sure you want to close this tab?"),
             T("Close"),
@@ -2754,7 +2881,162 @@
         TabEditorOpen = false;
     }
     void CloseMenu() => MenuOpen = false;
-    void RunMenuCommand(string id) => _ = RunCommand(id);
+    void OpenAbout() => AboutOpen = true;
+    void CloseAbout() => AboutOpen = false;
+    void CheckUpdatesFromAbout() => _ = UpdateBridge.CheckForUpdates?.Invoke(true) ?? UpdateService.CheckAsync();
+
+    Task<bool> ShowConfirmAsync(string title, string message, string confirmLabel, string cancelLabel, bool destructive = false)
+    {
+        _confirmTcs?.TrySetResult(false);
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _confirmTcs = tcs;
+        Confirm = new ConfirmRequest(title, message, confirmLabel, cancelLabel, destructive);
+        return tcs.Task;
+    }
+
+    void OnConfirmResult(bool confirmed)
+    {
+        var tcs = _confirmTcs;
+        _confirmTcs = null;
+        Confirm = null;
+        tcs?.TrySetResult(confirmed);
+    }
+
+    void RunMenuCommand(string id)
+    {
+        if (RunCommand(id)) return;
+        _ = RunMenuActionAsync(id);
+    }
+
+    /// <summary>App-menu-only actions (kept out of CommandCatalog so the palette stays clean).</summary>
+    async Task RunMenuActionAsync(string id)
+    {
+        switch (id)
+        {
+            case AppMenuActions.ThemeDark: ThemePalette.SetAppearance("Dark"); break;
+            case AppMenuActions.ThemeLight: ThemePalette.SetAppearance("Light"); break;
+            case AppMenuActions.ThemeAuto: ThemePalette.SetAppearance("Auto"); break;
+            case AppMenuActions.ZoomIn: AdjustUiScale(0.05); break;
+            case AppMenuActions.ZoomOut: AdjustUiScale(-0.05); break;
+            case AppMenuActions.ResetZoom: SetUiScale(1.0); break;
+            case AppMenuActions.ConfigEdit: await EditConfigFileAsync(); break;
+            case AppMenuActions.ConfigOpenFolder: await RevealConfigFolderAsync(); break;
+            case AppMenuActions.CloseOtherSessions: CloseOtherSessions(); break;
+            case AppMenuActions.AddRemoteHost: OpenSettings("remote-hosts"); break;
+            case var action when action.StartsWith(AppMenuActions.MenuShellPrefix, StringComparison.Ordinal):
+                await OpenNewTabWithShellAsync(action[AppMenuActions.MenuShellPrefix.Length..]);
+                break;
+            case AppMenuActions.ServerRestart:
+            case AppMenuActions.ServerStop:
+            case AppMenuActions.ServerStart:
+                await RunServerMenuActionAsync(id);
+                break;
+            default:
+                if (id.StartsWith("menu.tabPlacement.", StringComparison.Ordinal))
+                    SetTabPlacement(id["menu.tabPlacement.".Length..]);
+                break;
+        }
+    }
+
+    void SetUiScale(double scale)
+    {
+        SettingsStore.SetDouble("interface.ui_scale_factor", Math.Clamp(Math.Round(scale, 2), 0.5, 2.0));
+        CommonSettings.ApplyAll();
+    }
+
+    void AdjustUiScale(double delta) =>
+        SetUiScale(SettingsStore.GetDouble("interface.ui_scale_factor", 1.0) + delta);
+
+    async Task EditConfigFileAsync()
+    {
+        try
+        {
+            string path = Path.GetFullPath(ClientLuaConfig.ResolveInitLuaPath());
+            string? dir = Path.GetDirectoryName(path);
+            if (dir is { Length: > 0 }) Directory.CreateDirectory(dir);
+            if (!File.Exists(path)) await File.WriteAllTextAsync(path, string.Empty);
+            var launcher = Platform?.Launcher;
+            if (launcher is { IsSupported: true })
+                await launcher.LaunchUriAsync(new UriBuilder(Uri.UriSchemeFile, string.Empty, -1, path).Uri);
+            else
+                ToastCenter.Show(ToastKind.Info, T("Edit Config File"), path);
+        }
+        catch (Exception ex)
+        {
+            ToastCenter.Show(ToastKind.Error, T("Edit Config File"), ex.Message);
+        }
+    }
+
+    async Task RevealConfigFolderAsync()
+    {
+        string dir = ClientLuaConfig.ResolveConfigDirectory();
+        var launcher = Platform?.Launcher;
+        if (launcher is { IsSupported: true })
+        {
+            try { await launcher.RevealAsync(dir); return; }
+            catch (Exception ex)
+            {
+                ToastCenter.Show(ToastKind.Error, T("Open Config File Folder"), ex.Message);
+                return;
+            }
+        }
+        ToastCenter.Show(ToastKind.Info, T("Open Config File Folder"), dir);
+    }
+
+    async Task OpenNewTabWithShellAsync(string shellId)
+    {
+        var shell = ShellCatalog.Find(shellId);
+        if (shell is null || _controller is null)
+        {
+            ToastCenter.Show(ToastKind.Error, T("Open New Tab"), T("Could not open a new tab with the selected shell."));
+            return;
+        }
+        if (shell.IsAdmin)
+        {
+            ToastCenter.Show(ToastKind.Info, T("Open New Tab"),
+                T("Admin shells require Rex server running as administrator."));
+            return;
+        }
+        bool hadSession = !string.IsNullOrEmpty(Reactive.Untrack(() => CurrentSessionId));
+        string? id = await _controller.NewWindowAsync(shell.Command);
+        if (hadSession && id is null)
+            ToastCenter.Show(ToastKind.Error, T("Open New Tab"),
+                TFormat("Could not open a new tab with {0}.", T(shell.Label)));
+    }
+
+    void CloseOtherSessions()
+    {
+        var current = Reactive.Untrack(() => CurrentSessionId);
+        var sessions = Reactive.Untrack(() => Sessions);
+        foreach (var s in sessions)
+            if (s is not null && !string.Equals(s.Id, current, StringComparison.Ordinal))
+                _ = _controller?.CloseSessionAsync(s.Id);
+    }
+
+    async Task RunServerMenuActionAsync(string id)
+    {
+        var action = id switch
+        {
+            AppMenuActions.ServerRestart => ServerBridge.Restart,
+            AppMenuActions.ServerStop => ServerBridge.Stop,
+            AppMenuActions.ServerStart => ServerBridge.Start,
+            _ => null,
+        };
+        if (action is null)
+        {
+            ToastCenter.Show(ToastKind.Info, T("Server"), T("Server control is unavailable."));
+            return;
+        }
+        try
+        {
+            string result = await action();
+            ToastCenter.Show(ToastKind.Info, T("Server"), T(result));
+        }
+        catch (Exception ex)
+        {
+            ToastCenter.Show(ToastKind.Error, T("Server"), ex.Message);
+        }
+    }
 
     void OpenTerminalContextMenu(Point position)
     {
@@ -2897,10 +3179,10 @@
                 text = text.TrimEnd();
             if (options.WarnBeforePasting && (text.Contains('\n') || text.Contains('\r')))
             {
-                bool proceed = await Platform.Dialogs.ConfirmAsync(
-                    "Paste multi-line text",
-                    "Pasting multiple lines into the terminal may execute commands. Continue?",
-                    "Paste", "Cancel");
+                bool proceed = await ShowConfirmAsync(
+                    T("Paste multi-line text"),
+                    T("Pasting multiple lines into the terminal may execute commands. Continue?"),
+                    T("Paste"), T("Cancel"));
                 if (!proceed) return;
             }
             if (string.IsNullOrEmpty(blockId))

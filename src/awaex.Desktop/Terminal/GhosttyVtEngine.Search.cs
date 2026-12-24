@@ -11,16 +11,44 @@ public sealed unsafe partial class GhosttyVtEngine
 	private nint _search;
 	private string? _searchNeedle;
 
-	// ── Search mode: default (regex=false, caseSensitive=false) uses native ghostty_search_*.
-	// When regex and/or case-sensitive is enabled we run a client-side search over the plain
-	// text of the whole terminal (screen + scrollback), mapping matches back to SCREEN grid refs.
+	// ── Search mode: always search the plain text of screen + scrollback and map character
+	// offsets to display columns via libghostty's own width table. Native ghostty_search_*
+	// returns character positions rather than grid columns for CJK wide glyphs, which shifts
+	// highlight rectangles away from the matched text.
 	private bool _searchRegex;
 	private bool _searchCaseSensitive;
 	private readonly List<GhosttySelection> _clientMatches = new();
 	private int _clientSelected = -1;
 	private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(100);
+	private readonly bool _useClientSearch = true;
 
-	private bool UseClientSearch => _searchRegex || _searchCaseSensitive;
+	private bool UseClientSearch => _useClientSearch;
+
+	// Cached terminal display widths for BMP codepoints (0 = combining, 1 = narrow, 2 = wide).
+	static readonly byte[] BmpWidths = BuildBmpWidths();
+
+	static byte[] BuildBmpWidths()
+	{
+		var widths = new byte[0x10000];
+		for (uint cp = 0; cp < widths.Length; cp++)
+			widths[cp] = (byte)GhosttyVtNative.ghostty_unicode_codepoint_width(cp);
+		return widths;
+	}
+
+	/// <summary>Display column of <paramref name="charIndex"/> in a plain formatter line.</summary>
+	static int DisplayColumn(string line, int charIndex)
+	{
+		int col = 0;
+		for (int i = 0; i < charIndex && i < line.Length; i++)
+		{
+			int cp = char.IsHighSurrogate(line[i]) && i + 1 < line.Length && char.IsLowSurrogate(line[i + 1])
+				? char.ConvertToUtf32(line[i], line[i + 1])
+				: line[i];
+			col += cp <= 0xFFFF ? BmpWidths[cp] : GhosttyVtNative.ghostty_unicode_codepoint_width((uint)cp);
+			if (cp > 0xFFFF) i++;
+		}
+		return col;
+	}
 
 	// ── Find Bar search: thin wrapper over libghostty-vt ghostty_search_* ──
 
@@ -219,6 +247,7 @@ public sealed unsafe partial class GhosttyVtEngine
 		var lines = text.Split('\n');
 		int totalRows = _terminal.TotalRows;
 		int cols = _terminal.Cols;
+		var comparison = _searchCaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 		for (int row = 0; row < lines.Length && row < totalRows; row++)
 		{
 			string line = lines[row];
@@ -233,7 +262,9 @@ public sealed unsafe partial class GhosttyVtEngine
 					foreach (Match m in regex.Matches(line))
 					{
 						if (!m.Success || m.Length <= 0) continue;
-						AddClientMatchLocked(row, m.Index, m.Index + m.Length, cols);
+						AddClientMatchLocked(row,
+							DisplayColumn(line, m.Index),
+							DisplayColumn(line, m.Index + m.Length), cols);
 					}
 				}
 				catch (RegexMatchTimeoutException)
@@ -247,9 +278,11 @@ public sealed unsafe partial class GhosttyVtEngine
 				int searchFrom = 0;
 				while (searchFrom <= line.Length - needle.Length)
 				{
-					int idx = line.IndexOf(needle, searchFrom, StringComparison.Ordinal);
+					int idx = line.IndexOf(needle, searchFrom, comparison);
 					if (idx < 0) break;
-					AddClientMatchLocked(row, idx, idx + needle.Length, cols);
+					AddClientMatchLocked(row,
+						DisplayColumn(line, idx),
+						DisplayColumn(line, idx + needle.Length), cols);
 					searchFrom = idx + Math.Max(1, needle.Length);
 				}
 			}

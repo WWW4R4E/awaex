@@ -1,7 +1,7 @@
 @namespace awaex.Pages
 
 @* 窗口标签编辑器：重命名 / 关闭 / 关闭其他 / 上下移动。Root 级 Escape 关闭弹层。 *@
-<div class="flex flex-col gap-2 awaex-tabedit-card" @onpointerdown="StopClick" @onclick="StopClick">
+<div class="flex flex-col gap-2 awaex-tabedit-card awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
     <div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
         @if (Windows is not null)
         {
@@ -236,8 +236,6 @@
         if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
         base.OnUnmount();
     }
-
-    void StopClick(PointerEvent e) => e.StopPropagation();
 
     void OnKeyDown(KeyEvent e)
     {

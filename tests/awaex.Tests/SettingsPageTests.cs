@@ -206,6 +206,21 @@ public sealed class SettingsPageTests : IDisposable
 	}
 
 	[Fact]
+	public void General_shows_current_version_once_without_installed_version_duplicate()
+	{
+		SettingsVisibility.LoadEmbedded();
+		Assert.False(SettingsVisibility.IsVisible("general.installation.installed_version"));
+		var root = new UIRoot();
+		root.Mount(new GeneralSettings());
+		root.RunFrame();
+
+		var text = root.RootElement.TextContent;
+		Assert.DoesNotContain("Installed Version", text);
+		Assert.Contains("Current Version", text);
+		Assert.Contains(AppVersion.Current, text);
+	}
+
+	[Fact]
 	public void Remote_hosts_defaults_to_this_computer_and_add_button()
 	{
 		SettingsVisibility.LoadEmbedded();
@@ -221,12 +236,18 @@ public sealed class SettingsPageTests : IDisposable
 	}
 
 	[Fact]
-	public void Default_manifest_hides_general_updates_connection_app_icon_and_client_info()
+	public void Default_manifest_shows_updates_and_hides_connection_app_icon_and_client_info()
 	{
 		SettingsVisibility.LoadEmbedded();
 		foreach (var id in new[]
 		{
-			"general.updates", "general.connection",
+			"general.updates", "general.updates.check_for_updates",
+			"general.installation.check_for_updates_button", "app-menu.check_for_updates",
+		})
+			Assert.True(SettingsVisibility.IsVisible(id), id);
+		foreach (var id in new[]
+		{
+			"general.updates.update_channel", "general.connection",
 			"interface.app.app_icon", "interface.client-info",
 		})
 			Assert.False(SettingsVisibility.IsVisible(id), id);
@@ -247,9 +268,10 @@ public sealed class SettingsPageTests : IDisposable
 			statusRow.TextContent.Contains("Stopped", StringComparison.Ordinal));
 		Assert.DoesNotContain("0.1.1-preview.60", generalText);
 		Assert.DoesNotContain("Update Channel", generalText);
+		Assert.Contains("Download New Updates When Available", generalText);
+		Assert.Contains("Check for Updates", generalText);
 		Assert.DoesNotContain("Server address", generalText);
 		Assert.DoesNotContain("Open Rex Setup", generalText);
-		Assert.DoesNotContain("Check for Updates", generalText);
 		Assert.DoesNotContain("Copy Debug Info", generalText);
 
 		var app = new UIRoot();

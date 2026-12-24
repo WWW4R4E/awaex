@@ -1419,14 +1419,18 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 
 	/// <summary>
 	/// Creates the shell block descriptor for a new terminal. The server's shell flavor accepts
-	/// an <c>options.cwd</c> string; pass the user's default folder when one is configured.
+	/// <c>options.cwd</c> and <c>options.shell</c>; pass the user's default folder and the chosen
+	/// shell executable when provided.
 	/// </summary>
-	public static JsonObject ShellBlock(string? flavor = null)
+	public static JsonObject ShellBlock(string? flavor = null, string? shellPath = null)
 	{
 		var block = new JsonObject { ["flavor"] = string.IsNullOrEmpty(flavor) ? "com.superlogical.terminal.shell" : flavor };
 		if (!string.IsNullOrEmpty(flavor)) return block;
+		var options = new JsonObject();
 		var cwd = CommonSettings.ResolveDefaultFolder();
-		if (cwd.Length > 0) block["options"] = new JsonObject { ["cwd"] = cwd };
+		if (cwd.Length > 0) options["cwd"] = cwd;
+		if (!string.IsNullOrEmpty(shellPath)) options["shell"] = shellPath;
+		if (options.Count > 0) block["options"] = options;
 		return block;
 	}
 
@@ -1435,7 +1439,10 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 	/// session, then let RefreshViewAndRebindAsync recreate ONE visible tab for it — never spawn a
 	/// shell in the background without a tab the client is actually showing.
 	/// </summary>
-	public async Task<string?> CreateSessionAsync(CancellationToken ct = default)
+	public Task<string?> CreateSessionAsync(CancellationToken ct = default) =>
+		CreateSessionAsync(null, ct);
+
+	public async Task<string?> CreateSessionAsync(string? shellPath, CancellationToken ct = default)
 	{
 		ThrowIfDisposed();
 		try
@@ -1450,7 +1457,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 					{
 						["layout"] = new JsonObject
 						{
-							["block"] = ShellBlock(),
+							["block"] = ShellBlock(shellPath: shellPath),
 						},
 					}),
 				}, ct).ConfigureAwait(false);
@@ -1467,12 +1474,15 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 		catch { return null; }
 	}
 
-	public async Task<string?> NewWindowAsync(CancellationToken ct = default)
+	public Task<string?> NewWindowAsync(CancellationToken ct = default) =>
+		NewWindowAsync(null, ct);
+
+	public async Task<string?> NewWindowAsync(string? shellPath, CancellationToken ct = default)
 	{
 		ThrowIfDisposed();
 		if (Volatile.Read(ref _sessionId) is null)
 		{
-			await CreateSessionAsync(ct).ConfigureAwait(false);
+			await CreateSessionAsync(shellPath, ct).ConfigureAwait(false);
 			return null;
 		}
 		var sid = RequireSession();
@@ -1483,7 +1493,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 				["session_id"] = sid,
 				["layout"] = new JsonObject
 				{
-					["block"] = ShellBlock(),
+					["block"] = ShellBlock(shellPath: shellPath),
 				},
 			}, ct).ConfigureAwait(false);
 			var id = GetString(result, "window_id");

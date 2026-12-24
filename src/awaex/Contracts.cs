@@ -238,6 +238,9 @@ public interface IRexSessionClient : IAsyncDisposable
 	/// <summary>Create a window with one shell block. Returns the new window id.</summary>
 	Task<string?> NewWindowAsync(CancellationToken ct = default);
 
+	/// <summary>Create a window whose shell block starts <paramref name="shellPath"/> (null = default shell).</summary>
+	Task<string?> NewWindowAsync(string? shellPath, CancellationToken ct = default) => NewWindowAsync(ct);
+
 	/// <summary>Close a window; undoable keeps its blocks alive for client.undo_close.</summary>
 	Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, CancellationToken ct = default);
 

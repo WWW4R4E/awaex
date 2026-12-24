@@ -227,4 +227,25 @@ public sealed class SettingsSearchTests
 		Assert.Contains("Terminal font family", root.RootElement.TextContent);
 		Assert.Contains("UI Font Family", root.RootElement.TextContent);
 	}
+
+	[Fact]
+	public void Search_finds_sidebar_text_size_by_chinese_label()
+	{
+		string saved = SettingsStore.GetString(LanguageService.SettingsKey, string.Empty);
+		var previousCulture = System.Globalization.CultureInfo.CurrentUICulture;
+		try
+		{
+			LanguageService.SetLanguage("zh-CN");
+			var hits = SettingsSearchCatalog.Search("侧栏文字大小");
+			Assert.Contains(hits, e => e.Id == "interface.window.sidebar_text_size");
+			Assert.Equal("interface.window.sidebar_text_size", hits[0].Id);
+			Assert.Contains(SettingsSearchCatalog.Search("侧栏"),
+				e => e.Id == "interface.window.sidebar_text_size");
+		}
+		finally
+		{
+			SettingsStore.SetString(LanguageService.SettingsKey, saved);
+			System.Globalization.CultureInfo.CurrentUICulture = previousCulture;
+		}
+	}
 }

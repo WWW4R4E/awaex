@@ -40,6 +40,8 @@ public static class ThemePalette
 	public const string AttrSystemAccent = "data-awaex-theme-system-accent";
 	public const string VarBackgroundOpacity = "--awaex-theme-background-opacity";
 	public const string VarTintRgb = "--awaex-theme-tint-rgb";
+	/// <summary>Theme card's own accent, independent of any custom/system accent override.</summary>
+	public const string VarThemeDefaultAccent = "--awaex-theme-default-accent";
 
 	public const string KeyAppearance = "themes.appearance";
 	public const string KeyLightTheme = "themes.light_theme";
@@ -300,9 +302,43 @@ public static class ThemePalette
 			el.SetAttributeOverride(AttrSystemAccent, Bool(systemAccentUsed));
 			el.SetStyleOverride(VarBackgroundOpacity, F(opacity));
 			el.SetStyleOverride(VarTintRgb, TintRgb(selected));
+			// The "Theme" swatch previews the theme card's own accent, not the active
+			// custom/system override, so selecting a color cannot mutate the palette.
+			el.SetStyleOverride(VarThemeDefaultAccent, DefaultAccentCss(PaletteFor(selected).Accent));
 		}
 		catch { }
 	}
+
+	/// <summary>
+	/// CSS color of the OS accent reported by the platform, or <c>null</c> when unavailable.
+	/// Used by the "Use System Accent Color" preview so it reflects the real system value
+	/// instead of the in-app custom accent saved for when that switch is off.
+	/// </summary>
+	public static string? SystemAccentCss()
+	{
+		try
+		{
+			if (SettingsStore.Platform?.Settings?.AccentColor is not { } osColor) return null;
+			int r = (int)Math.Round(Clamp01(osColor.R) * 255);
+			int g = (int)Math.Round(Clamp01(osColor.G) * 255);
+			int b = (int)Math.Round(Clamp01(osColor.B) * 255);
+			return $"rgb({r}, {g}, {b})";
+		}
+		catch { return null; }
+	}
+
+	/// <summary>Fixed swatch color for a theme card's built-in accent (never affected by overrides).</summary>
+	public static string DefaultAccentCss(ShadcnAccentColor accent) => accent switch
+	{
+		ShadcnAccentColor.Red => "#ef4444",
+		ShadcnAccentColor.Rose => "#f43f5e",
+		ShadcnAccentColor.Orange => "#f97316",
+		ShadcnAccentColor.Yellow => "#eab308",
+		ShadcnAccentColor.Green => "#22c55e",
+		ShadcnAccentColor.Blue => "#3b82f6",
+		ShadcnAccentColor.Violet => "#a855f7",
+		_ => "#e5e7eb",
+	};
 
 	/// <summary>Nearest Shadcn accent swatch for an OS accent color (grayscale maps to Default).</summary>
 	public static ShadcnAccentColor MapSystemAccent(Color color)

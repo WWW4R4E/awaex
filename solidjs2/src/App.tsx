@@ -19,6 +19,16 @@ import {
 import { Icon } from './demo/icons';
 import './App.css';
 
+// Click areas centered on the icons in the full-window screenshots in public/.
+const SHOT_HOTSPOTS = {
+  // Gear icon center: (75.8%, 96.8%) in awaex-main.png.
+  openSettings: { left: '73.8%', top: '93.8%', width: '4%', height: '6%' },
+  // Bounds of the settings window in awaex-settings.png; clicks outside dismiss it.
+  settingsWindow: { left: '5.1%', top: '1.7%', width: '89.7%', height: '96.8%' },
+  // Close (×) icon center: (91.5%, 5.3%) in awaex-settings.png.
+  closeSettings: { left: '89.5%', top: '2.3%', width: '4%', height: '6%' },
+};
+
 function ThemeCard(props: { theme: ThemePreview; selected: boolean; onSelect: (id: string) => void }) {
   return (
     <button
@@ -121,28 +131,45 @@ export default function App() {
         <div class="grid items-start gap-8">
           {/* ── Real awaex window screenshot ── */}
           <section class="min-w-0">
-            <div class="awaex-stage flex items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card/30 p-3 sm:p-5">
-              <img
-                src={caption().src}
-                alt={caption().label}
-                class="block h-auto w-full select-none rounded-lg"
-                draggable="false"
-              />
-            </div>
-
-            <div class="mt-4 flex items-center justify-center gap-2">
-              <For each={Object.entries(CAPTIONS)}>
-                {([key, item]) => (
-                  <Button
-                    size="sm"
-                    variant={captionKey() === key ? 'default' : 'outline'}
-                    onClick={() => setCaptionKey(key as keyof typeof CAPTIONS)}
-                  >
-                    <Icon name={key === 'main' ? 'monitor' : 'settings'} size={14} />
-                    {item.label}
-                  </Button>
-                )}
-              </For>
+            <div
+              class="awaex-stage flex items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card/30 p-3 sm:p-5"
+              onClick={() => {
+                if (captionKey() === 'settings') setCaptionKey('main');
+              }}
+            >
+              <div class="awaex-stage-shot" onClick={(e) => e.stopPropagation()}>
+                <img
+                  src={caption().src}
+                  alt={caption().label}
+                  class="block h-auto w-full select-none rounded-lg"
+                  draggable="false"
+                />
+                <Show when={captionKey() === 'main'}>
+                  <button
+                    type="button"
+                    class="awaex-stage-hotspot"
+                    style={SHOT_HOTSPOTS.openSettings}
+                    aria-label="打开设置"
+                    onClick={() => setCaptionKey('settings')}
+                  />
+                </Show>
+                <Show when={captionKey() === 'settings'}>
+                  <button
+                    type="button"
+                    class="awaex-stage-dismiss"
+                    aria-label="关闭设置"
+                    onClick={() => setCaptionKey('main')}
+                  />
+                  <div class="awaex-stage-dialog" style={SHOT_HOTSPOTS.settingsWindow} />
+                  <button
+                    type="button"
+                    class="awaex-stage-hotspot"
+                    style={SHOT_HOTSPOTS.closeSettings}
+                    aria-label="关闭设置"
+                    onClick={() => setCaptionKey('main')}
+                  />
+                </Show>
+              </div>
             </div>
           </section>
 

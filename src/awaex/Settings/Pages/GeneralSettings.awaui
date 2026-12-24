@@ -24,15 +24,6 @@
                         </div>
                     </div>
                 }
-                @if (SettingsVisibility.IsVisible("general.installation.installed_version"))
-                {
-                    <div class="awaex-set-row" data-setting-id="general.installation.installed_version">
-                        <text class="awaex-set-label">@T("Installed Version")</text>
-                        <div class="awaex-set-control">
-                            <text class="awaex-set-value">@AppVersion.Current</text>
-                        </div>
-                    </div>
-                }
                 @if (SettingsVisibility.IsVisible("general.installation.current_version"))
                 {
                     <div class="awaex-set-row" data-setting-id="general.installation.current_version">
@@ -64,6 +55,10 @@
                     @if (SettingsVisibility.IsVisible("general.installation.check_for_updates_button"))
                     {
                         <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCheckUpdates">@T("Check for Updates…")</Button>
+                        @if (UpdateAvailable)
+                        {
+                            <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="OnDownloadUpdate">@T("Download Update…")</Button>
+                        }
                     }
                     @if (SettingsVisibility.IsVisible("general.installation.copy_debug_info"))
                     {
@@ -79,24 +74,6 @@
         <div class="awaex-set-section">
             <text class="awaex-set-section-title">@T("Updates")</text>
             <div class="awaex-set-group">
-                @if (SettingsVisibility.IsVisible("general.updates.update_channel"))
-                {
-                    <div class="awaex-set-row" data-setting-id="general.updates.update_channel">
-                        <text class="awaex-set-label">@T("Update Channel")</text>
-                        <div class="awaex-set-control">
-                            <Select Value="@UpdateChannel" ValueChanged="SetUpdateChannel">
-                                <SelectTrigger Class="awaex-set-select">
-                                    <SelectValue Placeholder="@T("Preview")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="Preview">@T("Preview")</SelectItem>
-                                    <SelectItem Value="Stable">@T("Stable")</SelectItem>
-                                    <SelectItem Value="Nightly">@T("Nightly")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                }
                 @if (SettingsVisibility.IsVisible("general.updates.check_for_updates"))
                 {
                     <div class="awaex-set-row" data-setting-id="general.updates.check_for_updates">
@@ -134,6 +111,15 @@
                     </div>
                 }
             </div>
+            <div class="awaex-set-actions">
+                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCheckUpdates">@T("Check for Updates…")</Button>
+                @if (UpdateAvailable)
+                {
+                    <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="OnDownloadUpdate">@T("Download Update…")</Button>
+                }
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="OnOpenReleases">@T("View Releases")</Button>
+            </div>
+            <text class="awaex-set-hint">@UpdateHint</text>
         </div>
     }
     @if (SettingsVisibility.IsVisible("general.connection"))
@@ -172,11 +158,12 @@
     [State] int _serverRevision;
     [State] string _location = string.Empty;
     [State] bool _startAtLogin = SettingsStore.GetBool("general.start_at_login", true);
-    [State] string _updateChannel = SettingsStore.GetString("general.update_channel", "Preview");
     [State] string _checkForUpdates = SettingsStore.GetString("general.check_for_updates", "Every Week");
     [State] bool _downloadUpdates = SettingsStore.GetBool("general.download_updates", false);
     [State] bool _autoInstallUpdates = SettingsStore.GetBool("general.auto_install_updates", false);
     [State] string _lastAction = string.Empty;
+    [State] bool _updateAvailable = UpdateService.HasUpdate;
+    [State] string _updateHint = string.Empty;
 
     [State] bool _dark = true;
     [State] string _endpoint = AppPreferences.DefaultEndpoint;
@@ -186,6 +173,8 @@
         base.OnMount();
         LanguageService.Changed += OnServiceLanguageChanged;
         ServerCatalog.Changed += OnServerCatalogChanged;
+        UpdateBridge.Changed += OnUpdateChanged;
+        OnUpdateChanged();
         _ = Language;
         // Platform is only available after mount; load persisted defaults here.
         var prefs = AppPreferences.Load(Platform);
@@ -229,12 +218,6 @@
         SettingsStore.SetBool("general.start_at_login", value);
     }
 
-    void SetUpdateChannel(string value)
-    {
-        UpdateChannel = value;
-        SettingsStore.SetString("general.update_channel", value);
-    }
-
     void SetCheckForUpdates(string value)
     {
         CheckForUpdates = value;
@@ -267,7 +250,82 @@
             : TFormat("Could not open Rex Setup: {0}", output);
     }
 
-    void OnCheckUpdates() => LastAction = T("Automatic update checks are not available in awaex.");
+    async void OnCheckUpdates()
+    {
+        LastAction = T("Checking for updates…");
+        UpdateCheckResult result;
+        try
+        {
+            result = await (UpdateBridge.CheckForUpdates?.Invoke(true) ?? UpdateService.CheckAsync());
+        }
+        catch (Exception ex)
+        {
+            LastAction = TFormat("Could not check for updates: {0}", ex.Message);
+            return;
+        }
+        UpdateAvailable = result.Status == UpdateStatus.UpdateAvailable;
+        UpdateHint = FormatUpdateStatus();
+        LastAction = result.Status switch
+        {
+            UpdateStatus.UpdateAvailable when result.Release is { } release =>
+                TFormat("Update available: awaex {0} (current: {1}).", release.Version, AppVersion.Current),
+            UpdateStatus.UpToDate => TFormat("awaex {0} is up to date.", AppVersion.Current),
+            UpdateStatus.NoRelease => T("No releases found on GitHub."),
+            _ => UpdateService.FriendlyErrorMessage(result.Message),
+        };
+    }
+
+    void OnDownloadUpdate()
+    {
+        if (UpdateBridge.DownloadUpdate is { } download) _ = download();
+        else _ = DownloadFallbackAsync();
+    }
+
+    async Task DownloadFallbackAsync()
+    {
+        var release = UpdateService.Latest;
+        var asset = UpdateService.LastResult.RecommendedAsset;
+        if (release is null || asset is null)
+        {
+            LastAction = T("No update is available to download.");
+            return;
+        }
+        LastAction = TFormat("Downloading awaex {0}…", release.Version);
+        try
+        {
+            string path = await UpdateService.DownloadAsync(asset);
+            LastAction = TFormat("Downloaded to {0}", path);
+            if (Platform?.Launcher.IsSupported == true)
+                _ = Platform.Launcher.RevealAsync(path);
+        }
+        catch (Exception ex)
+        {
+            LastAction = TFormat("Could not download update: {0}", ex.Message);
+        }
+    }
+
+    void OnOpenReleases()
+    {
+        if (UpdateBridge.OpenReleasesPage is { } open) open();
+        else if (Platform?.Launcher.IsSupported == true)
+            _ = Platform.Launcher.LaunchUriAsync(new Uri(UpdateService.ReleasesPageUrl));
+    }
+
+    string FormatUpdateStatus()
+    {
+        var result = UpdateService.LastResult;
+        if (result.Status == UpdateStatus.UpdateAvailable && result.Release is { } release)
+            return TFormat("awaex {0} is available (current: {1}).", release.Version, AppVersion.Current);
+        if (result.Status == UpdateStatus.UpToDate && result.Release is { } latest)
+            return TFormat("awaex {0} is up to date.", latest.Version);
+        return string.Empty;
+    }
+
+    void OnUpdateChanged() => Reactive.Batch(() =>
+    {
+        UpdateAvailable = UpdateService.HasUpdate;
+        UpdateHint = FormatUpdateStatus();
+    });
 
     async void OnCopyDebugInfo()
     {
@@ -291,6 +349,7 @@
     {
         LanguageService.Changed -= OnServiceLanguageChanged;
         ServerCatalog.Changed -= OnServerCatalogChanged;
+        UpdateBridge.Changed -= OnUpdateChanged;
         base.OnUnmount();
     }
 

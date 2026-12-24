@@ -1,6 +1,16 @@
-# awaex
+<p align="center">
+  <img src="icon.png" alt="awaex" width="96" height="96">
+</p>
 
-基于 **AwAUI 0.3.15 + .NET 11** 的 [Rex](https://www.superlogical.com/rex) 桌面终端客户端，支持 Windows / macOS / Linux。
+<h1 align="center">awaex</h1>
+
+<p align="center">基于 <strong>AwAUI 0.3.15 + .NET 11</strong> 的 <a href="https://www.superlogical.com/rex">Rex</a> 桌面终端客户端，支持 Windows / macOS / Linux。</p>
+
+## 预览
+
+| 主页 | 设置 |
+| :---: | :---: |
+| ![主页展示](solidjs2/public/awaex-main.png) | ![设置展示](solidjs2/public/awaex-settings.png) |
 
 连接本机(本应用不捆绑安装rex)或远程 Rex Server 后，awaex 使用 `libghostty-vt` 渲染实时 VT 流，提供多会话、多窗口、分屏与浮动面板、scrollback 查找、Kitty 图形、init.lua 插件、系统通知与托盘，以及可搜索的图形化设置窗口。设置统一保存在单个 JSON 文件（`%APPDATA%\awaex\settings.json`），无外部数据库。
 

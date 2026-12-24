@@ -103,9 +103,9 @@ public static class DesktopIconTheme
 			foreach (var dir in dirs)
 			{
 				string id = Path.GetFileName(dir);
-				if (string.IsNullOrWhiteSpace(id) || !seen.Add(id)) continue;
+				if (string.IsNullOrWhiteSpace(id)) continue;
 				string index = Path.Combine(dir, "index.theme");
-				if (!IsIconTheme(index)) continue;
+				if (!IsIconTheme(index) || !seen.Add(id)) continue;
 				string name = ReadIniValue(index, "Icon Theme", "Name") ?? id;
 				result.Add(new IconThemeInfo(id, name, false, dir));
 			}
@@ -580,9 +580,27 @@ public static class DesktopIconTheme
 		Add(Path.Combine(string.IsNullOrWhiteSpace(xdgHome) ? dataHome : xdgHome!, "icons"));
 		Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".icons"));
 
+		if (OperatingSystem.IsWindows())
+		{
+			// Freedesktop icon themes installed on Windows (GTK/MSYS2) live in these roots.
+			Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "icons"));
+			Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "icons"));
+			string NormalizeDrive(string? value) =>
+				(value?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) ?? "C") + Path.DirectorySeparatorChar;
+			foreach (var drive in new[] { NormalizeDrive(Environment.GetEnvironmentVariable("SystemDrive")), "C:\\" })
+			{
+				Add(Path.Combine(drive, "msys64", "usr", "share", "icons"));
+				Add(Path.Combine(drive, "msys64", "mingw64", "share", "icons"));
+				Add(Path.Combine(drive, "Program Files", "GTK3-Runtime Win64", "share", "icons"));
+			}
+		}
+
 		string? xdgDirs = Environment.GetEnvironmentVariable("XDG_DATA_DIRS");
 		if (string.IsNullOrWhiteSpace(xdgDirs)) xdgDirs = "/usr/local/share:/usr/share";
-		foreach (var part in xdgDirs.Split(':', StringSplitOptions.RemoveEmptyEntries))
+		// On Windows XDG paths contain drive letters ("C:\...") and are separated by ';',
+		// so splitting on ':' would corrupt every entry.
+		char[] separators = OperatingSystem.IsWindows() ? [Path.PathSeparator] : [':'];
+		foreach (var part in xdgDirs.Split(separators, StringSplitOptions.RemoveEmptyEntries))
 			Add(Path.Combine(part, "icons"));
 		return roots;
 	}

@@ -48,6 +48,15 @@ public static class ShellCatalog
 		return UnixShells();
 	}
 
+	/// <summary>Resolve a menu shell id (such as <c>cmd</c> or <c>wsl-admin</c>) to its option.</summary>
+	public static ShellOption? Find(string id)
+	{
+		foreach (var shell in Available())
+			if (string.Equals(shell.Id, id, StringComparison.OrdinalIgnoreCase))
+				return shell;
+		return null;
+	}
+
 	static IReadOnlyList<ShellOption> WindowsShells()
 	{
 		string system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);

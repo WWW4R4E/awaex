@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using Awaex.Protocol;
 using AwAUI;
 using AwAUI.Headless;
 using AwAUI.Platform;
@@ -62,11 +64,11 @@ public sealed class AppMenuTests
 		var glyphs = new List<Element>();
 		Collect(root.RootElement, e => e.Classes.Contains("awaex-menu-glyph"), glyphs);
 
-		Assert.Equal(6, glyphs.Count);
+		Assert.Equal(7, glyphs.Count);
 		var segoe = glyphs.Where(g => g.Classes.Contains("awaex-menu-segoe")).Select(g => g.TextContent).ToArray();
-		Assert.Equal(5, segoe.Length);
+		Assert.Equal(6, segoe.Length);
 		Assert.Contains("\uE78B", segoe); // NewWindow
-		Assert.Contains("\uE89F", segoe); // ClosePane
+		Assert.Contains("\uE8BB", segoe); // ChromeClose
 		foreach (var badGlyph in new[] { "▢", "⚙", "⌘", "↓", "ⓘ", "PanelLeft" })
 			Assert.DoesNotContain(badGlyph, root.RootElement.TextContent);
 	}
@@ -81,7 +83,7 @@ public sealed class AppMenuTests
 		var glyphs = new List<Element>();
 		Collect(root.RootElement, e => e.Classes.Contains("awaex-menu-glyph"), glyphs);
 
-		Assert.Equal(6, glyphs.Count);
+		Assert.Equal(7, glyphs.Count);
 		Assert.All(glyphs, g => Assert.NotEmpty(g.ElementChildren));
 		foreach (var badGlyph in new[] { "▢", "⚙", "⌘", "↓", "ⓘ" })
 			Assert.DoesNotContain(badGlyph, root.RootElement.TextContent);
@@ -163,26 +165,150 @@ public sealed class AppMenuTests
 			platform.Dispatcher, platform.HeadlessSettings, options);
 		window.Show();
 		bool closed = false;
-		host.Mount(new AppMenu { OnClose = () => closed = true });
-		host.RunFrame();
+		bool checkedForUpdates = false;
+		UpdateBridge.CheckForUpdates = manual =>
+		{
+			checkedForUpdates = manual;
+			return Task.FromResult(UpdateCheckResult.NoRelease);
+		};
+		try
+		{
+			host.Mount(new AppMenu { OnClose = () => closed = true });
+			host.RunFrame();
 
-		var menuText = host.Root.RootElement.TextContent;
-		Assert.Contains("About awaex", menuText);
-		Assert.DoesNotContain("About Rex", menuText);
-		Assert.DoesNotContain("Check for Updates", menuText);
+			var menuText = host.Root.RootElement.TextContent;
+			Assert.Contains("About awaex", menuText);
+			Assert.DoesNotContain("About Rex", menuText);
+			Assert.Contains("Check for Updates", menuText);
 
-		var row = Find(host.Root.RootElement, e =>
-			e.Classes.Contains("awaex-menu-row") && e.TextContent.Contains("About awaex", StringComparison.Ordinal));
-		Assert.NotNull(row);
-		var center = row.BoundingRect.Center;
-		window.SendPointer(new RawPointerEvent(RawPointerEventType.Down, PointerType.Mouse, 1,
-			center, PointerButtons.Left, PointerButtons.Left, KeyModifiers.None, TimeSpan.Zero));
-		host.RunFrame();
-		window.SendPointer(new RawPointerEvent(RawPointerEventType.Up, PointerType.Mouse, 1,
-			center, PointerButtons.Left, PointerButtons.None, KeyModifiers.None, TimeSpan.FromMilliseconds(16)));
-		host.RunFrame();
+			var row = Find(host.Root.RootElement, e =>
+				e.Classes.Contains("awaex-menu-row") && e.TextContent.Contains("About awaex", StringComparison.Ordinal));
+			Assert.NotNull(row);
+			var center = row.BoundingRect.Center;
+			window.SendPointer(new RawPointerEvent(RawPointerEventType.Down, PointerType.Mouse, 1,
+				center, PointerButtons.Left, PointerButtons.Left, KeyModifiers.None, TimeSpan.Zero));
+			host.RunFrame();
+			window.SendPointer(new RawPointerEvent(RawPointerEventType.Up, PointerType.Mouse, 1,
+				center, PointerButtons.Left, PointerButtons.None, KeyModifiers.None, TimeSpan.FromMilliseconds(16)));
+			host.RunFrame();
 
-		Assert.True(closed);
-		Assert.Empty(platform.HeadlessLauncher.LaunchUriCalls);
+			var updatesRow = Find(host.Root.RootElement, e =>
+				e.Classes.Contains("awaex-menu-row") && e.TextContent.Contains("Check for Updates", StringComparison.Ordinal));
+			Assert.NotNull(updatesRow);
+			var updatesCenter = updatesRow!.BoundingRect.Center;
+			window.SendPointer(new RawPointerEvent(RawPointerEventType.Down, PointerType.Mouse, 1,
+				updatesCenter, PointerButtons.Left, PointerButtons.Left, KeyModifiers.None, TimeSpan.Zero));
+			host.RunFrame();
+			window.SendPointer(new RawPointerEvent(RawPointerEventType.Up, PointerType.Mouse, 1,
+				updatesCenter, PointerButtons.Left, PointerButtons.None, KeyModifiers.None, TimeSpan.FromMilliseconds(16)));
+			host.RunFrame();
+			Assert.True(checkedForUpdates);
+
+			Assert.True(closed);
+			Assert.Empty(platform.HeadlessLauncher.LaunchUriCalls);
+		}
+		finally { UpdateBridge.Clear(); }
+	}
+
+	[Fact]
+	public void Cascading_submenu_click_aligns_to_parent_and_theme_picker_opens()
+	{
+		var platform = new HeadlessPlatform();
+		var options = new WindowOptions { Size = new Size(900, 700) };
+		var window = (HeadlessWindow)platform.CreateWindow(options);
+		using var host = new UIHost(window, new SoftwareRenderBackend(),
+			new DefaultTextEngine(new FontCollection()),
+			platform.Dispatcher, platform.HeadlessSettings, options);
+		window.Show();
+
+		void Click(Element element)
+		{
+			var center = element.BoundingRect.Center;
+			window.SendPointer(new RawPointerEvent(RawPointerEventType.Down, PointerType.Mouse, 1,
+				center, PointerButtons.Left, PointerButtons.Left, KeyModifiers.None, TimeSpan.Zero));
+			host.RunFrame();
+			window.SendPointer(new RawPointerEvent(RawPointerEventType.Up, PointerType.Mouse, 1,
+				center, PointerButtons.Left, PointerButtons.None, KeyModifiers.None, TimeSpan.FromMilliseconds(16)));
+			host.RunFrame();
+		}
+
+		Element? Row(string label) => Find(host.Root.RootElement, e =>
+			e.Classes.Contains("awaex-menu-row") && e.TextContent.Contains(label, StringComparison.Ordinal));
+
+		try
+		{
+			host.Mount(new AppMenu());
+			host.RunFrame();
+
+			var searchRow = Find(host.Root.RootElement, e => e.Classes.Contains("awaex-menu-search"));
+			var searchInput = Find(host.Root.RootElement, e => e.Classes.Contains("awaex-menu-search-input"));
+			Assert.NotNull(searchRow);
+			Assert.NotNull(searchInput);
+			Assert.True(searchInput!.BoundingRect.Bottom <= searchRow!.BoundingRect.Bottom + 1,
+				$"search input bottom {searchInput.BoundingRect.Bottom} exceeds search row bottom {searchRow.BoundingRect.Bottom}");
+
+			var preferences = Row("Preferences")!;
+			Click(preferences);
+			Click(preferences); // hover + repeated click must keep the submenu aligned to its row
+			var submenu = Find(host.Root.RootElement, e => e.Classes.Contains("awaex-menu-submenu"));
+			Assert.NotNull(submenu);
+			Assert.True(Math.Abs(submenu!.BoundingRect.Y - preferences.BoundingRect.Y) < 8,
+				$"submenu Y={submenu.BoundingRect.Y} should align with Preferences row Y={preferences.BoundingRect.Y}");
+
+			Click(Row("Theme")!);
+			var third = Find(host.Root.RootElement, e => e.Classes.Contains("awaex-menu-submenu-3"));
+			Assert.NotNull(third);
+			Assert.Contains("Auto", third!.TextContent);
+			Assert.Contains("Dark", third.TextContent);
+			Assert.Contains("Light", third.TextContent);
+
+			Click(Row("Change Theme…")!);
+			var picker = Find(host.Root.RootElement, e => e.Classes.Contains("awaex-theme-picker"));
+			Assert.NotNull(picker);
+			Assert.Contains("Default Dark", picker!.TextContent);
+		}
+		finally { }
+	}
+
+	[Fact]
+	public void Open_new_tab_shell_rows_dispatch_selected_shell()
+	{
+		var platform = new HeadlessPlatform();
+		var options = new WindowOptions { Size = new Size(900, 700) };
+		var window = (HeadlessWindow)platform.CreateWindow(options);
+		using var host = new UIHost(window, new SoftwareRenderBackend(),
+			new DefaultTextEngine(new FontCollection()),
+			platform.Dispatcher, platform.HeadlessSettings, options);
+		window.Show();
+
+		string? command = null;
+		void Click(Element element)
+		{
+			var center = element.BoundingRect.Center;
+			window.SendPointer(new RawPointerEvent(RawPointerEventType.Down, PointerType.Mouse, 1,
+				center, PointerButtons.Left, PointerButtons.Left, KeyModifiers.None, TimeSpan.Zero));
+			host.RunFrame();
+			window.SendPointer(new RawPointerEvent(RawPointerEventType.Up, PointerType.Mouse, 1,
+				center, PointerButtons.Left, PointerButtons.None, KeyModifiers.None, TimeSpan.FromMilliseconds(16)));
+			host.RunFrame();
+		}
+		Element? Row(string label) => Find(host.Root.RootElement, e =>
+			e.Classes.Contains("awaex-menu-row") && e.TextContent.Contains(label, StringComparison.Ordinal));
+
+		try
+		{
+			host.Mount(new AppMenu { OnCommand = id => command = id });
+			host.RunFrame();
+
+			Click(Row("Open New Tab")!);
+			Click(Row("Command Prompt")!);
+			Assert.Equal(AppMenuActions.Shell("cmd"), command);
+
+			var shell = ShellCatalog.Find("cmd");
+			Assert.NotNull(shell);
+			var block = RexSessionClient.ShellBlock(shellPath: shell!.Command);
+			Assert.Equal(shell.Command, block["options"]?["shell"]?.GetValue<string>());
+		}
+		finally { }
 	}
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AwAUI;
 using AwAUI.Platform;
 using AwAUI.UI;
@@ -7,32 +8,36 @@ using awaex.I18n;
 namespace awaex.Settings;
 
 /// <summary>
-/// System tray / status-bar integration driven by Settings ▸ Interface ▸ App:
+/// Process-wide system tray / status-bar integration driven by Settings ▸ Interface ▸ App:
 /// <c>interface.show_tray_icon</c> and <c>interface.minimize_to_tray_on_quit</c>.
 ///
-/// Owns the native <see cref="TrayIcon"/> lifetime, its context menu, the
-/// <see cref="Window.ClosingRequested"/> minimize-to-tray hook and the desktop
-/// shutdown policy (explicit shutdown only while tray-resident).
+/// awaex runs as ONE process with multiple windows, so this service is a singleton owning a single
+/// native <see cref="TrayIcon"/> and tracking every registered window. Closing a window minimizes
+/// it to that shared tray; the tray icon hides/restores all windows together and Quit exits the
+/// whole application. All windows share the one <see cref="SettingsStore"/> cache.
 /// </summary>
 public sealed class TrayService : IDisposable
 {
 	public const string ShowTrayIconKey = "interface.show_tray_icon";
 	public const string MinimizeToTrayOnQuitKey = "interface.minimize_to_tray_on_quit";
 
+	static readonly object Sync = new();
+	static TrayService? _current;
+
 	readonly PlatformServices _platform;
-	readonly Window? _mainWindow;
-	readonly Action _openSettings;
+	readonly List<WindowEntry> _windows = new();
 	readonly Action _quit;
+	Action? _openSettings;
 	TrayIcon? _icon;
 	NativeMenu? _menu;
 	NativeMenuItem? _toggleItem;
-	bool _mainWindowHidden;
+	bool _minimizeOnQuit;
+	bool _quitting;
 	bool _disposed;
 
-	public TrayService(PlatformServices platform, Window? mainWindow, Action openSettings, Action? quit = null)
+	public TrayService(PlatformServices platform, Window? mainWindow = null, Action? openSettings = null, Action? quit = null)
 	{
 		_platform = platform;
-		_mainWindow = mainWindow;
 		_openSettings = openSettings;
 		_quit = quit ?? (() =>
 		{
@@ -40,14 +45,36 @@ public sealed class TrayService : IDisposable
 			else _platform.Backend?.Exit();
 		});
 
-		if (mainWindow is not null)
-		{
-			mainWindow.ClosingRequested += OnWindowClosingRequested;
-			mainWindow.Activated += OnWindowActivated;
-		}
+		if (mainWindow is not null) Register(mainWindow, openSettings);
 		LanguageService.Changed += OnLanguageChanged;
 		if (Application.Current?.Lifetime is { } appLifetime)
 			appLifetime.Exit += OnLifetimeExit;
+	}
+
+	/// <summary>The single tray service for this process (null until the first window mounts).</summary>
+	public static TrayService? Current
+	{
+		get { lock (Sync) return _current is { _disposed: false } ? _current : null; }
+	}
+
+	/// <summary>Get (or create) the process-wide tray service and register <paramref name="mainWindow"/>.</summary>
+	public static TrayService GetOrCreate(PlatformServices platform, Window? mainWindow = null, Action? openSettings = null)
+	{
+		lock (Sync)
+		{
+			// A different platform object means the previous service came from a discarded host
+			// (e.g. headless tests); release it so the tray icon never belongs to a stale backend.
+			if (_current is { _disposed: false } && !ReferenceEquals(_current._platform, platform))
+				_current.Dispose();
+
+			if (_current is { _disposed: false })
+			{
+				if (openSettings is not null) _current._openSettings = openSettings;
+				if (mainWindow is not null) _current.Register(mainWindow, openSettings);
+				return _current;
+			}
+			return _current = new TrayService(platform, mainWindow, openSettings);
+		}
 	}
 
 	/// <summary>Whether the active platform backend implements a tray icon provider.</summary>
@@ -56,14 +83,49 @@ public sealed class TrayService : IDisposable
 	/// <summary>True while a native tray icon is installed.</summary>
 	public bool IsActive => _icon is not null;
 
-	/// <summary>True when closing the window should hide it to the tray instead of quitting.</summary>
+	/// <summary>True when closing a window should hide it to the tray instead of quitting.</summary>
 	public bool ShouldMinimizeToTrayOnClose =>
 		_icon is not null &&
-		_mainWindow is { IsClosed: false } &&
-		SettingsStore.GetBool(MinimizeToTrayOnQuitKey, true);
+		_windows.Exists(w => !w.Window.IsClosed) &&
+		_minimizeOnQuit;
+
+	/// <summary>True when at least one registered window is visible (not hidden to tray).</summary>
+	public bool HasVisibleWindows => _windows.Exists(w => !w.Hidden && !w.Window.IsClosed && w.Window.IsVisible);
+
+	/// <summary>Register a window with the shared tray lifecycle (idempotent).</summary>
+	public void Register(Window window, Action? openSettings = null)
+	{
+		if (_disposed || _windows.Exists(w => ReferenceEquals(w.Window, window))) return;
+		var entry = new WindowEntry(window, openSettings);
+		entry.Closing = e => OnWindowClosingRequested(window, e);
+		window.ClosingRequested += entry.Closing;
+		window.Activated += OnWindowActivated;
+		window.Closed += OnWindowClosed;
+		_windows.Add(entry);
+		Refresh();
+	}
+
+	public void Unregister(Window window)
+	{
+		int index = _windows.FindIndex(w => ReferenceEquals(w.Window, window));
+		if (index < 0) return;
+		var entry = _windows[index];
+		_windows.RemoveAt(index);
+		window.ClosingRequested -= entry.Closing;
+		window.Activated -= OnWindowActivated;
+		window.Closed -= OnWindowClosed;
+		Refresh();
+	}
+
+	/// <summary>Release a window on unmount; without an application lifetime, also release the unused singleton.</summary>
+	public void Release(Window? window)
+	{
+		if (window is not null) Unregister(window);
+		if (_windows.Count == 0 && Application.Current?.Lifetime is null) Dispose();
+	}
 
 	/// <summary>
-	/// Reconcile native tray state and shutdown mode with the current settings.
+	/// Reconcile the native tray icon and shutdown mode with the current settings.
 	/// Safe to call repeatedly (startup, settings changes, language changes).
 	/// </summary>
 	public void Refresh()
@@ -71,65 +133,62 @@ public sealed class TrayService : IDisposable
 		if (_disposed) return;
 
 		bool showTray = SettingsStore.GetBool(ShowTrayIconKey, true);
-		bool minimizeOnQuit = SettingsStore.GetBool(MinimizeToTrayOnQuitKey, true);
+		_minimizeOnQuit = SettingsStore.GetBool(MinimizeToTrayOnQuitKey, true);
 
 		if (showTray && IsSupported && _icon is null)
 			CreateIcon();
-
-		if (!showTray && _icon is not null)
-		{
+		else if ((!showTray || !IsSupported) && _icon is not null)
 			DestroyIcon();
-			// Never leave the user with an unreachable hidden window after disabling the tray icon.
-			if (_mainWindowHidden) RestoreMainWindow();
-		}
+
+		// Never leave the user with unreachable hidden windows after disabling the tray icon.
+		if (_icon is null) RestoreAllWindows();
 
 		if (Application.Current?.Lifetime is DesktopApplicationLifetime desktop)
-			desktop.ShutdownMode = _icon is not null && minimizeOnQuit
+			desktop.ShutdownMode = _icon is not null && _minimizeOnQuit
 				? ShutdownMode.OnExplicitShutdown
 				: ShutdownMode.OnLastWindowClose;
 
 		UpdateMenu();
 	}
 
-	/// <summary>Hide the main window to the tray (called when the user clicks X / Quit).</summary>
-	public void HideMainWindow()
+	/// <summary>Hide all windows to the shared tray.</summary>
+	public void HideAllWindows()
 	{
-		if (_mainWindow is null || _mainWindow.IsClosed) return;
-		_mainWindow.Hide();
-		_mainWindowHidden = true;
-		UpdateMenu();
+		foreach (var entry in _windows.ToArray()) HideEntry(entry);
 	}
 
-	/// <summary>Show and activate the main window from the tray.</summary>
-	public void RestoreMainWindow()
+	/// <summary>Show and activate all windows hidden in the tray.</summary>
+	public void RestoreAllWindows()
 	{
-		if (_mainWindow is null || _mainWindow.IsClosed) return;
-		_mainWindow.BringToFront();
-		_mainWindowHidden = false;
-		UpdateMenu();
+		// Restore one by one; BringToFront activates each window in turn.
+		foreach (var entry in _windows.ToArray()) RestoreEntry(entry);
 	}
 
-	public void ToggleMainWindow()
+	public void ToggleAllWindows()
 	{
-		if (_mainWindowHidden || _mainWindow is { IsVisible: false })
-			RestoreMainWindow();
-		else
-			HideMainWindow();
+		if (HasVisibleWindows) HideAllWindows();
+		else RestoreAllWindows();
 	}
 
 	public void Dispose()
 	{
 		if (_disposed) return;
 		_disposed = true;
-		if (_mainWindow is not null)
+		foreach (var entry in _windows)
 		{
-			_mainWindow.ClosingRequested -= OnWindowClosingRequested;
-			_mainWindow.Activated -= OnWindowActivated;
+			entry.Window.ClosingRequested -= entry.Closing;
+			entry.Window.Activated -= OnWindowActivated;
+			entry.Window.Closed -= OnWindowClosed;
 		}
+		_windows.Clear();
 		LanguageService.Changed -= OnLanguageChanged;
 		if (Application.Current?.Lifetime is { } lifetime)
 			lifetime.Exit -= OnLifetimeExit;
 		DestroyIcon();
+		lock (Sync)
+		{
+			if (ReferenceEquals(_current, this)) _current = null;
+		}
 		if (Application.Current?.Lifetime is DesktopApplicationLifetime desktop)
 			desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
 	}
@@ -138,13 +197,12 @@ public sealed class TrayService : IDisposable
 	{
 		try
 		{
-			_toggleItem = new NativeMenuItem(LanguageService.T("tray.hide"), ToggleMainWindow);
+			_toggleItem = new NativeMenuItem(LanguageService.T("tray.hide"), ToggleAllWindows);
 			var settingsItem = new NativeMenuItem(LanguageService.T("tray.settings"), () =>
 			{
-				RestoreMainWindow();
-				_openSettings();
+				OpenSettingsForActiveWindow();
 			});
-			var quitItem = new NativeMenuItem(LanguageService.T("tray.quit"), _quit)
+			var quitItem = new NativeMenuItem(LanguageService.T("tray.quit"), QuitAll)
 			{
 				Role = NativeMenuItemRole.Quit,
 			};
@@ -162,7 +220,7 @@ public sealed class TrayService : IDisposable
 			icon.IsTemplateIcon = true;
 			icon.ClickBehavior = TrayIconClickBehavior.ClickOpensActionRightClickOpensMenu;
 			icon.Menu = _menu;
-			icon.Clicked += ToggleMainWindow;
+			icon.Clicked += ToggleAllWindows;
 			icon.IsVisible = true;
 			_icon = icon;
 		}
@@ -189,27 +247,81 @@ public sealed class TrayService : IDisposable
 	{
 		if (_menu is null) return;
 		if (_toggleItem is not null)
-			_toggleItem.Text = LanguageService.T(_mainWindowHidden ? "tray.show" : "tray.hide");
+			_toggleItem.Text = LanguageService.T(HasVisibleWindows ? "tray.hide" : "tray.show");
 		try { _menu.NotifyChanged(); }
 		catch { /* Platform may have no native menu watcher. */ }
 	}
 
-	void OnWindowClosingRequested(WindowClosingEventArgs e)
+	void HideEntry(WindowEntry entry)
+	{
+		if (entry.Window.IsClosed) return;
+		entry.Window.Hide();
+		entry.Hidden = true;
+		UpdateMenu();
+	}
+
+	void RestoreEntry(WindowEntry entry)
+	{
+		if (entry.Window.IsClosed) return;
+		entry.Window.BringToFront();
+		entry.Hidden = false;
+		UpdateMenu();
+	}
+
+	void OpenSettingsForActiveWindow()
+	{
+		WindowEntry? entry = null;
+		foreach (var candidate in _windows)
+			if (!candidate.Window.IsClosed && (candidate.OpenSettings is not null || entry is null))
+			{
+				entry = candidate;
+				if (candidate.OpenSettings is not null) break;
+			}
+		if (entry is null) return;
+		RestoreEntry(entry);
+		(entry.OpenSettings ?? _openSettings)?.Invoke();
+	}
+
+	void QuitAll()
+	{
+		_quitting = true;
+		_quit();
+	}
+
+	void OnWindowClosingRequested(Window window, WindowClosingEventArgs e)
 	{
 		// ApplicationShutdown is the tray Quit path; all other close requests
 		// (native WM_CLOSE and the custom caption X button) minimize to tray.
-		if (e.Reason == WindowCloseReason.ApplicationShutdown) return;
+		if (_quitting || e.Reason == WindowCloseReason.ApplicationShutdown) return;
 		if (!ShouldMinimizeToTrayOnClose) return;
 		e.Cancel = true;
-		HideMainWindow();
+		if (_windows.Find(w => ReferenceEquals(w.Window, window)) is { } entry)
+			HideEntry(entry);
 	}
 
-	void OnWindowActivated(Window _)
+	void OnWindowActivated(Window window)
 	{
-		if (!_mainWindowHidden) return;
-		_mainWindowHidden = false;
+		if (_windows.Find(w => ReferenceEquals(w.Window, window)) is not { Hidden: true } entry) return;
+		entry.Hidden = false;
 		UpdateMenu();
 	}
+
+	void OnWindowClosed(Window window) => Unregister(window);
+
 	void OnLanguageChanged(string _) => UpdateMenu();
 	void OnLifetimeExit(ExitEventArgs _) => Dispose();
+
+	sealed class WindowEntry
+	{
+		public readonly Window Window;
+		public readonly Action? OpenSettings;
+		public Action<WindowClosingEventArgs>? Closing;
+		public bool Hidden;
+
+		public WindowEntry(Window window, Action? openSettings)
+		{
+			Window = window;
+			OpenSettings = openSettings;
+		}
+	}
 }

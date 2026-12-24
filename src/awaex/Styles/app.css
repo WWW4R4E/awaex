@@ -300,12 +300,20 @@ body {
 	color: var(--muted-foreground);
 }
 
-.awaex-session-header:hover {
-	background: var(--accent);
-}
-
 .awaex-session-header-current {
 	color: var(--foreground);
+	font-weight: 600;
+}
+
+.awaex-session-rename-input {
+	width: 100%;
+	height: 26px;
+	padding: 0 6px;
+	box-sizing: border-box;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	background: var(--background);
+	font-size: 13px;
 }
 
 .awaex-session-window {
@@ -610,6 +618,12 @@ body {
 	overflow: hidden;
 }
 
+/* The accent palette's active swatch uses a 2px outline with 2px offset;
+   keep overflow visible so the ring is not clipped into corner fragments. */
+.awaex-set-control-visible {
+	overflow: visible;
+}
+
 .awaex-set-control input,
 .awaex-set-control textarea,
 .awaex-set-control .awaex-set-select,
@@ -617,6 +631,18 @@ body {
 	min-width: 0;
 	max-width: 100%;
 	box-sizing: border-box;
+}
+
+/* Never let long values (e.g. an absolute executable path) paint past the input box. */
+.awaex-set-control input {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Button / picker groups keep their full intrinsic width instead of being clipped by overflow. */
+.awaex-set-control-fixed {
+	flex: 0 0 auto;
 }
 
 /* Path pickers need room for long absolute paths plus a fixed browse button. */
@@ -739,6 +765,11 @@ body {
 	width: 190px;
 }
 
+/* Theme names can be long (e.g. "Default (MacTahoe)"); keep the trigger readable. */
+.awaex-set-select-theme {
+	width: 210px;
+}
+
 /* Compact per-status sound dropdowns (Rex Notifications layout). */
 .awaex-set-notif-sound {
 	width: 118px;
@@ -792,8 +823,15 @@ body {
 	filter: brightness(1.12);
 }
 
-.awaex-accent-swatch-theme {
-	background: var(--primary);
+/* "Theme" swatch previews the active theme card's own accent (not the active override). */
+.awaex-accent-swatch-theme,
+.awaex-set-swatch-theme {
+	background: var(--awaex-theme-default-accent, #e5e7eb);
+}
+
+/* Neutral fallback when the OS does not report an accent color. */
+.awaex-set-swatch-system {
+	background: #9ca3af;
 }
 
 .awaex-accent-swatch-active {
@@ -907,6 +945,19 @@ body {
 	border-radius: 6px !important;
 }
 
+/* ── Unified floating popover surface ──
+   Single styling contract for all popups (session switcher, command palette,
+   tab editor, activity popover, app and context menus). --awaex-popover-bg is
+   derived from the Background Opacity setting by CommonSettings.Apply. */
+.awaex-popover-surface {
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--awaex-popover-bg, var(--awaex-menu-bg, var(--popover)));
+	backdrop-filter: blur(20px);
+	color: var(--popover-foreground);
+	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
 /* ── Command palette / Activity overlays (keyboard-driven popovers) ── */
 .awaex-overlay {
 	position: absolute;
@@ -927,12 +978,6 @@ body {
 	max-width: calc(100% - 48px);
 	max-height: 60%;
 	padding: 12px;
-	border: 1px solid var(--border);
-	border-radius: 6px;
-	background: var(--awaex-menu-bg, rgba(255, 255, 255, 0.72));
-	backdrop-filter: blur(20px);
-	color: var(--popover-foreground);
-	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
 }
 
 .awaex-pal-input {
@@ -951,9 +996,10 @@ body {
 	cursor: pointer;
 }
 
+.awaex-pal-row:hover,
 .awaex-pal-row-active {
-	background: var(--accent);
-	color: var(--accent-foreground);
+	background: color-mix(in srgb, var(--foreground) 12%, transparent);
+	color: var(--popover-foreground);
 }
 
 .awaex-pal-empty {
@@ -977,11 +1023,6 @@ body {
 	margin-left: auto;
 	margin-right: 12px;
 	padding: 8px;
-	border: 1px solid var(--border);
-	border-radius: 6px;
-	background: var(--popover);
-	color: var(--popover-foreground);
-	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
 }
 
 .awaex-act-group+.awaex-act-group {
@@ -999,7 +1040,8 @@ body {
 }
 
 .awaex-act-row:hover {
-	background: var(--accent);
+	background: color-mix(in srgb, var(--foreground) 12%, transparent);
+	color: var(--popover-foreground);
 }
 
 .awaex-act-empty {
@@ -1109,27 +1151,43 @@ body {
 /* ── Session switcher / tab editor popovers ── */
 .awaex-switch-card,
 .awaex-tabedit-card {
-	width: 340px;
+	width: 420px;
 	max-width: calc(100% - 32px);
 	max-height: 70%;
-	overflow-y: auto;
+	overflow: hidden;
 	margin-right: 12px;
-	padding: 8px;
-	border: 1px solid var(--border);
-	border-radius: 6px;
-	background: var(--popover);
-	color: var(--popover-foreground);
-	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+	padding: 12px;
 }
 
 .awaex-tabedit-card {
 	width: 520px;
-	overflow: hidden;
 }
 
-.awaex-switch-input {
+.awaex-switch-filter {
+	flex-shrink: 0;
+	padding-bottom: 8px;
+}
+
+.awaex-switch-input,
+.awaex-pal-input {
 	width: 100%;
-	background: transparent;
+	height: 38px;
+	padding: 0 12px;
+	box-sizing: border-box;
+	border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--background) 45%, transparent);
+	font-size: 14px;
+}
+
+.awaex-switch-input:focus,
+.awaex-pal-input:focus {
+	outline: none;
+	border-color: color-mix(in srgb, var(--foreground) 28%, transparent);
+}
+
+.awaex-switch-list {
+	gap: 2px;
 }
 
 .awaex-switch-row,
@@ -1137,21 +1195,48 @@ body {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	min-height: 38px;
-	padding: 6px 10px;
-	border-radius: 8px;
+	min-height: 40px;
+	padding: 8px 12px;
+	border-radius: 6px;
 	cursor: pointer;
+	font-size: 14px;
+}
+
+.awaex-switch-row-active,
+.awaex-tabedit-row-active,
+.awaex-switch-row:hover,
+.awaex-tabedit-row:hover {
+	background: color-mix(in srgb, var(--foreground) 12%, transparent);
+	color: var(--popover-foreground);
 }
 
 .awaex-switch-row-active,
 .awaex-tabedit-row-active {
-	background: var(--accent);
-	color: var(--accent-foreground);
+	font-weight: 600;
 }
 
-.awaex-switch-row:hover,
-.awaex-tabedit-row:hover {
-	background: var(--accent);
+.awaex-switch-check {
+	flex-shrink: 0;
+	color: var(--muted-foreground);
+}
+
+.awaex-switch-key {
+	flex-shrink: 0;
+	padding: 3px 7px;
+	border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--foreground) 10%, transparent);
+	color: var(--muted-foreground);
+	font-size: 11px;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.awaex-switch-sep {
+	flex-shrink: 0;
+	height: 1px;
+	margin: 6px 4px;
+	background: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 
 .awaex-tabedit-row {
@@ -1177,12 +1262,11 @@ body {
 .awaex-switch-empty,
 .awaex-tabedit-empty {
 	display: block;
-	padding: 14px;
+	padding: 14px 12px;
 	font-size: 13px;
 	color: var(--muted-foreground);
 }
 
-.awaex-switch-hint,
 .awaex-tabedit-hint {
 	display: block;
 	flex-shrink: 0;
@@ -1394,6 +1478,14 @@ body {
 	border: 0;
 	background: transparent;
 	box-shadow: none;
+}
+
+/* The find bar capsule is the focus boundary; no blue input focus box inside it. */
+.awaex-findbar-input:focus,
+.awaex-findbar-input:focus-visible {
+	outline: none !important;
+	border-color: transparent !important;
+	box-shadow: none !important;
 }
 
 .awaex-findbar-count {
@@ -1913,11 +2005,6 @@ body {
 	gap: 2px;
 	min-width: 220px;
 	padding: 6px;
-	border: 1px solid var(--border);
-	border-radius: 6px;
-	background: var(--popover);
-	color: var(--popover-foreground);
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
 .awaex-app-menu-cascade {
@@ -1935,18 +2022,14 @@ body {
 .awaex-menu-submenu {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 8px;
-	border: 1px solid var(--border);
-	border-radius: 6px;
-	background: var(--awaex-menu-bg, rgba(255, 255, 255, 0.72));
-	backdrop-filter: blur(20px);
-	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+	gap: 2px;
+	padding: 6px;
+	font-size: calc(12px * var(--awaex-ui-scale, 1));
 }
 
 .awaex-app-menu {
 	position: relative;
-	width: 360px;
+	width: calc(280px * var(--awaex-ui-scale, 1));
 	max-height: calc(100vh - 60px);
 }
 
@@ -1954,45 +2037,61 @@ body {
 	position: absolute;
 	left: 100%;
 	top: 0;
-	width: 440px;
+	width: calc(260px * var(--awaex-ui-scale, 1));
 	max-height: calc(100vh - 60px);
+	/* Never clip here: the third-level panel is absolutely positioned to the right. */
+}
+
+.awaex-menu-submenu-scroll {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
 	overflow-y: auto;
 }
 
 .awaex-menu-submenu-3 {
-	width: 280px;
+	width: calc(140px * var(--awaex-ui-scale, 1));
 }
 
 .awaex-menu-search {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 36px;
-	padding: 0 8px;
-	border-bottom: 1px solid var(--border);
+	min-height: calc(40px * var(--awaex-ui-scale, 1));
+	padding: calc(5px * var(--awaex-ui-scale, 1));
 	color: var(--muted-foreground);
 }
 
 .awaex-menu-search-input {
 	flex: 1;
 	min-width: 0;
+	height: calc(26px * var(--awaex-ui-scale, 1));
+	min-height: 0;
+	padding: 0 calc(8px * var(--awaex-ui-scale, 1));
+	border: 1px solid var(--border);
+	border-radius: 6px;
 	background: transparent;
+	box-sizing: border-box;
+	font-size: calc(12px * var(--awaex-ui-scale, 1));
+	line-height: 1.2;
 }
 
 .awaex-menu-scroll {
 	display: flex;
 	flex-direction: column;
+	min-height: 0;
 	overflow-y: auto;
 }
 
 .awaex-menu-row {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	min-height: 34px;
-	padding: 0 10px;
+	gap: 8px;
+	min-height: calc(28px * var(--awaex-ui-scale, 1));
+	padding: 0 8px;
 	border-radius: 4px;
 	cursor: pointer;
+	font-size: calc(12px * var(--awaex-ui-scale, 1));
 }
 
 .awaex-menu-row:hover,
@@ -2010,14 +2109,14 @@ body {
 }
 
 .awaex-menu-dot {
-	flex: 0 0 16px;
-	width: 16px;
+	flex: 0 0 14px;
+	width: 14px;
 	text-align: center;
 	font-size: 8px;
 }
 
 .awaex-menu-row-sub {
-	padding-left: 26px;
+	padding-left: 22px;
 }
 
 .awaex-menu-glyph {
@@ -2033,27 +2132,162 @@ body {
 
 .awaex-menu-segoe {
 	font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
-	font-size: 14px;
+	font-size: 13px;
 	line-height: 1;
 }
 
 .awaex-menu-arrow,
 .awaex-menu-key {
 	color: var(--muted-foreground);
-	font-size: 11px;
+	font-size: calc(10px * var(--awaex-ui-scale, 1));
 	white-space: nowrap;
 }
 
 .awaex-menu-sep {
 	height: 1px;
-	margin: 6px 4px;
+	margin: 4px 4px;
 	background: var(--border);
 }
 
 .awaex-menu-empty {
-	padding: 12px;
+	padding: 10px;
+	font-size: calc(11px * var(--awaex-ui-scale, 1));
+	color: var(--muted-foreground);
+}
+
+.awaex-theme-picker {
+	width: calc(300px * var(--awaex-ui-scale, 1));
+	max-height: calc(100vh - 60px);
+}
+
+.awaex-theme-picker-list {
+	max-height: calc(100vh - 110px);
+}
+
+.awaex-theme-check {
+	margin-left: auto;
+	font-size: calc(13px * var(--awaex-ui-scale, 1));
+}
+
+.awaex-about-overlay {
+	align-items: center;
+	padding-top: 0;
+	z-index: 65;
+}
+
+.awaex-about-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: 380px;
+	max-width: calc(100% - 48px);
+	padding: 32px 28px 28px;
+	border-radius: 14px;
+	text-align: center;
+}
+
+.awaex-about-close {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 6px;
+	cursor: pointer;
+	color: var(--muted-foreground);
+}
+
+.awaex-about-close:hover {
+	background: rgba(127, 127, 127, 0.22);
+}
+
+.awaex-about-icon {
+	width: 64px;
+	height: 64px;
+	object-fit: contain;
+}
+
+.awaex-about-title {
+	font-size: 22px;
+	font-weight: 600;
+}
+
+.awaex-about-line {
+	font-size: 13px;
+}
+
+.awaex-about-path {
+	font-size: 11px;
+	color: var(--muted-foreground);
+	word-break: break-all;
+}
+
+.awaex-about-button {
+	margin-top: 8px;
+	padding: 7px 18px;
+	border-radius: 6px;
+	background: rgba(127, 127, 127, 0.22);
+	cursor: pointer;
+	font-size: 13px;
+}
+
+.awaex-about-button:hover {
+	background: rgba(127, 127, 127, 0.34);
+}
+
+.awaex-confirm-card {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 360px;
+	max-width: calc(100% - 48px);
+	padding: 22px;
+	border-radius: 12px;
+}
+
+.awaex-confirm-title {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.awaex-confirm-message {
 	font-size: 12px;
 	color: var(--muted-foreground);
+	line-height: 1.5;
+}
+
+.awaex-confirm-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 6px;
+}
+
+.awaex-confirm-button {
+	padding: 6px 14px;
+	border-radius: 6px;
+	background: rgba(127, 127, 127, 0.22);
+	cursor: pointer;
+	font-size: 12px;
+}
+
+.awaex-confirm-button:hover {
+	background: rgba(127, 127, 127, 0.34);
+}
+
+.awaex-confirm-button-primary {
+	background: var(--primary);
+	color: var(--primary-foreground);
+}
+
+.awaex-confirm-button-destructive {
+	background: var(--destructive);
+	color: var(--primary-foreground);
 }
 
 .awaex-act-card-sidebar {

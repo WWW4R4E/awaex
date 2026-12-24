@@ -12,7 +12,7 @@ public static class Program
 {
 	public static int Main(string[] args)
 	{
-		ApplyEndpointArg(args);
+		AppInstance.ApplyEndpointArg(args);
 
 		// Primary pane keeps the original lazy engine; every extra pane gets its own engine
 		// and canvas (multi-pane: one libghostty-vt replica + one /api/data stream per block).
@@ -28,15 +28,28 @@ public static class Program
 		Environment.SetEnvironmentVariable("AWAUI_D3D11_VSYNC",
 			SettingsStore.GetBool("interface.enable_vsync", true) ? "1" : "0");
 
+		// Renderer choice is startup-time only. AWAUI_RENDERER is the host's backend switch:
+		// "vulkan" (Linux) and "software" are the only overrides; Auto uses D3D11/Metal/GLES.
+		string gpuDriver = GpuDriverOptions.Normalize(
+			SettingsStore.GetString("interface.preferred_gpu_driver", GpuDriverOptions.Auto));
+		var rendererOverride = GpuDriverOptions.RendererEnvironmentValue(gpuDriver);
+		if (rendererOverride is not null)
+			Environment.SetEnvironmentVariable("AWAUI_RENDERER", rendererOverride);
+		else
+			Environment.SetEnvironmentVariable("AWAUI_RENDERER", null);
+
 		var builder = AwAppBuilder.Create();
-		// Renderer choice is startup-time only; Vulkan/OpenGL both use the GPU renderer.
-		if (string.Equals(SettingsStore.GetString("interface.preferred_gpu_driver", "Auto"), "Software",
-				StringComparison.OrdinalIgnoreCase))
+		if (string.Equals(gpuDriver, GpuDriverOptions.Software, StringComparison.Ordinal))
 			builder.UseSoftwareRenderer();
 		else
 			builder.UseGpuRenderer();
 
 		return builder
+			// One process + one tray icon for repeated launches; secondary launches forward
+			// their arguments here and open another window in this process.
+			.UseSingleInstance(AppInstance.AppId,
+				activation => AppInstance.OnSecondaryLaunch(activation.Arguments),
+				activateMainWindow: false)
 			// Tray-resident mode: closing the last window must not kill the process while
 			// "Minimize to Tray on Quit" is active; TrayService adjusts the mode per settings.
 			.UseShutdownMode(ShutdownMode.OnExplicitShutdown)
@@ -68,23 +81,5 @@ public static class Program
 		};
 		try { Console.Beep(frequency, Math.Max(20, (int)Math.Round(90 * volume))); }
 		catch { /* Audio device unavailable; notifications still arrive visually. */ }
-	}
-
-	static void ApplyEndpointArg(string[] args)
-	{
-		for (int i = 0; i < args.Length; i++)
-		{
-			string? value = null;
-			if (args[i].StartsWith("--endpoint=", StringComparison.Ordinal))
-				value = args[i]["--endpoint=".Length..];
-			else if (args[i] == "--endpoint" && i + 1 < args.Length)
-				value = args[++i];
-
-			if (!string.IsNullOrWhiteSpace(value))
-			{
-				Environment.SetEnvironmentVariable("REX_SERVER", value.Trim());
-				return;
-			}
-		}
 	}
 }

@@ -81,6 +81,38 @@ body {
   );
 }
 
+.awaex-stage-shot {
+  position: relative;
+  width: 100%;
+}
+
+.awaex-stage-dismiss,
+.awaex-stage-dialog,
+.awaex-stage-hotspot {
+  position: absolute;
+}
+
+.awaex-stage-dismiss {
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.awaex-stage-dialog {
+  z-index: 2;
+}
+
+.awaex-stage-hotspot {
+  z-index: 3;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .awaex-control-card {
   background: color-mix(in oklch, var(--card) 92%, transparent);
 }

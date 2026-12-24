@@ -252,6 +252,10 @@
         LanguageService.Changed += OnServiceLanguageChanged;
         ServerCatalog.Changed += OnServerCatalogChanged;
         _ = Language;
+        string pending = SettingsBridge.PendingCategory;
+        SettingsBridge.PendingCategory = string.Empty;
+        if (pending.Length > 0 && SettingsIcons.IsCategoryVisible(pending))
+            SettingsCategory = pending;
         if (!SettingsIcons.IsCategoryVisible(SettingsCategory))
             SettingsCategory = "general";
         SettingsStore.Platform = Platform;

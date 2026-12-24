@@ -1,19 +1,20 @@
 @namespace awaex.Pages
 @using awaex.Commands
+@using awaex.I18n
 
 @* 命令面板：键盘优先（Root 级 PreviewKeyDown），由 MainPage 的定位遮罩容器承载。 *@
-<div class="flex flex-col gap-2 awaex-pal-card">
+<div class="flex flex-col gap-2 awaex-pal-card awaex-popover-surface" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
     <div class="flex items-center gap-2">
         <Icon Document="@LucideIcons.Search" Size="16px" />
-        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Search commands…" Class="awaex-pal-input" />
+        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search commands…")" Class="awaex-pal-input" />
     </div>
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
         @foreach (var id in VisibleIds)
         {
             <div @key="id" class="@RowClass(id)" @onclick="() => Run(id)">
                 <div class="flex min-w-0 flex-1 flex-col">
-                    <text class="min-w-0 truncate text-sm">@(CommandCatalog.Find(id)?.Title ?? id)</text>
-                    <text class="text-xs text-muted-foreground">@(CommandCatalog.Find(id)?.Group ?? string.Empty)</text>
+                    <text class="min-w-0 truncate text-sm">@TitleFor(id)</text>
+                    <text class="text-xs text-muted-foreground">@GroupFor(id)</text>
                 </div>
                 <KbdGroup>
                     @foreach (var part in ChordParts(id))
@@ -25,7 +26,7 @@
         }
         @if (VisibleIds.Count == 0)
         {
-            <text class="awaex-pal-empty">No commands match “@Query”</text>
+            <text class="awaex-pal-empty">@TFormat("No commands match “{0}”", Query)</text>
         }
     </div>
     <div class="flex items-center gap-2 awaex-pal-hint">
@@ -33,15 +34,15 @@
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd>
         </KbdGroup>
-        <text>Navigate</text>
+        <text>@T("Navigate")</text>
         <KbdGroup>
             <Kbd>↵</Kbd>
         </KbdGroup>
-        <text>Run</text>
+        <text>@T("Run")</text>
         <KbdGroup>
             <Kbd>Esc</Kbd>
         </KbdGroup>
-        <text>Close</text>
+        <text>@T("Close")</text>
     </div>
 </div>
 
@@ -56,34 +57,60 @@
 
     public Action? OnClose { get; set; }
 
+    [State] string _language = LanguageService.Current;
     [State] string _query = string.Empty;
     [State] int _activeIndex = 0;
 
-    [Computed] IReadOnlyList<string> VisibleIds => FilterIds(Query);
+    [Computed] IReadOnlyList<string> VisibleIds => FilterIds(Query, Language);
 
     [Computed] string ActiveId => ActiveIdOf(VisibleIds, ActiveIndex);
 
     static string ActiveIdOf(IReadOnlyList<string> ids, int index)
         => ids.Count == 0 ? string.Empty : ids[Math.Clamp(index, 0, ids.Count - 1)];
 
-    IReadOnlyList<string> FilterIds(string query)
+    string T(string source)
+    {
+        _ = Language; // keep the palette reactive to language changes
+        return LanguageService.Translate(source, Language);
+    }
+
+    string TFormat(string source, params object[] args) => LanguageService.TranslateFormat(source, args);
+
+    string TitleFor(string id)
+    {
+        var def = CommandCatalog.Find(id);
+        return def is null ? id : T(def.Title);
+    }
+
+    string GroupFor(string id)
+    {
+        var def = CommandCatalog.Find(id);
+        return def is null ? string.Empty : T(def.Group);
+    }
+
+    IReadOnlyList<string> FilterIds(string query, string language)
     {
         IReadOnlyList<string> ids = CommandIds ?? [];
         var q = query?.Trim() ?? string.Empty;
         if (q.Length == 0) return ids;
         var result = new List<string>();
         foreach (var id in ids)
-            if (Matches(CommandCatalog.Find(id), id, q)) result.Add(id);
+            if (Matches(CommandCatalog.Find(id), id, q, language)) result.Add(id);
         return result;
     }
 
-    static bool Matches(CommandDef? def, string id, string q)
+    static bool Matches(CommandDef? def, string id, string q, string language)
     {
         if (id.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
         if (def is null) return false;
-        if (def.Title.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
-        if (def.Group.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
-        if (def.Note is not null && def.Note.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
+        string title = LanguageService.Translate(def.Title, language);
+        string group = LanguageService.Translate(def.Group, language);
+        if (def.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            title.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
+        if (def.Group.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            group.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
+        if (def.Note is not null && (def.Note.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            LanguageService.Translate(def.Note, language).Contains(q, StringComparison.OrdinalIgnoreCase))) return true;
         if (def.Keywords is not null)
             foreach (var keyword in def.Keywords)
             if (keyword.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
@@ -144,15 +171,19 @@
     protected override void OnMount()
     {
         base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
         // Root-level capture keeps the palette keyboard-first regardless of element focus.
         if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
     }
 
     protected override void OnUnmount()
     {
+        LanguageService.Changed -= OnServiceLanguageChanged;
         if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
         base.OnUnmount();
     }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
 
     /// <summary>Handled keys are always consumed so terminal/shortcut routing cannot reuse them.</summary>
     void OnKey(KeyEvent e)

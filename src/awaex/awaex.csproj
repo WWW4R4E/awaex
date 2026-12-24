@@ -28,4 +28,25 @@
     <EmbeddedResource Include="Assets/icons/MacTahoe/apps/index.tsv" LogicalName="awaex.Assets.icons.MacTahoe.apps.index.tsv" />
     <EmbeddedResource Include="Settings/settings-visibility.json" LogicalName="awaex.Settings.settings-visibility.json" />
   </ItemGroup>
+
+  <!-- Generate AppVersion.Current from $(Version) so CI releases report their git tag verbatim. -->
+  <Target Name="_GenerateAppVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_AppVersionFile>$(IntermediateOutputPath)AppVersion.g.cs</_AppVersionFile>
+      <_AppVersionValue>$(Version)</_AppVersionValue>
+      <_AppVersionValue Condition="'$(_AppVersionValue)' == ''">0.0.0</_AppVersionValue>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AppVersionLine Include="namespace awaex%3B" />
+      <_AppVersionLine Include="public static partial class AppVersion" />
+      <_AppVersionLine Include="{" />
+      <_AppVersionLine Include="    public const string Current = &quot;$(_AppVersionValue)&quot;%3B" />
+      <_AppVersionLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_AppVersionFile)" Lines="@(_AppVersionLine)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_AppVersionFile)" />
+    </ItemGroup>
+  </Target>
 </Project>
