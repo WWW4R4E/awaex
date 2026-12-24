@@ -179,6 +179,14 @@ jobs:
   desktop-macos:
     name: Desktop → osx-arm64
     runs-on: macos-latest
+    # macOS runners can sit queued for a long time. Treat this build as optional:
+    # the release job does not depend on it, and it can be disabled entirely by
+    # setting the repository variable SKIP_MACOS=true.
+    continue-on-error: true
+    timeout-minutes: 60
+    if: ${{ vars.SKIP_MACOS != 'true' }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -226,10 +234,27 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+      - name: Attach macOS assets to release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          for i in $(seq 1 60); do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" dist/* --clobber
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Release $TAG was not created in time; skipping macOS asset upload."
+
   release:
     name: GitHub Release (gh CLI)
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: [desktop-windows, desktop-linux, desktop-macos]
+    # Publish as long as Windows and Linux succeeded; macOS is best-effort and
+    # attaches its assets from the desktop-macos job when/if it completes.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.desktop-windows.result == 'success' && needs.desktop-linux.result == 'success' }}
+    needs: [desktop-windows, desktop-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
