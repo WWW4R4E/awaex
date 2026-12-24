@@ -4,6 +4,7 @@
 @using AwAUI.Platform
 @using AwAUI.Shadcn
 @using AwAUI.Svg
+@using Awaex.Protocol
 @using awaex.Commands
 @using awaex.I18n
 @using awaex.Plugins

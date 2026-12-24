@@ -27,7 +27,7 @@
                     {
                         @if (SettingsVisibility.IsVisible("shortcuts.commands." + c.Id))
                         {
-                            <div @key="c.Id" class="awaex-set-row">
+                            <div @key="c.Id" class="awaex-set-row" data-setting-id="@("shortcuts.commands." + c.Id)">
                                 <div class="flex min-w-0 flex-col gap-1">
                                     <text class="awaex-set-label">@T(c.Title)</text>
                                     @if (!string.IsNullOrEmpty(c.Note))
@@ -76,7 +76,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("shortcuts.from-rex-init-lua.binding"))
                     {
-                        <div @key="b.Id" class="awaex-set-row">
+                        <div @key="b.Id" class="awaex-set-row" data-setting-id="shortcuts.from-rex-init-lua.binding">
                             <div class="flex min-w-0 flex-col gap-1">
                                 <text class="awaex-set-label">@b.ActionTitle</text>
                                 <text class="awaex-set-hint">@LuaBindingHint(b)</text>
@@ -91,7 +91,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("shortcuts.from-rex-init-lua.no_lua_bindings"))
                     {
-                        <div class="awaex-set-row">
+                        <div class="awaex-set-row" data-setting-id="shortcuts.from-rex-init-lua.no_lua_bindings">
                             <text class="awaex-set-label">@T("No Lua bindings")</text>
                             <div class="awaex-set-control">
                                 <text class="awaex-set-value">@T("Add init.lua or reload plugins to load Rex bindings")</text>

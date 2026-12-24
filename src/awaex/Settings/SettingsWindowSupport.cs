@@ -105,4 +105,14 @@ public static class SettingsBridge
 	/// <summary>Settings ▸ Interface ▸ App tray switches → live system tray icon & close behavior.</summary>
 	public static Action? ApplyTray { get; set; }
 	public static Func<string>? GetStatusText { get; set; }
+	/// <summary>Setting row being navigated to from search; lets collapsible pages expand their target.</summary>
+	public static string PendingSettingFocusId { get; set; } = string.Empty;
+
+	private static Action<string>? _settingFocusRequested;
+	public static event Action<string>? SettingFocusRequested
+	{
+		add => _settingFocusRequested += value;
+		remove => _settingFocusRequested -= value;
+	}
+	public static void RequestSettingFocus(string settingId) => _settingFocusRequested?.Invoke(settingId);
 }

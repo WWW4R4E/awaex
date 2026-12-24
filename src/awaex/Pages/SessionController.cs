@@ -195,6 +195,8 @@ public sealed class SessionController : IDisposable
 	public event Action<RexActivityState>? ActivityChanged;
 	/// <summary>Raised on the UI thread when panes, rects, focus or zoom change.</summary>
 	public event Action? PanesChanged;
+	/// <summary>Raised on the UI thread after a terminal frame has been painted (cursor/IME tracking).</summary>
+	public event Action? TerminalFramePainted;
 
 	public static double ComputeCellWidth(double fontSizePx) => Math.Max(4.0, fontSizePx * 0.6);
 	public static double ComputeCellHeight(double fontSizePx, double lineHeight) =>
@@ -240,6 +242,23 @@ public sealed class SessionController : IDisposable
 		Client is null || string.IsNullOrEmpty(text) || _disposed
 			? Task.CompletedTask
 			: SafeClientCall(c => c.SendPasteAsync(text, ct));
+
+	public Task SendPasteToBlockAsync(string blockId, string text, CancellationToken ct = default) =>
+		Client is null || string.IsNullOrEmpty(text) || _disposed
+			? Task.CompletedTask
+			: SafeClientCall(c => c.SendPasteToBlockAsync(blockId, text, ct));
+
+	public Task SendMouseAsync(string blockId, string action, string? button, IReadOnlyList<string>? buttons,
+		string mods, int col, int row, CancellationToken ct = default) =>
+		Client is null || _disposed
+			? Task.CompletedTask
+			: SafeClientCall(c => c.SendMouseAsync(blockId, action, button, buttons, mods, col, row, ct));
+
+	public Task SendWheelAsync(string blockId, double deltaX, double deltaY, string deltaMode,
+		string mods, int col, int row, CancellationToken ct = default) =>
+		Client is null || _disposed
+			? Task.CompletedTask
+			: SafeClientCall(c => c.SendWheelAsync(blockId, deltaX, deltaY, deltaMode, mods, col, row, ct));
 
 	public Task<bool> FocusWindowAsync(string windowId, CancellationToken ct = default) =>
 		SafeClientCall(c => c.FocusWindowAsync(windowId, ct), false);
@@ -1622,6 +1641,7 @@ public sealed class SessionController : IDisposable
 			pane.Canvas.UpdateFrame(frame);
 		}
 		catch { }
+		try { TerminalFramePainted?.Invoke(); } catch { }
 	}
 
 	void PaintCurrentFrame()
@@ -1635,6 +1655,7 @@ public sealed class SessionController : IDisposable
 			_primaryCanvas.UpdateFrame(frame);
 		}
 		catch { }
+		try { TerminalFramePainted?.Invoke(); } catch { }
 	}
 
 	static readonly TerminalFrame EmptyFrame =

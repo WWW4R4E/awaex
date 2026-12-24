@@ -215,6 +215,17 @@ public interface IRexSessionClient : IAsyncDisposable
 	/// <summary>Send a bracketed paste through block.event.</summary>
 	Task SendPasteAsync(string text, CancellationToken ct = default);
 
+	/// <summary>Send a bracketed paste to one block (used when right-clicking a non-focused pane).</summary>
+	Task SendPasteToBlockAsync(string blockId, string text, CancellationToken ct = default) => SendPasteAsync(text, ct);
+
+	/// <summary>Forward a terminal mouse event through block.event to the block's app.</summary>
+	Task SendMouseAsync(string blockId, string action, string? button, IReadOnlyList<string>? buttons,
+		string mods, int col, int row, CancellationToken ct = default) => Task.CompletedTask;
+
+	/// <summary>Forward a terminal wheel event through block.event to the block's app.</summary>
+	Task SendWheelAsync(string blockId, double deltaX, double deltaY, string deltaMode,
+		string mods, int col, int row, CancellationToken ct = default) => Task.CompletedTask;
+
 	/// <summary>Make a window active and re-point the terminal data stream at its focused block.</summary>
 	Task<bool> FocusWindowAsync(string windowId, CancellationToken ct = default);
 
@@ -370,6 +381,10 @@ public interface ITerminalEngine : IDisposable
 
 	// ── Cell pixel metrics (for Kitty placement geometry) ──
 	void SetCellPixelSize(double cellWidthPx, double cellHeightPx) { }
+
+	// ── Terminal input modes (used to decide whether mouse events go to the app or local UI) ──
+	/// <summary>True while the running program enabled any xterm mouse tracking mode (9/1000/1002/1003).</summary>
+	bool IsMouseTrackingEnabled => false;
 }
 
 /// <summary>Custom-drawn terminal view provided by the platform head.</summary>

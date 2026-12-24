@@ -21,8 +21,6 @@
 		"interface.client-info": "客户端信息不属于 Interface",
 		"general.installation.start_rex_at_login": "开机自启尚未接入系统 API",
 		"general.installation.check_for_updates_button": "awaex 尚无更新器",
-		"terminal.selection.paste_on_right_click": "右键粘贴尚未接线",
-		"terminal.selection.paste_on_middle_click": "中键粘贴尚未接线",
 		"terminal.selection.use_compose_input_on_unsafe_paste": "Compose Input 尚未实现",
 		"terminal.uploads": "终端文件上传尚未实现",
 		"terminal.compose-input": "Compose Input 尚未实现",

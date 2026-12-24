@@ -4,7 +4,7 @@
     <div class="awaex-set-section">
         <text class="awaex-set-section-title">@L("settings.language.section")</text>
         <div class="awaex-set-group">
-            <div class="awaex-set-row">
+            <div class="awaex-set-row" data-setting-id="language.language.display_language">
                 <text class="awaex-set-label">@L("settings.language.display")</text>
                 <div class="awaex-set-control">
                     <Select Value="@Language" ValueChanged="OnDisplayLanguageChanged">
@@ -20,7 +20,7 @@
                     </Select>
                 </div>
             </div>
-            <div class="awaex-set-row">
+            <div class="awaex-set-row" data-setting-id="language.language.detected_system_language">
                 <text class="awaex-set-label">@L("settings.language.system")</text>
                 <div class="awaex-set-control">
                     <text class="awaex-set-value">@LanguageService.GetOption(LanguageService.DetectSystemLanguage()).DisplayName</text>

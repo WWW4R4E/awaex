@@ -244,6 +244,36 @@
         <div class="awaex-menu-dismiss" @onclick="CloseMenu"></div>
         <AppMenu Describe="@DescribeChord" OnCommand="@RunMenuCommand" OnClose="@CloseMenu" Windows="@Windows" Sessions="@Sessions" ActiveWindowId="@ActiveWindowId" CurrentSessionId="@CurrentSessionId" OnSelectWindow="@SelectActivityWindow" OnSelectSession="@SelectSession" />
     }
+    @if (ContextMenuOpen)
+    {
+        <div class="awaex-menu-dismiss" @onclick="CloseContextMenu"></div>
+        <div class="awaex-context-menu" style="@ContextMenuStyle">
+            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.copy")'>
+                <text class="min-w-0 flex-1 truncate">@T("Copy")</text>
+                <text class="awaex-menu-key">@DescribeChord("pane.copy")</text>
+            </div>
+            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.paste")'>
+                <text class="min-w-0 flex-1 truncate">@T("Paste")</text>
+                <text class="awaex-menu-key">@DescribeChord("pane.paste")</text>
+            </div>
+            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.selectAll")'>
+                <text class="min-w-0 flex-1 truncate">@T("Select All in Pane")</text>
+                <text class="awaex-menu-key">@DescribeChord("pane.selectAll")</text>
+            </div>
+            <div class="awaex-menu-sep"></div>
+            <div class="awaex-menu-row" @onclick='() => RunContextCommand("find.find")'>
+                <text class="min-w-0 flex-1 truncate">@T("Find…")</text>
+                <text class="awaex-menu-key">@DescribeChord("find.find")</text>
+            </div>
+            <div class="awaex-menu-sep"></div>
+            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.clear")'>
+                <text class="min-w-0 flex-1 truncate">@T("Clear Terminal")</text>
+            </div>
+            <div class="awaex-menu-row" @onclick='() => RunContextCommand("pane.reset")'>
+                <text class="min-w-0 flex-1 truncate">@T("Reset Terminal")</text>
+            </div>
+        </div>
+    }
     @if (SessionSwitcherOpen)
     {
         <div class="awaex-overlay" @onclick="CloseSessionSwitcher">
@@ -315,15 +345,28 @@
     int _selectionLastCol = -1;
     bool _selectionMoved;
 
+    // Forwarded terminal mouse drag state (plain fields; app mouse tracking).
+    string? _terminalMouseBlockId;
+    long _terminalMousePointerId;
+    string? _terminalMouseButton;
+
+    // Last IME caret rectangle reported to the OS input method (window coordinates).
+    Rect _lastImeCaretRect;
+    bool _hasImeCaretRect;
+
     const string WelcomeTabKey = "awaex-welcome";
     const string TerminalHostKey = "awaex-terminal-host";
 
+    [State] string _language = LanguageService.Current;
     [State] string _sessionTitle = "Rex 终端";
     [State] int _notificationSettingsVersion;
     [State] string _actionHint = string.Empty;
     [State] bool _paletteOpen;
     [State] bool _activityOpen;
     [State] bool _menuOpen;
+    [State] bool _contextMenuOpen;
+    [State] double _contextMenuX;
+    [State] double _contextMenuY;
     [State] bool _sessionSwitcherOpen;
     [State] bool _tabEditorOpen;
     [State] IReadOnlyList<RexSessionEntryInfo> _sessions = [];
@@ -364,6 +407,8 @@
 
     [Computed] string RootClass => "flex h-full w-full flex-col text-foreground" +
         (TransparentRoot ? " awaex-root-transparent" : " bg-background");
+
+    [Computed] string ContextMenuStyle => $"left:{ContextMenuX:0.##}px;top:{ContextMenuY:0.##}px;";
 
     [Computed] bool SidebarOnLeft => SidebarOpen && TabPlacement == "Left";
     [Computed] string SidebarClass => "flex w-80 shrink-0 flex-col bg-card/30 " +
@@ -556,6 +601,7 @@
         _prefs = AppPreferences.Load(Platform);
         SettingsStore.Platform = Platform;
         _terminalOptions = CommonSettings.ReadTerminalOptions();
+        LanguageService.Changed += OnServiceLanguageChanged;
         ShowHello = !HelloPage.IsCompleted();
         WelcomeSelected = ShowHello;
         Endpoint = _prefs.Endpoint;
@@ -599,6 +645,7 @@
         _controller.HostListChanged += OnControllerHostListChanged;
         _controller.ActivityChanged += OnControllerActivityChanged;
         _controller.PanesChanged += OnControllerPanesChanged;
+        _controller.TerminalFramePainted += OnTerminalFramePainted;
 
         // 设置窗口有独立 UIRoot，通过轻量桥接把改动回传到本窗口的会话控制器。
         SettingsBridge.ApplyFont = ApplyFontFromSettings;
@@ -652,6 +699,7 @@
     {
         _modifierHintTimer?.Dispose();
         _modifierHintTimer = null;
+        LanguageService.Changed -= OnServiceLanguageChanged;
         CommonSettings.Unregister(Root);
         if (Root is not null)
         {
@@ -694,6 +742,7 @@
             _controller.HostListChanged -= OnControllerHostListChanged;
             _controller.ActivityChanged -= OnControllerActivityChanged;
             _controller.PanesChanged -= OnControllerPanesChanged;
+            _controller.TerminalFramePainted -= OnTerminalFramePainted;
             _controller.Dispose();
             _controller = null;
         }
@@ -916,10 +965,11 @@
         var host = _terminalHost.Current;
         if (host is not null && host.CustomTextInputClient is null)
         {
-            host.CustomTextInputClient = new TerminalTextInputClient(OnTerminalTextInput);
+            host.CustomTextInputClient = new TerminalTextInputClient(OnTerminalTextInput, GetTerminalCaretRect);
             _textInputAttached = true;
             host.Focus();
         }
+        NotifyTerminalTextInputStateChanged();
         // Win32 delivers WM_SIZE inside the interactive border-drag loop and AwAUI raises
         // LayoutCompleted on that frame. Resize here (not via RequestAfterLayout) so the VT
         // grid reflows in the same frame as the window instead of trailing behind the drag.
@@ -1279,9 +1329,46 @@
         _ = _controller?.SendFocusAsync(true);
 
         if (pane is null || blockId is null) return;
-        // Only the primary mouse button starts a text selection.
-        if ((e.Button & (PointerButtons.Right | PointerButtons.Middle)) != 0) return;
         if (!TryPaneCell(e, pane, out int row, out int col)) return;
+
+        bool shift = (e.Modifiers & KeyModifiers.Shift) != 0;
+        string mods = RexMouseMap.FormatModifiers(e.Modifiers);
+
+        // Right-click stays terminal-local: paste (default) or the context menu, even when
+        // the running TUI has enabled mouse reporting (e.g. opencode).
+        if ((e.Button & PointerButtons.Right) != 0)
+        {
+            if (SettingsStore.GetBool("terminal.paste_on_right_click", true) && !shift)
+                _ = PasteFromClipboardAsync(blockId);
+            else
+                OpenTerminalContextMenu(e.Position);
+            return;
+        }
+
+        // Middle-click paste is an explicit local preference; otherwise let the app see it.
+        if ((e.Button & PointerButtons.Middle) != 0 &&
+            SettingsStore.GetBool("terminal.paste_on_middle_click", false))
+        {
+            _ = PasteFromClipboardAsync(blockId);
+            return;
+        }
+
+        if (pane.Engine.IsMouseTrackingEnabled && !shift)
+        {
+            string? button = RexMouseMap.PointerButtonName(e.Button);
+            if (button is null) return;
+            _terminalMouseBlockId = blockId;
+            _terminalMousePointerId = e.PointerId;
+            _terminalMouseButton = button;
+            try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
+            var held = e.Buttons != PointerButtons.None ? e.Buttons : e.Button;
+            _ = _controller?.SendMouseAsync(blockId, "press", button,
+                RexMouseMap.HeldButtonNames(held), mods, col, row);
+            return;
+        }
+
+        // Only the primary mouse button starts a local text selection.
+        if ((e.Button & PointerButtons.Left) == 0) return;
 
         _selectionBlockId = blockId;
         _selectionPointerId = e.PointerId;
@@ -1296,6 +1383,17 @@
 
     void OnPanePointerMove(PointerEvent e)
     {
+        if (_terminalMouseBlockId is { } mouseBlock && e.PointerId == _terminalMousePointerId)
+        {
+            var mousePane = _controller?.GetPane(mouseBlock);
+            if (mousePane is not null && TryPaneCell(e, mousePane, out int mRow, out int mCol))
+            {
+                _ = _controller?.SendMouseAsync(mouseBlock, "motion", null,
+                    RexMouseMap.HeldButtonNames(e.Buttons),
+                    RexMouseMap.FormatModifiers(e.Modifiers), mCol, mRow);
+            }
+            return;
+        }
         var blockId = _selectionBlockId;
         if (blockId is null || e.PointerId != _selectionPointerId) return;
         var pane = _controller?.GetPane(blockId);
@@ -1311,6 +1409,21 @@
 
     void OnPanePointerUp(PointerEvent e)
     {
+        if (_terminalMouseBlockId is { } mouseBlock && e.PointerId == _terminalMousePointerId)
+        {
+            var mousePane = _controller?.GetPane(mouseBlock);
+            string? button = RexMouseMap.PointerButtonName(e.Button) ?? _terminalMouseButton;
+            try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+            _terminalMouseBlockId = null;
+            _terminalMouseButton = null;
+            if (mousePane is not null && button is not null && TryPaneCell(e, mousePane, out int mRow, out int mCol))
+            {
+                _ = _controller?.SendMouseAsync(mouseBlock, "release", button,
+                    RexMouseMap.HeldButtonNames(e.Buttons),
+                    RexMouseMap.FormatModifiers(e.Modifiers), mCol, mRow);
+            }
+            return;
+        }
         if (_selectionBlockId is null || e.PointerId != _selectionPointerId) return;
         bool moved = _selectionMoved;
         try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
@@ -1333,6 +1446,23 @@
 
     void OnPanePointerCancel(PointerEvent e)
     {
+        if (_terminalMouseBlockId is { } mouseBlock && e.PointerId == _terminalMousePointerId)
+        {
+            string? button = _terminalMouseButton;
+            try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+            _terminalMouseBlockId = null;
+            _terminalMouseButton = null;
+            if (button is not null)
+            {
+                var mousePane = _controller?.GetPane(mouseBlock);
+                if (mousePane is not null && TryPaneCell(e, mousePane, out int mRow, out int mCol))
+                {
+                    _ = _controller?.SendMouseAsync(mouseBlock, "release", button, null,
+                        RexMouseMap.FormatModifiers(e.Modifiers), mCol, mRow);
+                }
+            }
+            return;
+        }
         if (_selectionBlockId is null || e.PointerId != _selectionPointerId) return;
         bool moved = _selectionMoved;
         try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
@@ -1348,14 +1478,17 @@
         _selectionMoved = false;
     }
 
-    bool TryPaneCell(PointerEvent e, TerminalPane pane, out int row, out int col)
+    bool TryPaneCell(PointerEvent e, TerminalPane pane, out int row, out int col) =>
+        TryPaneCell(e.Position, pane, out row, out col);
+
+    bool TryPaneCell(Point position, TerminalPane pane, out int row, out int col)
     {
         row = 0;
         col = 0;
         var host = _terminalHost.Current;
         var bounds = host?.GetBoundingClientRect();
-        double lx = e.Position.X - (bounds?.X ?? 0);
-        double ly = e.Position.Y - (bounds?.Y ?? 0);
+        double lx = position.X - (bounds?.X ?? 0);
+        double ly = position.Y - (bounds?.Y ?? 0);
         double cellW = pane.Canvas.CellWidthPx > 0 ? pane.Canvas.CellWidthPx : (_controller?.CellWidthPx ?? 8);
         double cellH = pane.Canvas.CellHeightPx > 0 ? pane.Canvas.CellHeightPx : (_controller?.CellHeightPx ?? 16);
         if (cellW <= 0) cellW = 8;
@@ -1371,6 +1504,26 @@
         col = Math.Clamp(col, 0, cols - 1);
         row = Math.Clamp(row, 0, rows - 1);
         return true;
+    }
+
+    TerminalPane? FindPaneAt(Point position)
+    {
+        var host = _terminalHost.Current;
+        var bounds = host?.GetBoundingClientRect();
+        double lx = position.X - (bounds?.X ?? 0);
+        double ly = position.Y - (bounds?.Y ?? 0);
+        var panes = Reactive.Untrack(() => Panes);
+        for (int i = panes.Count - 1; i >= 0; i--)
+        {
+            var p = panes[i];
+            if (!p.Visible) continue;
+            double top = p.Rect.Y + (p.Float is not null ? PaneLayout.FloatHeaderHeight : 0);
+            if (lx >= p.Rect.X && lx < p.Rect.X + p.Rect.W &&
+                ly >= top && ly < p.Rect.Y + p.Rect.H)
+                return p;
+        }
+        return _controller?.GetPane(Reactive.Untrack(() => FocusedBlockId))
+            ?? (panes.Count > 0 ? panes[0] : null);
     }
 
     void StopPointerEvent(PointerEvent e) => e.StopPropagation();
@@ -1884,6 +2037,17 @@
     /// </summary>
     void OnKeyDown(KeyEvent e)
     {
+        if (ContextMenuOpen)
+        {
+            if (e.PhysicalKey == PhysicalKey.Escape)
+            {
+                e.PreventDefault();
+                e.StopPropagation();
+                CloseContextMenu();
+                return;
+            }
+            CloseContextMenu();
+        }
         // Find Bar owns Escape/Enter and lets the focused input handle typing/editing.
         if (FindOpen)
         {
@@ -2379,6 +2543,63 @@
         _ = _controller?.SendTextAsync(text);
     }
 
+    void OnServiceLanguageChanged(string id) => Language = id;
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+
+    void OnTerminalFramePainted() => NotifyTerminalTextInputStateChanged();
+
+    /// <summary>
+    /// Current terminal cursor cell as a window-space rectangle, used by OS IMEs (Wayland
+    /// text-input v3, X11 XIM) to place the candidate window next to the cursor.
+    /// </summary>
+    Rect GetTerminalCaretRect()
+    {
+        if (_controller is null || WelcomeSelected) return default;
+        var panes = Reactive.Untrack(() => Panes);
+        TerminalPane? pane = null;
+        string focused = Reactive.Untrack(() => FocusedBlockId);
+        if (focused.Length > 0) pane = _controller.GetPane(focused);
+        if (pane is null && panes.Count > 0) pane = panes[0];
+        var frame = pane?.LastFrame;
+        if (pane is null || frame is null || frame.Rows.Count == 0) return default;
+
+        var host = _terminalHost.Current;
+        var bounds = host?.GetBoundingClientRect() ?? default;
+        double cellW = pane.Canvas.CellWidthPx > 0 ? pane.Canvas.CellWidthPx : (_controller.CellWidthPx > 0 ? _controller.CellWidthPx : 8);
+        double cellH = pane.Canvas.CellHeightPx > 0 ? pane.Canvas.CellHeightPx : (_controller.CellHeightPx > 0 ? _controller.CellHeightPx : 16);
+        if (cellW <= 0) cellW = 8;
+        if (cellH <= 0) cellH = 16;
+        int cols = pane.Cols > 0 ? pane.Cols : frame.Rows[0].Count;
+        int rows = pane.Rows > 0 ? pane.Rows : frame.Rows.Count;
+        int col = cols > 0 ? Math.Clamp(frame.CursorX, 0, cols - 1) : 0;
+        int row = rows > 0 ? Math.Clamp(frame.CursorY, 0, rows - 1) : 0;
+        double contentX = bounds.X + pane.Rect.X;
+        double contentY = bounds.Y + pane.Rect.Y + (pane.Float is not null ? PaneLayout.FloatHeaderHeight : 0);
+        return new Rect((float)(contentX + col * cellW), (float)(contentY + row * cellH),
+            (float)cellW, (float)cellH);
+    }
+
+    void NotifyTerminalTextInputStateChanged()
+    {
+        var host = _terminalHost.Current;
+        if (host?.CustomTextInputClient is null) return;
+        var rect = GetTerminalCaretRect();
+        if (_hasImeCaretRect &&
+            Math.Abs(rect.X - _lastImeCaretRect.X) < 0.5 &&
+            Math.Abs(rect.Y - _lastImeCaretRect.Y) < 0.5 &&
+            Math.Abs(rect.Width - _lastImeCaretRect.Width) < 0.5 &&
+            Math.Abs(rect.Height - _lastImeCaretRect.Height) < 0.5)
+            return;
+        _lastImeCaretRect = rect;
+        _hasImeCaretRect = true;
+        try { host.NotifyTextInputStateChanged(); } catch { }
+    }
+
     void NewSession() => _ = _controller?.CreateSessionAsync();
     void NewWindow() => _ = _controller?.NewWindowAsync();
     async Task CloseBlockAndMaybeBalanceAsync(string blockId)
@@ -2395,10 +2616,10 @@
         var dialogs = Platform?.Dialogs;
         if (dialogs is null || !dialogs.IsSupported) return true;
         return await dialogs.ConfirmAsync(
-            LanguageService.T("Close tab"),
-            LanguageService.T("Are you sure you want to close this tab?"),
-            LanguageService.T("Close"),
-            LanguageService.T("Cancel"),
+            T("Close tab"),
+            T("Are you sure you want to close this tab?"),
+            T("Close"),
+            T("Cancel"),
             destructive: true);
     }
 
@@ -2445,6 +2666,7 @@
     void ToggleAppMenu()
     {
         MenuOpen = !Reactive.Untrack(() => MenuOpen);
+        ContextMenuOpen = false;
         PaletteOpen = false;
         ActivityOpen = false;
         SessionSwitcherOpen = false;
@@ -2452,6 +2674,26 @@
     }
     void CloseMenu() => MenuOpen = false;
     void RunMenuCommand(string id) => _ = RunCommand(id);
+
+    void OpenTerminalContextMenu(Point position)
+    {
+        MenuOpen = false;
+        PaletteOpen = false;
+        ActivityOpen = false;
+        SessionSwitcherOpen = false;
+        TabEditorOpen = false;
+        ContextMenuX = position.X;
+        ContextMenuY = position.Y;
+        ContextMenuOpen = true;
+    }
+
+    void CloseContextMenu() => ContextMenuOpen = false;
+
+    void RunContextCommand(string id)
+    {
+        ContextMenuOpen = false;
+        _ = RunCommand(id);
+    }
 
     void ToggleActivity()
     {
@@ -2465,6 +2707,7 @@
         PaletteOpen = true;
         ActivityOpen = false;
         MenuOpen = false;
+        ContextMenuOpen = false;
     }
     void ClosePalette() => PaletteOpen = false;
     void CloseActivity() => ActivityOpen = false;
@@ -2516,7 +2759,7 @@
         // Welcome tab scrolls natively; do not turn its wheel into terminal scrollback.
         if (WelcomeSelected) return;
         if (!IsTerminalEvent(e.Target)) return;
-        if (Math.Abs(e.DeltaY) < 0.01f) return;
+        if (Math.Abs(e.DeltaY) < 0.01f && Math.Abs(e.DeltaX) < 0.01f) return;
         e.PreventDefault();
         var options = _terminalOptions;
         if ((e.Modifiers & KeyModifiers.Control) != 0 && options.CtrlScrollFontSize)
@@ -2529,6 +2772,25 @@
                 c.LineHeight);
             return;
         }
+        // When the running TUI enabled xterm mouse tracking (opencode, editors, tmux...),
+        // forward the wheel as a real mouse-wheel event so the app can scroll its own UI.
+        // Shift keeps the standard terminal bypass for local scrollback.
+        var pane = FindPaneAt(e.Position);
+        if (pane is not null && pane.Engine.IsMouseTrackingEnabled &&
+            (e.Modifiers & KeyModifiers.Shift) == 0 &&
+            TryPaneCell(e.Position, pane, out int row, out int col))
+        {
+            string mode = e.DeltaMode switch
+            {
+                WheelDeltaMode.Line => "line",
+                WheelDeltaMode.Page => "page",
+                _ => "pixel",
+            };
+            _ = _controller?.SendWheelAsync(pane.BlockId, e.DeltaX, e.DeltaY, mode,
+                RexMouseMap.FormatModifiers(e.Modifiers), col, row);
+            return;
+        }
+        if (Math.Abs(e.DeltaY) < 0.01f) return;
         double speed = Math.Clamp(options.ScrollSpeedMultiplier, 0.1, 10.0);
         int lines = (int)Math.Sign(e.DeltaY) * Math.Max(1, (int)(Math.Abs(e.DeltaY) * speed / 24f));
         _controller?.ScrollBy(-lines);
@@ -2542,7 +2804,7 @@
             Environment.TickCount64));
     }
 
-    async Task PasteFromClipboardAsync()
+    async Task PasteFromClipboardAsync(string? blockId = null)
     {
         try
         {
@@ -2559,7 +2821,10 @@
                     "Paste", "Cancel");
                 if (!proceed) return;
             }
-            await _controller.SendPasteAsync(text);
+            if (string.IsNullOrEmpty(blockId))
+                await _controller.SendPasteAsync(text);
+            else
+                await _controller.SendPasteToBlockAsync(blockId, text);
             ShowCopyPasteToast("Pasted");
         }
         catch { }

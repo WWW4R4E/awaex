@@ -9,7 +9,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("interface.panes.inactive_pane_dim_amount"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.inactive_pane_dim_amount">
                         <text class="awaex-set-label">@T("Inactive Pane Dim Amount")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@InactivePaneDimAmount.ToString("0.00")</text>
@@ -19,7 +19,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.pane_style"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.pane_style">
                         <text class="awaex-set-label">@T("Pane Style")</text>
                         <div class="awaex-set-control">
                             <Select Value="@PaneStyle" ValueChanged="SetPaneStyle">
@@ -37,7 +37,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.pane_headers"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.pane_headers">
                         <text class="awaex-set-label">@T("Pane Headers")</text>
                         <div class="awaex-set-control">
                             <Select Value="@PaneHeaders" ValueChanged="SetPaneHeaders">
@@ -55,7 +55,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.padding_x"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.padding_x">
                         <text class="awaex-set-label">@T("Padding X")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@PaddingX.ToString("0")</text>
@@ -65,7 +65,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.padding_y"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.padding_y">
                         <text class="awaex-set-label">@T("Padding Y")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@PaddingY.ToString("0")</text>
@@ -75,7 +75,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.fill_with_program_colors"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.fill_with_program_colors">
                         <text class="awaex-set-label">@T("Fill with program colors")</text>
                         <div class="awaex-set-control">
                             <Select Value="@FillWithProgramColors" ValueChanged="SetFillWithProgramColors">
@@ -93,7 +93,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.include_pane_header"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.include_pane_header">
                         <text class="awaex-set-label">@T("Include pane header")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@IncludePaneHeader" CheckedChanged="SetIncludePaneHeader" />
@@ -102,7 +102,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.autobalance_splits"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.autobalance_splits">
                         <text class="awaex-set-label">@T("Autobalance Splits")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@AutobalanceSplits" CheckedChanged="SetAutobalanceSplits" />
@@ -111,7 +111,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.focus_follows_mouse"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.focus_follows_mouse">
                         <text class="awaex-set-label">@T("Focus Follows Mouse")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@FocusFollowsMouse" CheckedChanged="SetFocusFollowsMouse" />
@@ -120,7 +120,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.panes.floating_taskbar_corner"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.panes.floating_taskbar_corner">
                         <text class="awaex-set-label">@T("Floating Taskbar Corner")</text>
                         <div class="awaex-set-control">
                             <Select Value="@FloatingTaskbarCorner" ValueChanged="SetFloatingTaskbarCorner">
@@ -148,7 +148,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_active_pane_edges"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.active-pane.highlight_active_pane_edges">
                         <text class="awaex-set-label">@T("Highlight Active Pane Edges")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@HighlightActivePaneEdges" CheckedChanged="SetHighlightActivePaneEdges" />
@@ -157,7 +157,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_color"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.active-pane.highlight_color">
                         <text class="awaex-set-label">@T("Highlight Color")</text>
                         <div class="awaex-set-control">
                             <span class="bg-primary awaex-set-swatch"></span>
@@ -177,7 +177,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_opacity"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.active-pane.highlight_opacity">
                         <text class="awaex-set-label">@T("Highlight Opacity")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@HighlightOpacity.ToString("0.00")</text>
@@ -187,7 +187,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.active-pane.animate_active_pane_highlight"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.active-pane.animate_active_pane_highlight">
                         <text class="awaex-set-label">@T("Animate Active Pane Highlight")</text>
                         <div class="awaex-set-control">
                             <Select Value="@AnimateActivePaneHighlight" ValueChanged="SetAnimateActivePaneHighlight">
@@ -214,7 +214,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("interface.undo-close.undo_close_time_limit"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.undo-close.undo_close_time_limit">
                         <text class="awaex-set-label">@T("Undo Close time limit")</text>
                         <div class="awaex-set-control">
                             <Select Value="@UndoCloseTimeLimit" ValueChanged="SetUndoCloseTimeLimit">
@@ -242,7 +242,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.use_native_context_menus"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.menus-and-toasts.use_native_context_menus">
                         <text class="awaex-set-label">@T("Use Native Context Menus")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@UseNativeContextMenus" CheckedChanged="SetUseNativeContextMenus" />
@@ -251,7 +251,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.show_copy_paste_toasts"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.menus-and-toasts.show_copy_paste_toasts">
                         <text class="awaex-set-label">@T("Show Copy Paste Toasts")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@ShowCopyPasteToasts" CheckedChanged="SetShowCopyPasteToasts" />
@@ -260,7 +260,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.show_key_sequence_hints"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="interface.menus-and-toasts.show_key_sequence_hints">
                         <text class="awaex-set-label">@T("Show key sequence hints")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@ShowKeySequenceHints" CheckedChanged="SetShowKeySequenceHints" />

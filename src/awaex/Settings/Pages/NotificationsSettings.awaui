@@ -9,7 +9,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("notifications.general.terminal_bell"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.general.terminal_bell">
                         <text class="awaex-set-label">@T("Terminal Bell")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@TerminalBell" CheckedChanged="SetTerminalBell" />
@@ -19,7 +19,7 @@
                 @* Legacy master switch: kept for installed users, hidden by settings-visibility.json. *@
                 @if (SettingsVisibility.IsVisible("notifications.general.enable_notifications"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.general.enable_notifications">
                         <text class="awaex-set-label">@T("Enable notifications")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@Enabled" CheckedChanged="SetEnabled" />
@@ -36,7 +36,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("notifications.events.working"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.working">
                         <text class="awaex-set-label">@T("Working")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@Working" CheckedChanged="SetWorking" />
@@ -45,7 +45,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.events.blocked"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.blocked">
                         <text class="awaex-set-label">@T("Blocked")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@Blocked" CheckedChanged="SetBlocked" />
@@ -54,7 +54,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.events.error"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.error">
                         <text class="awaex-set-label">@T("Error")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@Error" CheckedChanged="SetError" />
@@ -63,7 +63,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.events.done"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.done">
                         <text class="awaex-set-label">@T("Done")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@Done" CheckedChanged="SetDone" />
@@ -74,7 +74,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("notifications.events.sound_working"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.sound_working">
                         <text class="awaex-set-label">@T("Working")</text>
                         <div class="awaex-set-control">
                             <Select Value="@SoundWorking" ValueChanged="SetSoundWorking">
@@ -93,7 +93,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.events.sound_blocked"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.sound_blocked">
                         <text class="awaex-set-label">@T("Blocked")</text>
                         <div class="awaex-set-control">
                             <Select Value="@SoundBlocked" ValueChanged="SetSoundBlocked">
@@ -112,7 +112,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.events.sound_error"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.sound_error">
                         <text class="awaex-set-label">@T("Error")</text>
                         <div class="awaex-set-control">
                             <Select Value="@SoundError" ValueChanged="SetSoundError">
@@ -131,7 +131,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.events.sound_done"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.sound_done">
                         <text class="awaex-set-label">@T("Done")</text>
                         <div class="awaex-set-control">
                             <Select Value="@SoundDone" ValueChanged="SetSoundDone">
@@ -152,7 +152,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("notifications.events.show_activity_in_tabs"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.show_activity_in_tabs">
                         <text class="awaex-set-label">@T("Show activity in tabs")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@ShowActivityInTabs" CheckedChanged="SetShowActivityInTabs" />
@@ -161,7 +161,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.events.include_idle_in_activity"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.include_idle_in_activity">
                         <text class="awaex-set-label">@T("Include idle processes in activity")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@IncludeIdleInActivity" CheckedChanged="SetIncludeIdleInActivity" />
@@ -170,7 +170,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.events.animate_blocked_tabs"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.events.animate_blocked_tabs">
                         <text class="awaex-set-label">@T("Animate blocked tabs")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@AnimateBlockedTabs" CheckedChanged="SetAnimateBlockedTabs" />
@@ -191,7 +191,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("notifications.delivery.system_notifications"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.delivery.system_notifications">
                         <text class="awaex-set-label">@T("Show system notifications")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@SystemNotifications" CheckedChanged="SetSystemNotifications" />
@@ -200,7 +200,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.delivery.badge_taskbar_icon"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.delivery.badge_taskbar_icon">
                         <text class="awaex-set-label">@T("Badge taskbar icon")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@BadgeTaskbarIcon" CheckedChanged="SetBadgeTaskbarIcon" />
@@ -209,7 +209,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.delivery.terminal_notifications"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.delivery.terminal_notifications">
                         <text class="awaex-set-label">@T("Terminal notifications")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@TerminalNotifications" CheckedChanged="SetTerminalNotifications" />
@@ -219,7 +219,7 @@
                 @* Legacy awaex delivery rows: hidden by settings-visibility.json. *@
                 @if (SettingsVisibility.IsVisible("notifications.delivery.sound"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.delivery.sound">
                         <text class="awaex-set-label">@T("Sound")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@Sound" CheckedChanged="SetSound" />
@@ -228,7 +228,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("notifications.delivery.toast_position"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="notifications.delivery.toast_position">
                         <text class="awaex-set-label">@T("Toast position")</text>
                         <div class="awaex-set-control">
                             <Select Value="@ToastPosition" ValueChanged="SetToastPosition">

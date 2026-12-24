@@ -83,7 +83,7 @@
                 </Button>
             </div>
         </div>
-        <div class="min-h-0 flex-1 overflow-y-auto px-8 pt-6">
+        <div class="min-h-0 flex-1 overflow-y-auto px-8 pt-6" @ref="_contentScroll">
             <div class="awaex-set-page">
                 <div class="awaex-set-head">
                     <text class="awaex-set-title">@ActiveCategoryLabel</text>
@@ -91,7 +91,7 @@
                 </div>
                 @if (!IsSearching && FocusLabel.Length != 0)
                 {
-                    <text class="awaex-set-hint">已定位：@FocusLabel</text>
+                    <text class="awaex-set-hint">@LFormat("settings.window.focused", Tr(FocusLabel))</text>
                 }
                 @if (IsSearching)
                 {
@@ -115,8 +115,8 @@
                             {
                                 <div @key="ResultKey(hit)" class="cursor-pointer awaex-set-row" @onclick="() => OpenResult(hit)">
                                     <div class="flex min-w-0 flex-col gap-1">
-                                        <text class="awaex-set-label">@hit.Label</text>
-                                        <text class="awaex-set-hint">@CategoryLabel(hit.CategoryId) · @hit.Section</text>
+                                        <text class="awaex-set-label">@Tr(hit.Label)</text>
+                                        <text class="awaex-set-hint">@CategoryLabel(hit.CategoryId) · @Tr(hit.Section)</text>
                                     </div>
                                     <Icon Document="@LucideIcons.ChevronRight" Size="14px" />
                                 </div>
@@ -190,11 +190,17 @@
     const string GlyphRestore = "\uE923";
     const string GlyphClose = "\uE8BB";
 
+    readonly Ref<Element> _contentScroll = new();
+    Element? _focusedSettingElement;
+    string _pendingSettingId = string.Empty;
+    int _focusRetries;
+
     [State] bool _maximized;
     [State] string _language = LanguageService.Current;
     [State] string _settingsCategory = "general";
     [State] string _settingsSearch = string.Empty;
     [State] string _focusLabel = string.Empty;
+    [State] string _focusSettingId = string.Empty;
     [State] bool _transparentRoot = WindowAppearance.TransparentRoot;
     [State] Thickness _titleBarInsets;
     [State] int _serverStatusRevision;
@@ -324,6 +330,12 @@
         return LanguageService.Format(key, args);
     }
 
+    string Tr(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+
     string CategoryText(string id)
     {
         _ = Language;
@@ -357,22 +369,109 @@
 
     bool IsCategory(string id) => SettingsIcons.IsCategoryVisible(id) && SettingsCategory == id;
 
-    void SelectCategory(string id) => Reactive.Batch(() =>
+    void SelectCategory(string id)
     {
-        SettingsCategory = id;
-        SettingsSearch = string.Empty;
-        FocusLabel = string.Empty;
-    });
+        ClearSettingHighlight();
+        CancelPendingSettingFocus();
+        Reactive.Batch(() =>
+        {
+            SettingsCategory = id;
+            SettingsSearch = string.Empty;
+            FocusLabel = string.Empty;
+            FocusSettingId = string.Empty;
+        });
+    }
 
-    void OpenResult(SettingSearchEntry entry) => Reactive.Batch(() =>
+    void OpenResult(SettingSearchEntry entry)
     {
-        SettingsCategory = entry.CategoryId;
-        SettingsSearch = string.Empty;
-        FocusLabel = entry.Label;
-    });
+        ClearSettingHighlight();
+        SettingsBridge.PendingSettingFocusId = entry.Id;
+        _pendingSettingId = entry.Id;
+        _focusRetries = 0;
+        Reactive.Batch(() =>
+        {
+            SettingsCategory = entry.CategoryId;
+            SettingsSearch = string.Empty;
+            FocusLabel = entry.Label;
+            FocusSettingId = entry.Id;
+        });
+        Root?.RequestAfterLayout(TryFocusPendingSetting);
+    }
 
-    void ClearSearch() => SettingsSearch = string.Empty;
-    void OnSettingsSearchChanged(string? value) => SettingsSearch = value ?? string.Empty;
+    void TryFocusPendingSetting()
+    {
+        if (string.IsNullOrEmpty(_pendingSettingId) || Root is null) return;
+        SettingsBridge.RequestSettingFocus(_pendingSettingId);
+        var target = FindSettingElement(Root.RootElement, _pendingSettingId);
+        if (target is null)
+        {
+            if (_focusRetries++ < 4)
+            {
+                Root.RequestAfterLayout(TryFocusPendingSetting);
+                return;
+            }
+            CancelPendingSettingFocus();
+            return;
+        }
+        ApplySettingFocus(target);
+        CancelPendingSettingFocus();
+    }
+
+    void ApplySettingFocus(Element target)
+    {
+        ClearSettingHighlight();
+        _focusedSettingElement = target;
+        target.SetAttributeOverride("data-settings-focus", "true");
+        var scroller = _contentScroll.Current?.ScrollController ?? _contentScroll.Current?.GetScrollContainer();
+        if (scroller is not null)
+        {
+            try { _ = scroller.ScrollIntoView(target, ScrollAlignment.Center); } catch { }
+        }
+    }
+
+    void CancelPendingSettingFocus()
+    {
+        SettingsBridge.PendingSettingFocusId = string.Empty;
+        _pendingSettingId = string.Empty;
+        _focusRetries = 0;
+    }
+
+    static Element? FindSettingElement(Element element, string settingId)
+    {
+        if (string.Equals(element.GetAttribute("data-setting-id"), settingId, StringComparison.Ordinal))
+            return element;
+        foreach (var child in element.ElementChildren)
+        {
+            var found = FindSettingElement(child, settingId);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    void ClearSettingHighlight()
+    {
+        _focusedSettingElement?.SetAttributeOverride("data-settings-focus", "false");
+        _focusedSettingElement = null;
+    }
+
+    void ClearSearch()
+    {
+        ClearSettingHighlight();
+        CancelPendingSettingFocus();
+        Reactive.Batch(() =>
+        {
+            SettingsSearch = string.Empty;
+            FocusSettingId = string.Empty;
+        });
+    }
+
+    void OnSettingsSearchChanged(string? value)
+    {
+        ClearSettingHighlight();
+        CancelPendingSettingFocus();
+        SettingsSearch = value ?? string.Empty;
+        if (SettingsSearch.Length != 0) FocusSettingId = string.Empty;
+    }
 
     void OnSettingsBack() => SelectCategory(StepCategory(-1));
     void OnSettingsForward() => SelectCategory(StepCategory(1));

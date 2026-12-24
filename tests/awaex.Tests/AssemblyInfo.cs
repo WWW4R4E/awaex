@@ -1,6 +1,9 @@
+using System;
 using System.Globalization;
+using System.IO;
 using System.Runtime.CompilerServices;
 using awaex.I18n;
+using awaex.Settings;
 using Xunit;
 
 // SettingsStore / SettingsBridge / ShortcutStore / HostCatalog / AppServices factories are
@@ -15,6 +18,15 @@ internal static class TestCultureSetup
 	[ModuleInitializer]
 	internal static void Initialize()
 	{
+		// Isolate the whole test process from the developer's real ~/.config/awaex/settings.json.
+		var testDir = Path.Combine(Path.GetTempPath(), "awaex-tests-" + Environment.ProcessId);
+		Directory.CreateDirectory(testDir);
+		Environment.SetEnvironmentVariable("AWAEX_SETTINGS_PATH", Path.Combine(testDir, "settings.json"));
+		AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+		{
+			try { Directory.Delete(testDir, true); } catch { }
+		};
+
 		var english = CultureInfo.GetCultureInfo("en-US");
 		CultureInfo.DefaultThreadCurrentUICulture = english;
 		CultureInfo.CurrentUICulture = english;

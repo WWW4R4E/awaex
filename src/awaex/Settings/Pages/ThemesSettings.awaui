@@ -9,7 +9,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("themes.appearance.appearance"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="themes.appearance.appearance">
                         <text class="awaex-set-label">@T("Appearance")</text>
                         <div class="awaex-set-control">
                             <Select Value="@Appearance" ValueChanged="SetAppearance">
@@ -27,7 +27,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.use_system_accent_color"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="themes.appearance.use_system_accent_color">
                         <text class="awaex-set-label">@T("Use System Accent Color")</text>
                         <div class="awaex-set-control">
                             <span class="bg-blue-500 awaex-set-swatch"></span>
@@ -37,7 +37,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.adaptive_color_palette"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="themes.appearance.adaptive_color_palette">
                         <text class="awaex-set-label">@T("Adaptive Color Palette")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@AdaptiveColorPalette" CheckedChanged="SetAdaptiveColorPalette" />
@@ -46,7 +46,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.use_transparent_background"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="themes.appearance.use_transparent_background">
                         <text class="awaex-set-label">@T("Use Transparent Background")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@UseTransparentBackground" CheckedChanged="SetUseTransparentBackground" />
@@ -55,7 +55,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.window_backdrop"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="themes.appearance.window_backdrop">
                         <text class="awaex-set-label">@T("Window Backdrop")</text>
                         <div class="awaex-set-control">
                             <Select Value="@WindowBackdrop" ValueChanged="SetWindowBackdrop">
@@ -74,7 +74,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.background_opacity"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="themes.appearance.background_opacity">
                         <text class="awaex-set-label">@T("Background Opacity")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@SettingsStore.Format(BackgroundOpacity, "0.00")</text>
@@ -84,7 +84,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("themes.appearance.tint_with_theme"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="themes.appearance.tint_with_theme">
                         <text class="awaex-set-label">@T("Tint With Theme")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@TintWithTheme" CheckedChanged="SetTintWithTheme" />

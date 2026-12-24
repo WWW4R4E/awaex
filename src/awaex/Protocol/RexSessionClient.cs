@@ -1164,6 +1164,19 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 		ThrowIfDisposed();
 		var sid = RequireSession();
 		var bid = RequireBlock();
+		await SendPasteToBlockCoreAsync(sid, bid, text, ct).ConfigureAwait(false);
+	}
+
+	public Task SendPasteToBlockAsync(string blockId, string text, CancellationToken ct = default)
+	{
+		ThrowIfDisposed();
+		var sid = RequireSession();
+		var bid = string.IsNullOrEmpty(blockId) ? RequireBlock() : blockId;
+		return SendPasteToBlockCoreAsync(sid, bid, text, ct);
+	}
+
+	private async Task SendPasteToBlockCoreAsync(string sid, string bid, string text, CancellationToken ct)
+	{
 		var payload = new JsonObject
 		{
 			["session_id"] = sid,
@@ -1172,6 +1185,44 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 			{
 				["type"] = "paste",
 				["payload"] = new JsonObject { ["text"] = text ?? string.Empty },
+			},
+		};
+		await _control.CallOrderedAsync("block.event", payload, ct).ConfigureAwait(false);
+	}
+
+	public async Task SendMouseAsync(string blockId, string action, string? button, IReadOnlyList<string>? buttons,
+		string mods, int col, int row, CancellationToken ct = default)
+	{
+		ThrowIfDisposed();
+		var sid = RequireSession();
+		var bid = string.IsNullOrEmpty(blockId) ? RequireBlock() : blockId;
+		var payload = new JsonObject
+		{
+			["session_id"] = sid,
+			["block_id"] = bid,
+			["event"] = new JsonObject
+			{
+				["type"] = "mouse",
+				["payload"] = RexMouseMap.BuildMousePayload(action, button, buttons, mods, col, row),
+			},
+		};
+		await _control.CallOrderedAsync("block.event", payload, ct).ConfigureAwait(false);
+	}
+
+	public async Task SendWheelAsync(string blockId, double deltaX, double deltaY, string deltaMode,
+		string mods, int col, int row, CancellationToken ct = default)
+	{
+		ThrowIfDisposed();
+		var sid = RequireSession();
+		var bid = string.IsNullOrEmpty(blockId) ? RequireBlock() : blockId;
+		var payload = new JsonObject
+		{
+			["session_id"] = sid,
+			["block_id"] = bid,
+			["event"] = new JsonObject
+			{
+				["type"] = "wheel",
+				["payload"] = RexMouseMap.BuildWheelPayload(deltaX, deltaY, deltaMode, mods, col, row),
 			},
 		};
 		await _control.CallOrderedAsync("block.event", payload, ct).ConfigureAwait(false);

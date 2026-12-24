@@ -11,7 +11,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("developer.diagnostics.log_level"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.diagnostics.log_level">
                         <text class="awaex-set-label">@T("Log level")</text>
                         <div class="awaex-set-control">
                             <Select Value="@LogLevel" ValueChanged="SetLogLevel">
@@ -30,7 +30,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("developer.diagnostics.api_revision"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.diagnostics.api_revision">
                         <text class="awaex-set-label">@T("API revision")</text>
                         <div class="awaex-set-control">
                             <text class="font-mono awaex-set-value">@T("31")</text>
@@ -39,7 +39,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("developer.diagnostics.endpoint"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.diagnostics.endpoint">
                         <text class="awaex-set-label">@T("Endpoint")</text>
                         <div class="awaex-set-control">
                             <text class="font-mono awaex-set-value">@SettingsBridge.GetStatusText?.Invoke()</text>
@@ -61,7 +61,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("developer.protocol.log_control_messages"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.protocol.log_control_messages">
                         <text class="awaex-set-label">@T("Log control messages")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@LogControl" CheckedChanged="SetLogControl" />
@@ -70,7 +70,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("developer.protocol.log_raw_vt_stream"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.protocol.log_raw_vt_stream">
                         <text class="awaex-set-label">@T("Log raw VT stream")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@LogVt" CheckedChanged="SetLogVt" />
@@ -79,7 +79,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("developer.protocol.filter_rex1_apc_sequences"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.protocol.filter_rex1_apc_sequences">
                         <text class="awaex-set-label">@T("Filter rex1 APC sequences")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@FilterApc" CheckedChanged="SetFilterApc" />
@@ -88,7 +88,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("developer.protocol.snapshot_decoder"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.protocol.snapshot_decoder">
                         <text class="awaex-set-label">@T("Snapshot decoder")</text>
                         <div class="awaex-set-control">
                             <text class="font-mono awaex-set-value">@T("libghostty-vt")</text>
@@ -105,7 +105,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("developer.performance.show_fps_overlay"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.performance.show_fps_overlay">
                         <text class="awaex-set-label">@T("Show FPS overlay")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@FpsOverlay" CheckedChanged="SetFpsOverlay" />
@@ -114,7 +114,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("developer.performance.frame_budget_ms"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.performance.frame_budget_ms">
                         <text class="awaex-set-label">@T("Frame budget (ms)")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@SettingsStore.Format(FrameBudget, "0")</text>
@@ -132,7 +132,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("developer.experimental.devtools_panel_f12"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="developer.experimental.devtools_panel_f12">
                         <text class="awaex-set-label">@T("DevTools panel (F12)")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@DevTools" CheckedChanged="SetDevTools" />

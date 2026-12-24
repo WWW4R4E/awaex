@@ -76,6 +76,28 @@ public sealed class GhosttyVtEngineTests
 	// ── 2. SGR / truecolor / resize ──
 
 	[Fact]
+	public void MouseTrackingMode_ReflectsAppMouseReporting()
+	{
+		using var engine = new GhosttyVtEngine(20, 4);
+		Assert.False(engine.IsMouseTrackingEnabled);
+
+		engine.WriteVt(Utf8("\x1b[?1000h\x1b[?1006h"));
+		Assert.True(engine.IsMouseTrackingEnabled);
+
+		engine.WriteVt(Utf8("\x1b[?1000l"));
+		Assert.False(engine.IsMouseTrackingEnabled);
+
+		engine.WriteVt(Utf8("\x1b[?1002h"));
+		Assert.True(engine.IsMouseTrackingEnabled);
+
+		engine.WriteVt(Utf8("\x1b[?1002l\x1b[?1003h"));
+		Assert.True(engine.IsMouseTrackingEnabled);
+
+		engine.WriteVt(Utf8("\x1b[?1003l"));
+		Assert.False(engine.IsMouseTrackingEnabled);
+	}
+
+	[Fact]
 	public void WriteVt_TrueColorSgr_ResolvesForegroundAndBackground()
 	{
 		using var engine = new GhosttyVtEngine(20, 4);

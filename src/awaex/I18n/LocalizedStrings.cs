@@ -47,6 +47,7 @@ public static class LocalizedStrings
 		["settings.window.clearSearch"] = "Clear search",
 		["settings.window.noSettings"] = "No settings found",
 		["settings.window.noSettingsHint"] = "Try a setting name, category or keyword",
+		["settings.window.focused"] = "Located: {0}",
 
 		// ── Language settings ──
 		["settings.language.section"] = "Language",
@@ -120,6 +121,7 @@ public static class LocalizedStrings
 		["settings.window.clearSearch"] = "清除搜索",
 		["settings.window.noSettings"] = "未找到设置",
 		["settings.window.noSettingsHint"] = "试试设置名称、分类或关键字",
+		["settings.window.focused"] = "已定位：{0}",
 
 		// ── 语言设置 ──
 		["settings.language.section"] = "语言",
@@ -749,5 +751,13 @@ public static class LocalizedStrings
         ["Close tab"] = "关闭标签",
         ["Are you sure you want to close this tab?"] = "确定要关闭此标签吗？",
         ["Close"] = "关闭",
+        ["Language"] = "语言",
+        ["Display Language"] = "界面语言",
+        ["Detected system language"] = "检测到的系统语言",
+        ["Commands"] = "命令",
+        ["Working sound"] = "运行中提示音",
+        ["Blocked sound"] = "阻塞提示音",
+        ["Error sound"] = "错误提示音",
+        ["Done sound"] = "完成提示音",
 	};
 }

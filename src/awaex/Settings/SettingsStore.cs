@@ -18,6 +18,7 @@ namespace awaex.Settings;
 public static class SettingsStore
 {
 	const string FileName = "settings.json";
+	const string FilePathEnvVar = "AWAEX_SETTINGS_PATH";
 	static readonly Dictionary<string, object> Values = new(StringComparer.Ordinal);
 	static bool _loaded;
 	static string? _filePath;
@@ -186,6 +187,14 @@ public static class SettingsStore
 	static string GetFilePath()
 	{
 		if (_filePath is not null) return _filePath;
+		// Test runs point this at a temporary file so they never overwrite the user's real settings.
+		string? overridePath = null;
+		try { overridePath = Environment.GetEnvironmentVariable(FilePathEnvVar); } catch { }
+		if (!string.IsNullOrWhiteSpace(overridePath))
+		{
+			_filePath = overridePath!;
+			return _filePath;
+		}
 		string? baseDir = null;
 		try { baseDir = Platform?.Paths.Config; } catch { }
 		if (string.IsNullOrWhiteSpace(baseDir))

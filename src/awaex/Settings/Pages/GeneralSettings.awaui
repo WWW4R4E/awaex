@@ -8,7 +8,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("general.installation.status"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.installation.status">
                         <text class="awaex-set-label">@T("Status")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@InstallationStatus</text>
@@ -17,7 +17,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("general.installation.location"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.installation.location">
                         <text class="awaex-set-label">@T("Location")</text>
                         <div class="awaex-set-control">
                             <text class="font-mono awaex-set-value">@Location</text>
@@ -26,7 +26,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("general.installation.installed_version"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.installation.installed_version">
                         <text class="awaex-set-label">@T("Installed Version")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@AppVersion.Current</text>
@@ -35,7 +35,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("general.installation.current_version"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.installation.current_version">
                         <text class="awaex-set-label">@T("Current Version")</text>
                         <div class="awaex-set-control">
                             <text class="awaex-set-value">@AppVersion.Current</text>
@@ -44,7 +44,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("general.installation.start_rex_at_login"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.installation.start_rex_at_login">
                         <text class="awaex-set-label">@T("Start awaex at Login")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@StartAtLogin" CheckedChanged="SetStartAtLogin" />
@@ -81,7 +81,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("general.updates.update_channel"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.updates.update_channel">
                         <text class="awaex-set-label">@T("Update Channel")</text>
                         <div class="awaex-set-control">
                             <Select Value="@UpdateChannel" ValueChanged="SetUpdateChannel">
@@ -99,7 +99,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("general.updates.check_for_updates"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.updates.check_for_updates">
                         <text class="awaex-set-label">@T("Check for updates")</text>
                         <div class="awaex-set-control">
                             <Select Value="@CheckForUpdates" ValueChanged="SetCheckForUpdates">
@@ -117,7 +117,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("general.updates.download_new_updates_when_available"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.updates.download_new_updates_when_available">
                         <text class="awaex-set-label">@T("Download New Updates When Available")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@DownloadUpdates" CheckedChanged="SetDownloadUpdates" />
@@ -126,7 +126,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("general.updates.automatically_install_updates"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.updates.automatically_install_updates">
                         <text class="awaex-set-label">@T("Automatically Install Updates")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@AutoInstallUpdates" CheckedChanged="SetAutoInstallUpdates" />
@@ -143,7 +143,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("general.connection.dark_theme"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.connection.dark_theme">
                         <text class="awaex-set-label">@T("深色主题 · Dark theme")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@Dark" CheckedChanged="OnDarkChanged" />
@@ -152,7 +152,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("general.connection.server_address"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="general.connection.server_address">
                         <text class="awaex-set-label">@T("服务器地址 · Server address")</text>
                         <div class="awaex-set-control">
                             <Input Value="@Endpoint" ValueChanged="OnEndpointChanged" Placeholder="@RexLocalEndpoint.Placeholder" Class="font-mono text-xs awaex-set-select" />

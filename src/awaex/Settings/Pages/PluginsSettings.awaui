@@ -12,7 +12,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("plugins.installed.init_lua"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="plugins.installed.init_lua">
                         <div class="flex min-w-0 flex-col gap-1">
                             <text class="awaex-set-label">@T("init.lua")</text>
                             <text class="awaex-set-hint">@StatusText</text>
@@ -26,7 +26,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.last_error"))
                     {
-                        <div class="awaex-set-row">
+                        <div class="awaex-set-row" data-setting-id="plugins.installed.last_error">
                             <text class="awaex-set-label">@T("Last error")</text>
                             <div class="awaex-set-control">
                                 <text class="awaex-set-value">@LastError</text>
@@ -42,7 +42,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.script"))
                     {
-                        <div @key="s.Name" class="awaex-set-row">
+                        <div @key="s.Name" class="awaex-set-row" data-setting-id="plugins.installed.script">
                             <text class="font-mono awaex-set-label">@s.Name</text>
                             <div class="awaex-set-control">
                                 <text class="awaex-set-value">@ScriptMeta(s)</text>
@@ -54,7 +54,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.no_scripts_loaded"))
                     {
-                        <div class="awaex-set-row">
+                        <div class="awaex-set-row" data-setting-id="plugins.installed.no_scripts_loaded">
                             <text class="awaex-set-label">@T("No scripts loaded")</text>
                             <div class="awaex-set-control">
                                 <text class="awaex-set-value">@T("Create init.lua or reload plugins")</text>
@@ -69,7 +69,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.action"))
                     {
-                        <div @key="a.Name" class="awaex-set-row">
+                        <div @key="a.Name" class="awaex-set-row" data-setting-id="plugins.installed.action">
                             <div class="flex min-w-0 flex-col gap-1">
                                 <text class="awaex-set-label">@ClientLuaDisplay.ActionLabel(a)</text>
                                 <text class="awaex-set-hint">@ClientLuaDisplay.ActionHint(a)</text>
@@ -84,7 +84,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.no_actions"))
                     {
-                        <div class="awaex-set-row">
+                        <div class="awaex-set-row" data-setting-id="plugins.installed.no_actions">
                             <text class="awaex-set-label">@T("No actions")</text>
                             <div class="awaex-set-control">
                                 <text class="awaex-set-value">@T("client.keymap has no actions")</text>
@@ -99,7 +99,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.binding"))
                     {
-                        <div @key="b.Id" class="awaex-set-row">
+                        <div @key="b.Id" class="awaex-set-row" data-setting-id="plugins.installed.binding">
                             <div class="flex min-w-0 flex-col gap-1">
                                 <text class="font-mono awaex-set-label">@b.Keys</text>
                                 <text class="awaex-set-hint">@ClientLuaDisplay.BindingHint(b)</text>
@@ -114,7 +114,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.no_lua_bindings"))
                     {
-                        <div class="awaex-set-row">
+                        <div class="awaex-set-row" data-setting-id="plugins.installed.no_lua_bindings">
                             <text class="awaex-set-label">@T("No Lua bindings")</text>
                             <div class="awaex-set-control">
                                 <text class="awaex-set-value">@T("Bindings appear after connecting to Rex")</text>
@@ -129,7 +129,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.diagnostic"))
                     {
-                        <div @key="d.Id" class="awaex-set-row">
+                        <div @key="d.Id" class="awaex-set-row" data-setting-id="plugins.installed.diagnostic">
                             <div class="flex min-w-0 flex-col gap-1">
                                 <text class="awaex-set-label">@d.Severity</text>
                                 <text class="awaex-set-hint">@ClientLuaDisplay.DiagnosticHint(d)</text>
@@ -144,7 +144,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.no_diagnostics"))
                     {
-                        <div class="awaex-set-row">
+                        <div class="awaex-set-row" data-setting-id="plugins.installed.no_diagnostics">
                             <text class="awaex-set-label">@T("No diagnostics")</text>
                             <div class="awaex-set-control">
                                 <text class="awaex-set-value">@T("init.lua loaded cleanly")</text>
@@ -162,7 +162,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("plugins.behaviour.enable_plugins"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="plugins.behaviour.enable_plugins">
                         <text class="awaex-set-label">@T("Enable plugins")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@PluginsEnabled" CheckedChanged="SetPluginsEnabled" />
@@ -171,7 +171,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("plugins.behaviour.load_community_plugins"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="plugins.behaviour.load_community_plugins">
                         <text class="awaex-set-label">@T("Load community plugins")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@Community" CheckedChanged="SetCommunity" />
@@ -180,7 +180,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("plugins.behaviour.plugin_directory"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="plugins.behaviour.plugin_directory">
                         <text class="awaex-set-label">@T("Plugin directory")</text>
                         <div class="awaex-set-control">
                             <text class="font-mono awaex-set-value">@PluginDir</text>
@@ -190,7 +190,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("plugins.behaviour.update_policy"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="plugins.behaviour.update_policy">
                         <text class="awaex-set-label">@T("Update policy")</text>
                         <div class="awaex-set-control">
                             <Select Value="@UpdatePolicy" ValueChanged="SetUpdatePolicy">

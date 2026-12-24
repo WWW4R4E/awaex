@@ -8,7 +8,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("remote-hosts.hosts.this_computer"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="remote-hosts.hosts.this_computer">
                         <div class="flex items-center gap-2">
                             <span class="awaex-dot awaex-dot-connected"></span>
                             <text class="awaex-set-label">@T("This Computer")</text>
@@ -22,7 +22,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("remote-hosts.hosts.host"))
                     {
-                        <div @key="h.Id" class="awaex-set-row">
+                        <div @key="h.Id" class="awaex-set-row" data-setting-id="remote-hosts.hosts.host">
                             <div class="flex min-w-0 flex-col gap-1">
                                 <div class="flex items-center gap-2">
                                     <span class="@DotClass(h)"></span>
@@ -42,7 +42,7 @@
                 {
                     @if (SettingsVisibility.IsVisible("remote-hosts.hosts.no_hosts"))
                     {
-                        <div class="awaex-set-row">
+                        <div class="awaex-set-row" data-setting-id="remote-hosts.hosts.no_hosts">
                             <text class="awaex-set-label">@T("No hosts")</text>
                             <div class="min-w-0 awaex-set-control">
                                 <text class="awaex-set-value">@T("Connect to Rex to load hosts.list")</text>
@@ -51,7 +51,7 @@
                     }
                 }
             </div>
-            <div class="awaex-set-actions">
+            <div class="awaex-set-actions" data-setting-id="remote-hosts.hosts.add_remote_host">
                 <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="ToggleAddHost">@T("Add Remote Host…")</Button>
                 @if (SettingsVisibility.IsVisible("remote-hosts.hosts.refresh"))
                 {
@@ -68,7 +68,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("remote-hosts.add-host.label"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="remote-hosts.add-host.label">
                         <text class="awaex-set-label">@T("Label")</text>
                         <div class="min-w-0 awaex-set-control">
                             <Input Value="@NewLabel" ValueChanged="SetNewLabel" Placeholder="@T("My remote machine")" Class="min-w-0 awaex-set-select" />
@@ -77,7 +77,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("remote-hosts.add-host.endpoints"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="remote-hosts.add-host.endpoints">
                         <text class="awaex-set-label">@T("Endpoints")</text>
                         <div class="min-w-0 awaex-set-control">
                             <Input Value="@NewEndpoints" ValueChanged="SetNewEndpoints" Placeholder="user@host:22; ssh://other-host" Class="min-w-0 font-mono text-xs awaex-set-select" />
@@ -98,7 +98,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="remote-hosts.ssh.ssh_agent">
                         <text class="awaex-set-label">@T("SSH agent")</text>
                         <div class="min-w-0 awaex-set-control">
                             <Select Value="@SshAgent" ValueChanged="SetSshAgent">
@@ -116,7 +116,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent_socket"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="remote-hosts.ssh.ssh_agent_socket">
                         <text class="awaex-set-label">@T("SSH agent socket")</text>
                         <div class="min-w-0 awaex-set-control">
                             <text class="awaex-set-value">@SshAgentSocket</text>
@@ -144,6 +144,9 @@
         base.OnMount();
         LanguageService.Changed += OnServiceLanguageChanged;
         _ = Language;
+        if (SettingsBridge.PendingSettingFocusId.StartsWith("remote-hosts.add-host.", StringComparison.Ordinal))
+            AddingHost = true;
+        SettingsBridge.SettingFocusRequested += OnSettingFocusRequested;
         HostCatalog.Changed += OnHostCatalogChanged;
         ReloadHosts();
         _ = RunAsync(HostBridge.Refresh?.Invoke());
@@ -152,11 +155,18 @@
     protected override void OnUnmount()
     {
         LanguageService.Changed -= OnServiceLanguageChanged;
+        SettingsBridge.SettingFocusRequested -= OnSettingFocusRequested;
         HostCatalog.Changed -= OnHostCatalogChanged;
         base.OnUnmount();
     }
 
     void OnHostCatalogChanged() => ReloadHosts();
+
+    void OnSettingFocusRequested(string settingId)
+    {
+        if (settingId.StartsWith("remote-hosts.add-host.", StringComparison.Ordinal))
+            AddingHost = true;
+    }
 
     void ReloadHosts() => Hosts = HostCatalog.Hosts;
 

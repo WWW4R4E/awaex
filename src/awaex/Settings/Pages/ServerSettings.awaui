@@ -8,7 +8,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("server.rex-server.status"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="server.rex-server.status">
                         <div class="flex min-w-0 flex-col gap-1">
                             <div class="flex items-center gap-2">
                                 <span class="@StatusDotClass"></span>
@@ -24,7 +24,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("server.rex-server.system_service"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="server.rex-server.system_service">
                         <text class="awaex-set-label">@T("Install Rex Server as a System Service")</text>
                         <div class="awaex-set-control">
                             <Switch Checked="@SystemService" CheckedChanged="OnSystemServiceChanged" />
@@ -42,7 +42,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("server.tailscale.sign_in"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="server.tailscale.sign_in">
                         <div class="flex min-w-0 flex-col gap-1">
                             <text class="awaex-set-label">@TailscaleTitle</text>
                             <text class="awaex-set-hint">@TailscaleHint</text>
@@ -69,7 +69,7 @@
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("server.server-version.installed"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="server.server-version.installed">
                         <div class="flex min-w-0 flex-col gap-1">
                             <text class="awaex-set-label">@T("Installed")</text>
                             <text class="awaex-set-hint">@T("Bundled with Rex.")</text>
@@ -81,7 +81,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("server.server-version.compatibility"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="server.server-version.compatibility">
                         <div class="flex min-w-0 flex-col gap-1">
                             <text class="awaex-set-label">@T("Works with this app")</text>
                             <text class="awaex-set-hint">@CompatibilityHint</text>
@@ -96,7 +96,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("server.server-version.executable_path"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="server.server-version.executable_path">
                         <div class="flex min-w-0 flex-col gap-1">
                             <text class="awaex-set-label">@T("Executable Path")</text>
                             <text class="awaex-set-hint">@T("The rex executable Rex runs for the local server and SSH hosts. Empty uses the default server that comes with Rex.")</text>
@@ -111,7 +111,7 @@
                 }
                 @if (SettingsVisibility.IsVisible("server.server-version.channel"))
                 {
-                    <div class="awaex-set-row">
+                    <div class="awaex-set-row" data-setting-id="server.server-version.channel">
                         <div class="flex min-w-0 flex-col gap-1">
                             <text class="awaex-set-label">@T("Server Channel")</text>
                             <text class="awaex-set-hint">@ChannelHint</text>

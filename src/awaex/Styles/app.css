@@ -553,6 +553,22 @@ body {
 	border-bottom: 0;
 }
 
+.awaex-set-row[data-settings-focus="true"] {
+	border-radius: 6px;
+	background: rgba(127, 127, 127, 0.16);
+	box-shadow: inset 2px 0 0 var(--ring), inset 0 0 0 1px var(--ring);
+	animation: awaex-setting-focus-pulse 1.2s ease-out 1;
+}
+
+@keyframes awaex-setting-focus-pulse {
+	0% {
+		background: rgba(127, 127, 127, 0.36);
+	}
+	100% {
+		background: rgba(127, 127, 127, 0.16);
+	}
+}
+
 .awaex-set-label {
 	font-size: 14px;
 }
@@ -1751,6 +1767,21 @@ body {
 	position: absolute;
 	inset: 0;
 	z-index: 55;
+}
+
+.awaex-context-menu {
+	position: absolute;
+	z-index: 70;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 220px;
+	padding: 6px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--popover);
+	color: var(--popover-foreground);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
 .awaex-app-menu-cascade {

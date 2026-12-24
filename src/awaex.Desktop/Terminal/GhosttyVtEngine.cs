@@ -113,6 +113,7 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
 
 	public int Cols { get { lock (_gate) return _terminal.Cols; } }
 	public int Rows { get { lock (_gate) return _terminal.Rows; } }
+	public bool IsMouseTrackingEnabled { get { lock (_gate) return _terminal.MouseTracking; } }
 
 	/// <summary>
 	/// Absolute monotonic time (ms, same base as <see cref="Environment.TickCount64"/>) of
