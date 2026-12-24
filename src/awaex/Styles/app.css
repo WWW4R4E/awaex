@@ -1122,6 +1122,11 @@ body {
 	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
 }
 
+.awaex-tabedit-card {
+	width: 520px;
+	overflow: hidden;
+}
+
 .awaex-switch-input {
 	width: 100%;
 	background: transparent;
@@ -1149,6 +1154,26 @@ body {
 	background: var(--accent);
 }
 
+.awaex-tabedit-row {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+	cursor: default;
+}
+
+.awaex-tabedit-row input {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.awaex-tabedit-actions {
+	justify-content: flex-start;
+}
+
+.awaex-tabedit-actions > * {
+	flex-shrink: 0;
+}
+
 .awaex-switch-empty,
 .awaex-tabedit-empty {
 	display: block;
@@ -1160,6 +1185,7 @@ body {
 .awaex-switch-hint,
 .awaex-tabedit-hint {
 	display: block;
+	flex-shrink: 0;
 	padding: 6px 6px 0;
 	font-size: 11px;
 	color: var(--muted-foreground);

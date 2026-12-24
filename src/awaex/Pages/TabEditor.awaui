@@ -1,7 +1,7 @@
 @namespace awaex.Pages
 
 @* 窗口标签编辑器：重命名 / 关闭 / 关闭其他 / 上下移动。Root 级 Escape 关闭弹层。 *@
-<div class="flex flex-col gap-2 awaex-tabedit-card">
+<div class="flex flex-col gap-2 awaex-tabedit-card" @onpointerdown="StopClick" @onclick="StopClick">
     <div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
         @if (Windows is not null)
         {
@@ -9,15 +9,13 @@
             {
                 <div @key="w.Id" class="@RowClass(w.Id)">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
-                        <text class="min-w-0 truncate text-sm font-medium">@(WindowPresentation.TitleParts(w).Main)</text>
-                        <text class="min-w-0 truncate text-xs text-muted-foreground">@(w.Label ?? string.Empty)</text>
-                        <Input Value="@DraftOf(w.Id)" Id="@RenameInputId(w.Id)" Placeholder="Rename window…" InputType="text" OnInput="OnDraftInput" OnSubmit="OnRenameSubmit" Class="min-w-0 text-xs" aria-label="Rename window" />
+                        <Input Value="@DraftOf(w.Id)" Id="@RenameInputId(w.Id)" Placeholder="Rename window…" InputType="text" OnInput="OnDraftInput" OnSubmit="OnRenameSubmit" Class="min-w-0 w-full text-xs" aria-label="Rename window" />
                     </div>
-                    <div class="flex shrink-0 flex-wrap items-center gap-1">
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Xs" Id="@(ActionId(CloseMarker, w.Id))" @onclick="OnActionClick">Close</Button>
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Xs" Id="@(ActionId(OthersMarker, w.Id))" @onclick="OnActionClick">Close Others</Button>
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Xs" Id="@(ActionId(UpMarker, w.Id))" @onclick="OnActionClick">Move Up</Button>
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Xs" Id="@(ActionId(DownMarker, w.Id))" @onclick="OnActionClick">Move Down</Button>
+                    <div class="flex flex-wrap items-center gap-1 awaex-tabedit-actions">
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(CloseMarker, w.Id))" @onclick="OnActionClick">Close</Button>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(OthersMarker, w.Id))" @onclick="OnActionClick">Close Others</Button>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(UpMarker, w.Id))" @onclick="OnActionClick">Move Up</Button>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(DownMarker, w.Id))" @onclick="OnActionClick">Move Down</Button>
                     </div>
                 </div>
             }
@@ -26,11 +24,6 @@
         {
             <text class="awaex-tabedit-empty">No windows in this session.</text>
         }
-    </div>
-    <div class="flex items-center justify-between gap-2 awaex-tabedit-hint">
-        <text>Rename · Enter to save</text>
-        <text>Move Up / Move Down reorder</text>
-        <text>Esc closes</text>
     </div>
 </div>
 
@@ -81,21 +74,21 @@
         ? "awaex-tabedit-row awaex-tabedit-row-active"
         : "awaex-tabedit-row";
 
-    /// <summary>A draft wins; otherwise the window's current label.</summary>
+    /// <summary>A draft wins; otherwise the label currently shown in the sidebar/tab.</summary>
     string DraftOf(string windowId)
     {
         var drafts = Drafts;
         foreach (var draft in drafts)
             if (string.Equals(draft.WindowId, windowId, StringComparison.Ordinal)) return draft.Text;
-        return LabelOf(windowId);
+        return DisplayedTitleOf(windowId);
     }
 
-    string LabelOf(string windowId)
+    string DisplayedTitleOf(string windowId)
     {
         var windows = Windows;
         if (windows is null) return string.Empty;
         foreach (var w in windows)
-            if (string.Equals(w.Id, windowId, StringComparison.Ordinal)) return w.Label ?? string.Empty;
+            if (string.Equals(w.Id, windowId, StringComparison.Ordinal)) return WindowPresentation.TitleParts(w).Main;
         return string.Empty;
     }
 
@@ -243,6 +236,8 @@
         if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
         base.OnUnmount();
     }
+
+    void StopClick(PointerEvent e) => e.StopPropagation();
 
     void OnKeyDown(KeyEvent e)
     {

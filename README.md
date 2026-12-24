@@ -1,6 +1,6 @@
 # awaex
 
-基于 **AwAUI 0.3.13 + .NET 11** 的 [Rex](https://www.superlogical.com/rex) 桌面终端客户端，支持 Windows / macOS / Linux。
+基于 **AwAUI 0.3.15 + .NET 11** 的 [Rex](https://www.superlogical.com/rex) 桌面终端客户端，支持 Windows / macOS / Linux。
 
 连接本机(本应用不捆绑安装rex)或远程 Rex Server 后，awaex 使用 `libghostty-vt` 渲染实时 VT 流，提供多会话、多窗口、分屏与浮动面板、scrollback 查找、Kitty 图形、init.lua 插件、系统通知与托盘，以及可搜索的图形化设置窗口。设置统一保存在单个 JSON 文件（`%APPDATA%\awaex\settings.json`），无外部数据库。
 
@@ -89,6 +89,5 @@ macOS 产物为 ad-hoc 签名，首次打开需右键 → 打开放行。打包�
 
 
 ## 已知问题
-window下存在系统按钮没有隐藏,截图会出现白底,awaui新版已经修复,等nuget包发布,为避免项目复杂度故不在应用侧修复
 linux wayland下框架存在bug,会出现渲染部分内容翻转，突然撕裂，部分白屏的异常暂时只建议走软件渲染
 mac没经过测试无法保障功能正常

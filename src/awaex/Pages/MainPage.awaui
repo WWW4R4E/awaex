@@ -323,7 +323,7 @@
     @if (TabEditorOpen)
     {
         <div class="awaex-overlay" @onclick="CloseTabEditor">
-            <TabEditor Windows="@Windows" ActiveWindowId="@ActiveWindowId" OnRename="@RenameWindow" OnClose="@CloseWindowById" OnCloseOthers="@CloseOtherWindows" OnMove="@MoveWindow" OnCloseAction="@CloseTabEditor" />
+            <TabEditor Windows="@TabEditorWindows" ActiveWindowId="@ActiveWindowId" OnRename="@RenameWindow" OnClose="@CloseWindowById" OnCloseOthers="@CloseOtherWindows" OnMove="@MoveWindow" OnCloseAction="@CloseTabEditor" />
         </div>
     }
     @* 应用内 toast（Shadcn Toaster）；OSC 7501 / Agent 活动与系统通知并行触发。 *@
@@ -345,6 +345,18 @@
     readonly ToastStore _toastStore = new ToastStore();
     [State] string _toastPositionSetting = SettingsStore.GetString(ToastCenter.PositionSettingKey, "BottomRight");
     [Computed] ToasterPosition ToastPosition => ToastCenter.ToPosition(ToastPositionSetting);
+    [State] string _tabEditorWindowId = string.Empty;
+    [Computed] IReadOnlyList<RexWindowInfo> TabEditorWindows
+    {
+        get
+        {
+            var targetId = TabEditorWindowId;
+            if (string.IsNullOrEmpty(targetId)) return Windows;
+            foreach (var w in Windows)
+                if (string.Equals(w.Id, targetId, StringComparison.Ordinal)) return [w];
+            return [];
+        }
+    }
     SessionController? _controller;
     TrayService? _trayService;
     AppPreferences _prefs = AppPreferences.Load();
@@ -2803,6 +2815,7 @@
     }
     void OpenTabEditor()
     {
+        TabEditorWindowId = Reactive.Untrack(() => ActiveWindowId);
         TabEditorOpen = true;
         PaletteOpen = false;
         ActivityOpen = false;

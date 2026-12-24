@@ -16,9 +16,9 @@
     <PackageReference Include="DeBlasis.GhosttyVt" Version="1.4.1" />
     <ProjectReference Include="../awaex/awaex.csproj" />
     <!-- 桌面后端：Windows / macOS / Linux，构建时只保留目标平台 -->
-    <PackageReference Include="AwAUI.Desktop.App" Version="0.3.13" />
-    <PackageReference Include="AwAUI.Shadcn" Version="0.3.13" />
+    <PackageReference Include="AwAUI.Desktop.App" Version="0.3.15" />
+    <PackageReference Include="AwAUI.Shadcn" Version="0.3.15" />
     <!-- 只在 Debug 引用：Release 构建与 dotnet publish（默认 Release）的输出里没有 DevTools 程序集；Program.cs 用 #if DEBUG 对应 -->
-    <PackageReference Include="AwAUI.DevTools" Version="0.3.13" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="AwAUI.DevTools" Version="0.3.15" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
 </Project>
