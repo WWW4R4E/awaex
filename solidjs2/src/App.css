@@ -3,32 +3,33 @@
 @import 'tailwindcss';
 @import './solid-ui.css';
 
-/* Match awaex's actual dark navy / blue palette (ThemesSettings: default-dark, midnight). */
+/* Fallback tokens mirror awaex's default-dark base16 scheme;
+   App.tsx applies the selected theme's exact tokens at runtime. */
 :root.dark {
-	--background: #0d1420;
-	--foreground: #e2e8f0;
-	--card: #141d2b;
-	--card-foreground: #e2e8f0;
-	--popover: #141d2b;
-	--popover-foreground: #e2e8f0;
-	--primary: #2563eb;
-	--primary-foreground: #ffffff;
-	--secondary: #1e293b;
-	--secondary-foreground: #e2e8f0;
-	--muted: #1b2636;
-	--muted-foreground: #94a3b8;
-	--accent: #1e293b;
-	--accent-foreground: #e2e8f0;
+	--background: #181818;
+	--foreground: #D8D8D8;
+	--card: #383838;
+	--card-foreground: #D8D8D8;
+	--popover: #383838;
+	--popover-foreground: #D8D8D8;
+	--primary: #7CAFC2;
+	--primary-foreground: #0b0f17;
+	--secondary: #383838;
+	--secondary-foreground: #D8D8D8;
+	--muted: #383838;
+	--muted-foreground: #B8B8B8;
+	--accent: #383838;
+	--accent-foreground: #D8D8D8;
 	--destructive: #ef4444;
-	--border: rgba(148, 163, 184, 0.14);
-	--input: rgba(148, 163, 184, 0.18);
-	--ring: #3b82f6;
+	--border: #383838;
+	--input: #383838;
+	--ring: #7CAFC2;
 	--radius: 0.5rem;
 }
 
 :root {
 	color-scheme: light;
-	--awaex-accent: #3b82f6;
+	--awaex-accent: #7CAFC2;
 	--awaex-mono: ui-monospace, 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
@@ -124,6 +125,39 @@ body {
 	color: var(--muted-foreground);
 }
 
+.awaex-setting-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.awaex-option-btn {
+	padding: 3px 9px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	font-size: 11px;
+	line-height: 1.4;
+	color: var(--muted-foreground);
+	cursor: pointer;
+}
+
+.awaex-option-btn-active {
+	border-color: var(--primary);
+	color: var(--foreground);
+	background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.awaex-accent-input {
+	width: 30px;
+	height: 24px;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: transparent;
+	cursor: pointer;
+}
+
 .awaex-theme-strip {
 	display: grid;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -169,14 +203,35 @@ body {
 .awaex-set-theme-preview {
 	display: flex;
 	flex-direction: column;
-	align-items: flex-start;
 	gap: 8px;
-	height: 56px;
-	padding: 8px;
-	border-radius: 4px;
+	min-height: 86px;
+	padding: 12px;
+	border-radius: 6px;
+}
+
+.awaex-set-theme-preview-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.awaex-set-theme-aa {
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.awaex-set-theme-preview-actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
 }
 
 .awaex-set-theme-chip {
+	padding: 4px 8px;
+	border-radius: 6px;
+	font-family: var(--awaex-mono);
+	font-size: 12px;
 	line-height: 1;
 }
 

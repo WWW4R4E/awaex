@@ -38,21 +38,12 @@
                 }
             </div>
             @if (SettingsVisibility.IsVisible("general.installation.open_setup") ||
-                 SettingsVisibility.IsVisible("general.installation.check_for_updates_button") ||
                  SettingsVisibility.IsVisible("general.installation.copy_debug_info"))
             {
                 <div class="awaex-set-actions flex flex-wrap items-center gap-[8px] w-full min-w-[0]">
                     @if (SettingsVisibility.IsVisible("general.installation.open_setup"))
                     {
                         <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnOpenSetup">@T("Open Rex Setup…")</Button>
-                    }
-                    @if (SettingsVisibility.IsVisible("general.installation.check_for_updates_button"))
-                    {
-                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCheckUpdates">@T("Check for Updates…")</Button>
-                        @if (UpdateAvailable)
-                        {
-                            <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="OnDownloadUpdate">@T("Download Update…")</Button>
-                        }
                     }
                     @if (SettingsVisibility.IsVisible("general.installation.copy_debug_info"))
                     {
@@ -113,6 +104,10 @@
             {
                 <text class="awaex-set-hint text-xs text-muted-foreground">@RexUpdateHint</text>
             }
+            @if (UpdateResult.Length > 0)
+            {
+                <text class="awaex-set-hint text-xs text-muted-foreground">@UpdateResult</text>
+            }
         </div>
     }
     @if (SettingsVisibility.IsVisible("general.connection"))
@@ -151,6 +146,7 @@
     [State] string _lastAction = string.Empty;
     [State] bool _updateAvailable = UpdateService.HasUpdate;
     [State] string _updateHint = string.Empty;
+    [State] string _updateResult = string.Empty;
     [State] bool _rexUpdateAvailable = RexRuntimeUpdateService.HasUpdate;
     [State] string _rexUpdateHint = string.Empty;
 
@@ -252,7 +248,7 @@
 
     async void OnCheckUpdates()
     {
-        LastAction = T("Checking for updates…");
+        UpdateResult = T("Checking for updates…");
         UpdateCheckResult result;
         try
         {
@@ -260,7 +256,7 @@
         }
         catch (Exception ex)
         {
-            LastAction = TFormat("Could not check for updates: {0}", ex.Message);
+            UpdateResult = TFormat("Could not check for updates: {0}", ex.Message);
             return;
         }
         UpdateAvailable = result.Status == UpdateStatus.UpdateAvailable;
@@ -277,7 +273,7 @@
             UpdateStatus.NoRelease => T("No releases found on GitHub."),
             _ => UpdateService.FriendlyErrorMessage(result.Message),
         };
-        LastAction = RexUpdateHint.Length > 0 ? status + "\n" + RexUpdateHint : status;
+        UpdateResult = RexUpdateHint.Length > 0 ? status + "\n" + RexUpdateHint : status;
     }
 
     void OnDownloadUpdate()
@@ -298,20 +294,20 @@
         var asset = UpdateService.LastResult.RecommendedAsset;
         if (release is null || asset is null)
         {
-            LastAction = T("No update is available to download.");
+            UpdateResult = T("No update is available to download.");
             return;
         }
-        LastAction = TFormat("Downloading awaex {0}…", release.Version);
+        UpdateResult = TFormat("Downloading awaex {0}…", release.Version);
         try
         {
             string path = await UpdateService.DownloadAsync(asset);
-            LastAction = TFormat("Downloaded to {0}", path);
+            UpdateResult = TFormat("Downloaded to {0}", path);
             if (Platform?.Launcher.IsSupported == true)
                 _ = Platform.Launcher.RevealAsync(path);
         }
         catch (Exception ex)
         {
-            LastAction = TFormat("Could not download update: {0}", ex.Message);
+            UpdateResult = TFormat("Could not download update: {0}", ex.Message);
         }
     }
 

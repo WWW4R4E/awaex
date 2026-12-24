@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="$(IntermediateOutputPath)AppVersion.g.cs" />
     <AwAUITailwindStylesheet Include="Styles/app.css" />
     <EmbeddedResource Include="Assets/app-icon.png" LogicalName="awaex.Assets.app-icon.png" />
     <EmbeddedResource Include="Assets/icons/MacTahoe/apps/*.svg" LogicalName="awaex.Assets.icons.MacTahoe.apps.%(Filename)%(Extension)" />
@@ -46,8 +47,5 @@
     </ItemGroup>
     <WriteLinesToFile File="$(_AppVersionFile)" Lines="@(_AppVersionLine)"
                       Overwrite="true" WriteOnlyWhenDifferent="true" />
-    <ItemGroup>
-      <Compile Include="$(_AppVersionFile)" />
-    </ItemGroup>
   </Target>
 </Project>

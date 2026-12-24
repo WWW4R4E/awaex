@@ -303,7 +303,7 @@
     }
     @if (AboutOpen)
     {
-        <div class="absolute inset-[0] z-[40] z-[65] flex items-center items-start justify-center bg-[#000000]/35 pt-[0] pt-[75px]" @onclick="CloseAbout">
+        <div class="absolute inset-[0] z-[65] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="CloseAbout">
             <AboutDialog OnClose="@CloseAbout" OnCheckUpdates="@CheckUpdatesFromAbout" />
         </div>
     }

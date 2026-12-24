@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
@@ -8,14 +8,17 @@ import { Toaster } from '~/components/ui/sonner';
 import { toast } from 'solid-sonner';
 import {
   ALL_THEMES,
+  APPEARANCES,
   APPEARANCE_SWITCHES,
   CAPTIONS,
   DARK_THEMES,
   LIGHT_THEMES,
   SIDEBAR_PLACEMENTS,
   WINDOW_BACKDROPS,
+  type Appearance,
   type ThemePreview,
 } from './demo/data';
+import { foregroundForHex } from './demo/themes';
 import { Icon } from './demo/icons';
 import './App.css';
 
@@ -32,17 +35,24 @@ const SHOT_HOTSPOTS = {
 function ThemeCard(props: { theme: ThemePreview; selected: boolean; onSelect: (id: string) => void }) {
   return (
     <button
+      type="button"
       class={['awaex-set-theme-card', { 'awaex-set-theme-card-active': props.selected }]}
+      title={props.theme.name}
       onClick={() => props.onSelect(props.theme.id)}
     >
-      <div class={`awaex-set-theme-preview ${props.theme.cardClass}`}>
-        <span class={`${props.theme.chipClass} awaex-set-theme-chip`}>~/</span>
-        <span class="awaex-set-theme-swatch" style={{ 'background-color': props.theme.swatch }} />
-      </div>
-      <div class="awaex-set-theme-dots">
-        <For each={props.theme.dots}>
-          {(dot) => <span class="awaex-set-theme-dot" style={{ 'background-color': dot }} />}
-        </For>
+      <div class="awaex-set-theme-preview" style={props.theme.cardStyle}>
+        <div class="awaex-set-theme-preview-head">
+          <span class="awaex-set-theme-aa">Aa</span>
+          <div class="awaex-set-theme-preview-actions">
+            <span class="awaex-set-theme-chip" style={props.theme.chipStyle}>~/</span>
+            <span class="awaex-set-theme-swatch" style={{ 'background-color': props.theme.swatch }} />
+          </div>
+        </div>
+        <div class="awaex-set-theme-dots">
+          <For each={props.theme.dots}>
+            {(dot) => <span class="awaex-set-theme-dot" style={{ 'background-color': dot }} />}
+          </For>
+        </div>
       </div>
       <span class="awaex-set-theme-name">{props.theme.name}</span>
     </button>
@@ -51,11 +61,34 @@ function ThemeCard(props: { theme: ThemePreview; selected: boolean; onSelect: (i
 
 export default function App() {
   const [captionKey, setCaptionKey] = createSignal<keyof typeof CAPTIONS>('main');
-  const [selectedTheme, setSelectedTheme] = createSignal('midnight');
+  const [appearance, setAppearance] = createSignal<Appearance>('Auto');
+  const [systemDark, setSystemDark] = createSignal(false);
+  const [lightTheme, setLightTheme] = createSignal('default-light');
+  const [darkTheme, setDarkTheme] = createSignal('default-dark');
+  const [accentOverride, setAccentOverride] = createSignal('Auto');
+
   const caption = () => CAPTIONS[captionKey()];
-  const activeTheme = createMemo(
-    () => ALL_THEMES.find((t) => t.id === selectedTheme()) ?? DARK_THEMES[1],
+  const resolvedDark = createMemo(
+    () => appearance() === 'Dark' || (appearance() === 'Auto' && systemDark()),
   );
+  const activeTheme = createMemo(() => {
+    const dark = resolvedDark();
+    const list = dark ? DARK_THEMES : LIGHT_THEMES;
+    return list.find((t) => t.id === (dark ? darkTheme() : lightTheme())) ?? list[0];
+  });
+  const currentAccent = createMemo(() =>
+    /^#[0-9a-fA-F]{6}$/.test(accentOverride()) ? accentOverride() : activeTheme().palette.primary,
+  );
+
+  // Auto follows the OS preference, like ThemePalette.ForMode / CommonSettings.ResolveDark.
+  onSettled(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    setSystemDark(media.matches);
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  });
 
   createEffect(
     () => activeTheme(),
@@ -75,10 +108,8 @@ export default function App() {
         '--secondary-foreground': p.foreground,
         '--muted': p.surface,
         '--muted-foreground': p.mutedForeground,
-        '--accent': p.surface,
+        '--accent': p.border,
         '--accent-foreground': p.foreground,
-        '--primary': p.primary,
-        '--primary-foreground': p.primaryForeground,
         '--border': p.border,
         '--input': p.input,
         '--ring': p.ring,
@@ -88,6 +119,17 @@ export default function App() {
         '--awaex-ambient-b': p.ambientB,
       };
       for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value);
+    },
+  );
+
+  createEffect(
+    () => currentAccent(),
+    (accent) => {
+      const root = document.documentElement;
+      root.style.setProperty('--primary', accent);
+      root.style.setProperty('--primary-foreground', foregroundForHex(accent));
+      root.style.setProperty('--ring', accent);
+      root.style.setProperty('--awaex-accent', accent);
     },
   );
 
@@ -117,14 +159,14 @@ export default function App() {
         <section class="mb-10 max-w-2xl">
           <div class="mb-3 flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground">
             <span class="awaex-accent-dot" />
-            AwAUI 0.3.14 · Tailwind CSS v4 · .NET 11
+            AwAUI 0.3.16 · Tailwind CSS v4 · .NET 11
           </div>
           <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">
             连接 Rex，回到你的终端。
           </h1>
           <p class="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
             恢复 <code class="awaex-code">GHOSTSNP</code> 快照，用 <code class="awaex-code">libghostty-vt</code> 渲染实时 VT 流；
-            多 pane、浮动层、Find Bar、Kitty 图形、init.lua 插件与 12 套主题，全部由纯 C# 驱动。
+            多 pane、浮动层、Find Bar、Kitty 图形、init.lua 插件与 {ALL_THEMES.length} 套 base16 主题，全部由纯 C# 驱动。
           </p>
         </section>
 
@@ -181,7 +223,7 @@ export default function App() {
                   <Icon name="palette" size={15} /> 外观
                   <Badge variant="secondary" class="ml-auto text-[10px]">已实现</Badge>
                 </CardTitle>
-                <CardDescription>awaex 内置主题与窗口配置</CardDescription>
+                <CardDescription>awaex 内置 base16 主题与窗口配置</CardDescription>
               </CardHeader>
               <CardContent class="pt-0">
                 <Tabs defaultValue="themes">
@@ -191,26 +233,63 @@ export default function App() {
                   </TabsList>
 
                   <TabsContent value="themes" class="mt-4 space-y-4">
+                    <div class="awaex-setting-row">
+                      <span class="awaex-set-section-title !pb-0">Appearance</span>
+                      <div class="flex gap-1">
+                        <For each={APPEARANCES}>
+                          {(mode) => (
+                            <button
+                              type="button"
+                              class={['awaex-option-btn', { 'awaex-option-btn-active': appearance() === mode }]}
+                              onClick={() => setAppearance(mode)}
+                            >
+                              {mode}
+                            </button>
+                          )}
+                        </For>
+                      </div>
+                    </div>
+
+                    <div class="awaex-setting-row">
+                      <span class="awaex-set-section-title !pb-0">Accent Color</span>
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          class={['awaex-option-btn', { 'awaex-option-btn-active': accentOverride() === 'Auto' }]}
+                          onClick={() => setAccentOverride('Auto')}
+                        >
+                          Auto
+                        </button>
+                        <input
+                          type="color"
+                          class="awaex-accent-input"
+                          aria-label="自定义强调色"
+                          value={currentAccent()}
+                          onInput={(e) => setAccentOverride(e.currentTarget.value)}
+                        />
+                      </div>
+                    </div>
+
                     <div>
                       <div class="awaex-set-section-title">
-                        Light Mode{!activeTheme().dark ? ' — Active' : ''}
+                        Light Mode ({LIGHT_THEMES.length}){!resolvedDark() ? ' — Active' : ''}
                       </div>
                       <div class="awaex-theme-strip">
                         <For each={LIGHT_THEMES}>
                           {(theme) => (
-                            <ThemeCard theme={theme} selected={selectedTheme() === theme.id} onSelect={setSelectedTheme} />
+                            <ThemeCard theme={theme} selected={lightTheme() === theme.id} onSelect={setLightTheme} />
                           )}
                         </For>
                       </div>
                     </div>
                     <div>
                       <div class="awaex-set-section-title">
-                        Dark Mode{activeTheme().dark ? ' — Active' : ''}
+                        Dark Mode ({DARK_THEMES.length}){resolvedDark() ? ' — Active' : ''}
                       </div>
                       <div class="awaex-theme-strip">
                         <For each={DARK_THEMES}>
                           {(theme) => (
-                            <ThemeCard theme={theme} selected={selectedTheme() === theme.id} onSelect={setSelectedTheme} />
+                            <ThemeCard theme={theme} selected={darkTheme() === theme.id} onSelect={setDarkTheme} />
                           )}
                         </For>
                       </div>

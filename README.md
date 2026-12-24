@@ -5,7 +5,7 @@
 <h1 align="center">awaex</h1>
 
 <p align="center">
-  <a href="https://www.superlogical.com/rex"><strong>Rex</strong></a> 是一个基于
+  <a href="https://www.superlogical.com/rex"><strong>awaex</strong></a> 是一个基于
   <a href="https://github.com/AwAUI/AwAUI"><strong>AwAUI</strong></a>+ <strong>.NET 11</strong>、
   集成 <a href="https://github.com/ghostty-org/ghostty"><strong>libghostty</strong></a>
   的第三方桌面终端客户端，支持 Windows / macOS / Linux。

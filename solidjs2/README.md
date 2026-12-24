@@ -32,7 +32,8 @@ solidjs2/
     ├── App.css              # Tailwind + solid-ui.css + 展示样式
     ├── solid-ui.css         # solidui-cli 生成的主题（preset b2fA, nova）
     ├── components/ui/       # Solid UI 组件（copy-and-own）
-    ├── demo/data.ts         # 12 套 awaex 主题、圆角档位、截图清单
+    ├── demo/data.ts         # 外观开关、侧栏/窗口配置与截图清单
+    ├── demo/themes.ts       # 由 scripts/sync-solid-themes.py 从 Base16Schemes.cs 生成（45 套 base16 主题）
     └── demo/icons.tsx       # 内联 Lucide 图标
 ```
 
@@ -42,3 +43,11 @@ solidjs2/
 - Solid UI 1.0 (`solidui-cli@1` + `@ui-sdk/solid` + `@ui-sdk/core`)
 - Tailwind CSS v4.3 (`@tailwindcss/vite`)
 - Bun
+
+## 主题同步
+
+`solidjs2` 的主题卡与 CSS 令牌由 `src/awaex/Settings/Base16Schemes.cs` 单一数据源生成（对应桌面端 `ThemePalette`）。桌面端增删主题后，在仓库根目录运行：
+
+```bash
+python scripts/sync-solid-themes.py
+```
