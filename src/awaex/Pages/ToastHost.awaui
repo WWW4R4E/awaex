@@ -17,6 +17,7 @@
     readonly ToastStore _fallbackStore = new ToastStore();
     readonly HashSet<string> _pushedIds = new(StringComparer.Ordinal);
     bool _syncing;
+    System.Threading.Timer? _expiryTimer;
 
     ToastStore ActiveStore => Store ?? _fallbackStore;
 
@@ -25,14 +26,30 @@
         base.OnMount();
         if (!AutoSync) return;
         ToastCenter.Changed += SyncToasts;
+        // ToastVariant.Loading (used for Working) never auto-dismisses in the Shadcn
+        // Toaster, so expire queued items here to keep every toast transient.
+        _expiryTimer = new System.Threading.Timer(_ => ExpireToastsOnUi(), null, 250, 250);
         SyncToasts();
     }
 
     protected override void OnUnmount()
     {
+        _expiryTimer?.Dispose();
+        _expiryTimer = null;
         if (AutoSync) ToastCenter.Changed -= SyncToasts;
         _pushedIds.Clear();
         base.OnUnmount();
+    }
+
+    void ExpireToastsOnUi()
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Post(() => ToastCenter.PruneExpired());
+            return;
+        }
+        ToastCenter.PruneExpired();
     }
 
     void SyncToasts()

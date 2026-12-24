@@ -106,16 +106,16 @@
     @if (SettingsVisibility.IsVisible("interface.tabs"))
     {
         <div class="awaex-set-section">
-            <text class="awaex-set-section-title">@T("Tabs")</text>
+            <text class="awaex-set-section-title">@T("Sidebar / Tabs")</text>
             <div class="awaex-set-group">
                 @if (SettingsVisibility.IsVisible("interface.tabs.tab_placement"))
                 {
                     <div class="awaex-set-row" data-setting-id="interface.tabs.tab_placement">
-                        <text class="awaex-set-label">@T("Tab Placement")</text>
+                        <text class="awaex-set-label">@T("Sidebar / Tab Placement")</text>
                         <div class="awaex-set-control">
                             <Select Value="@TabPlacement" ValueChanged="SetTabPlacement">
                                 <SelectTrigger Class="awaex-set-select">
-                                    <SelectValue Placeholder="@T("Tab Placement")" />
+                                    <SelectValue Placeholder="@T("Sidebar / Tab Placement")" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem Value="Right">@T("Right")</SelectItem>
@@ -239,6 +239,33 @@
                         </div>
                     </div>
                 }
+                @if (SettingsVisibility.IsVisible("interface.tabs.program_icon_theme"))
+                {
+                    <div class="awaex-set-row" data-setting-id="interface.tabs.program_icon_theme">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("Program icon theme")</text>
+                            <text class="awaex-set-hint">@T("Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon. Shell icon theme overrides shell windows with shell icons instead of MacTahoe icons.")</text>
+                            @if (IconThemeScanStatus.Length > 0)
+                            {
+                                <text class="awaex-set-hint">@IconThemeScanStatus</text>
+                            }
+                        </div>
+                        <div class="awaex-set-control">
+                            <Select Value="@ProgramIconTheme" ValueChanged="SetProgramIconTheme">
+                                <SelectTrigger Class="awaex-set-select">
+                                    <SelectValue Placeholder="@T("Program icon theme")" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    @foreach (var theme in IconThemes)
+                                    {
+                                        <SelectItem @key="theme.Id" Value="@theme.Id">@ThemeLabel(theme)</SelectItem>
+                                    }
+                                </SelectContent>
+                            </Select>
+                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ScanIconThemes">@T("Scan icon libraries")</Button>
+                        </div>
+                    </div>
+                }
                 @if (SettingsVisibility.IsVisible("interface.tabs.keep_go_to_tab_in_the_current_session"))
                 {
                     <div class="awaex-set-row" data-setting-id="interface.tabs.keep_go_to_tab_in_the_current_session">
@@ -292,6 +319,9 @@
     [State] double _showTabIcons = SettingsStore.GetDouble("interface.show_tab_icons", 3);
     [State] string _tabIconColor = SettingsStore.GetString("interface.use_color_for_tab_icons", "Always");
     [State] string _shellIconTheme = SettingsStore.GetString("interface.shell_icon_theme", "Default");
+    [State] string _programIconTheme = DesktopIconTheme.SelectedThemeId;
+    [State] IReadOnlyList<IconThemeInfo> _iconThemes = DesktopIconTheme.ScanThemes();
+    [State] string _iconThemeScanStatus = string.Empty;
     [State] bool _keepGoToTab = SettingsStore.GetBool("interface.keep_go_to_tab_current_session", false);
     [State] bool _showTabShortcutModifiers = SettingsStore.GetBool("interface.show_tab_shortcuts_modifiers", true);
     [State] double _tabShortcutDelay = SettingsStore.GetDouble("interface.tab_shortcut_delay", 700);
@@ -304,6 +334,23 @@
         // Runtime font enumeration requires a mounted UIRoot.
         SystemFontCatalog.Refresh(Root);
         FontOptions = BuildFontOptions();
+        RefreshIconThemes();
+    }
+
+    void RefreshIconThemes()
+    {
+        var themes = new List<IconThemeInfo>(DesktopIconTheme.ScanThemes());
+        string current = Reactive.Untrack(() => ProgramIconTheme);
+        bool found = false;
+        foreach (var theme in themes)
+        {
+            if (!string.Equals(theme.Id, current, StringComparison.OrdinalIgnoreCase)) continue;
+            found = true;
+            break;
+        }
+        if (!found && !string.IsNullOrWhiteSpace(current))
+            themes.Add(new IconThemeInfo(current, current, false, null));
+        IconThemes = themes;
     }
 
     /// <summary>"System UI" plus the installed families, keeping the persisted value selectable.</summary>
@@ -432,6 +479,25 @@
         ShellIconTheme = value;
         SettingsStore.SetString("interface.shell_icon_theme", value);
         SettingsBridge.ApplyCommon?.Invoke();
+    }
+    void SetProgramIconTheme(string value)
+    {
+        ProgramIconTheme = value ?? string.Empty;
+        SettingsStore.SetString(DesktopIconTheme.SettingKey, ProgramIconTheme);
+        SettingsBridge.ApplyProgramIcons?.Invoke();
+    }
+    void ScanIconThemes()
+    {
+        DesktopIconTheme.InvalidateCache();
+        RefreshIconThemes();
+        IconThemeScanStatus = TFormat("Found {0} icon themes", IconThemes.Count);
+        SettingsBridge.ApplyProgramIcons?.Invoke();
+    }
+    string ThemeLabel(IconThemeInfo theme)
+    {
+        if (theme.Id == DesktopIconTheme.DefaultThemeId) return T("Default (MacTahoe)");
+        if (theme.Id == DesktopIconTheme.NoneThemeId) return T("None");
+        return theme.Name;
     }
     void SetKeepGoToTab(bool value)
     {

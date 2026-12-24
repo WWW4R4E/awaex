@@ -30,8 +30,30 @@
                     <div class="awaex-set-row" data-setting-id="themes.appearance.use_system_accent_color">
                         <text class="awaex-set-label">@T("Use System Accent Color")</text>
                         <div class="awaex-set-control">
-                            <span class="bg-blue-500 awaex-set-swatch"></span>
+                            <span class="@AccentPreviewClass"></span>
                             <Switch Checked="@UseSystemAccentColor" CheckedChanged="SetUseSystemAccentColor" />
+                        </div>
+                    </div>
+                }
+                @if (SettingsVisibility.IsVisible("themes.appearance.accent_color"))
+                {
+                    <div class="awaex-set-row" data-setting-id="themes.appearance.accent_color">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("Accent Color")</text>
+                            <text class="awaex-set-hint">@T("Choose an accent color for the interface.")</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            <div class="@AccentPaletteClass" role="group" aria-label="@T("Accent Color")">
+                                @foreach (var choice in ThemePalette.AccentChoices)
+                                {
+                                    <div @key="choice.Value" class="@AccentSwatchClass(choice)" @onclick="() => SetAccentColor(choice.Value)" aria-label="@T(choice.Label)" title="@T(choice.Label)">
+                                        @if (IsAccentSelected(choice.Value))
+                                        {
+                                            <Icon Document="@LucideIcons.Check" Size="12px" />
+                                        }
+                                    </div>
+                                }
+                            </div>
                         </div>
                     </div>
                 }
@@ -203,6 +225,7 @@
 
     [State] string _appearance = SettingsStore.GetString(ThemePalette.KeyAppearance, "Auto");
     [State] bool _useSystemAccentColor = SettingsStore.GetBool("themes.use_system_accent_color", true);
+    [State] string _accentColor = ThemePalette.AccentColorSetting;
     [State] bool _adaptiveColorPalette = SettingsStore.GetBool("themes.adaptive_color_palette", true);
     [State] bool _useTransparentBackground = SettingsStore.GetBool("themes.use_transparent_background", true);
     [State] string _windowBackdrop = SettingsStore.GetString("themes.window_backdrop", "Acrylic");
@@ -224,6 +247,33 @@
         Appearance = value ?? string.Empty;
         ThemePalette.SetAppearance(Appearance);
         if (Root is not null) ShadcnTheme.SetDark(Root, CommonSettings.ResolveDark());
+    }
+
+    [Computed] string AccentPreviewClass
+    {
+        get
+        {
+            foreach (var choice in ThemePalette.AccentChoices)
+                if (string.Equals(choice.Value, AccentColor, StringComparison.OrdinalIgnoreCase))
+                    return "awaex-set-swatch " + (choice.Value == ThemePalette.AccentThemeValue ? "bg-blue-500" : choice.SwatchClass);
+            return "awaex-set-swatch bg-blue-500";
+        }
+    }
+
+    [Computed] string AccentPaletteClass =>
+        "awaex-accent-palette" + (UseSystemAccentColor ? " awaex-accent-palette-disabled" : string.Empty);
+
+    bool IsAccentSelected(string value) => string.Equals(AccentColor, value, StringComparison.OrdinalIgnoreCase);
+
+    string AccentSwatchClass(ThemePalette.AccentChoice choice) =>
+        "awaex-accent-swatch " + (choice.Value == ThemePalette.AccentThemeValue ? "awaex-accent-swatch-theme" : choice.SwatchClass) +
+        (IsAccentSelected(choice.Value) ? " awaex-accent-swatch-active" : string.Empty);
+
+    void SetAccentColor(string value)
+    {
+        if (UseSystemAccentColor) return;
+        ThemePalette.SetAccentColor(value);
+        AccentColor = ThemePalette.AccentColorSetting;
     }
 
     void SetUseSystemAccentColor(bool value)

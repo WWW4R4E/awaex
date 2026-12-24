@@ -266,7 +266,9 @@ public static class LocalizedStrings
 		["Sidebar Text Size"] = "侧栏文字大小",
 		["Boomer Mode"] = "放大模式",
 		["Tabs"] = "标签",
+		["Sidebar / Tabs"] = "侧栏 / 标签",
 		["Tab Placement"] = "标签位置",
+		["Sidebar / Tab Placement"] = "侧栏 / 标签位置",
 		["Hiding the sidebar moves the tabs to the bar above the terminal. Left/Right keep the sidebar; Top/Bottom fold it."] =
 			"隐藏侧栏时标签会移到终端上方的栏中。左/右保留侧栏；上/下会折叠侧栏。",
 		["Toolbar Behavior"] = "工具栏行为",
@@ -352,6 +354,8 @@ public static class LocalizedStrings
 		// ── 主题 ──
 		["Appearance"] = "外观",
 		["Use System Accent Color"] = "使用系统强调色",
+		["Accent Color"] = "强调色",
+		["Choose an accent color for the interface."] = "选择界面的强调色。",
 		["Adaptive Color Palette"] = "自适应调色板",
 		["Use Transparent Background"] = "使用透明背景",
 		["Window Backdrop"] = "窗口背景材质",
@@ -425,6 +429,9 @@ public static class LocalizedStrings
 		["Black"] = "黑色",
 		["Purple"] = "紫色",
 		["Red"] = "红色",
+		["Rose"] = "玫瑰红",
+		["Yellow"] = "黄色",
+		["Violet"] = "紫罗兰",
 		["Uploads"] = "上传",
 		["Files to upload at once"] = "同时上传文件数",
 		["Compose Input"] = "组合输入",
@@ -482,6 +489,14 @@ public static class LocalizedStrings
 		["Choose which OSC 7501 Program Status states raise an alert when a program changes state."] =
 			"选择程序状态变化时哪些 OSC 7501 状态会触发提醒。",
 		["Delivery"] = "通知方式",
+		["In-App Notifications"] = "应用内通知",
+		["Notification position"] = "通知位置",
+		["Displayed top left"] = "显示在左上角",
+		["Displayed top center"] = "显示在顶部居中",
+		["Displayed top right"] = "显示在右上角",
+		["Displayed bottom left"] = "显示在左下角",
+		["Displayed bottom center"] = "显示在底部居中",
+		["Displayed bottom right"] = "显示在右下角",
 		["System Notifications"] = "系统通知",
 		["System notifications"] = "系统通知",
 		["Show system notifications"] = "显示系统通知",
@@ -561,8 +576,8 @@ public static class LocalizedStrings
 		["This server's API revision is not compatible with awaex."] = "此服务器的 API 版本与 awaex 不兼容。",
 		["Checking server API revision…"] = "正在检查服务器 API 版本…",
 		["Executable Path"] = "可执行文件路径",
-		["The rex executable Rex runs for the local server and SSH hosts. Empty uses the default server that comes with Rex."] =
-			"Rex 用于本地服务器和 SSH 主机的 rex 可执行文件。留空则使用随 Rex 提供的默认服务器。",
+		["The rex executable used for the local server and SSH hosts. Leave empty to use the default rex bundled with Rex."] =
+			"本地服务器和 SSH 主机使用的 rex 可执行文件。留空则使用 Rex 自带的默认 rex。",
 		["Server Channel"] = "服务器通道",
 		["The server that comes with Rex."] = "随 Rex 提供的服务器。",
 		["The stable release channel."] = "稳定版发布通道。",
@@ -759,5 +774,11 @@ public static class LocalizedStrings
         ["Blocked sound"] = "阻塞提示音",
         ["Error sound"] = "错误提示音",
         ["Done sound"] = "完成提示音",
+        ["Program icon theme"] = "程序图标主题",
+        ["Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon. Shell icon theme overrides shell windows with shell icons instead of MacTahoe icons."] = "Default 优先使用内置 MacTahoe 图标，找不到时使用应用图标，最后回退到终端图标。选择 Shell 图标主题后，Shell 窗口使用 Shell 图标而不使用 MacTahoe 图标。",
+        ["Scan icon libraries"] = "扫描图标库",
+        ["Found {0} icon themes"] = "找到 {0} 套图标主题",
+        ["Default (MacTahoe)"] = "Default（MacTahoe）",
+        ["None"] = "无",
 	};
 }

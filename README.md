@@ -33,6 +33,26 @@ dotnet run --project src/awaex.Desktop
 
 其余终端按键直接转发给 Rex，服务端 `init.lua` 的单键绑定优先于本地快捷键。
 
+## 图标
+
+侧栏和标签页的程序图标默认使用项目内置的完整 [MacTahoe Icon Theme](https://github.com/vinceliuice/MacTahoe-icon-theme) 应用图标集（`src/awaex/Assets/icons/MacTahoe/apps/`，含全部应用图标及其别名映射）。这些图标来自 vinceliuice 的 MacTahoe Icon Theme，按 GPL-3.0 许可分发，原始许可与作者信息见同目录下的 `COPYING` 和 `AUTHORS`。
+
+同时会从系统文件中查找更合适的图标，来源包括：
+
+- 应用自己携带的图标目录，例如 Zed 的 external-agent registry 图标（`~/.local/share/zed/external_agents/registry/icons` 中的 Claude、Codex、OpenCode、Cursor、Gemini 等），以及其他应用数据目录下的 `icons` 文件夹；
+- `.desktop` 桌面入口里的 `Icon=` 配置，搜索 `~/.local/share/applications`、`/usr/local/share/applications`、`/usr/share/applications`；
+- 已安装的 freedesktop 桌面图标主题（如 La Capitaine、McMojave Circle、Papirus、Adwaita、hicolor 等），搜索 `~/.local/share/icons`、`~/.icons` 以及 `$XDG_DATA_DIRS/icons`。
+
+在 **设置 ▸ Interface ▸ Tabs ▸ Program icon theme** 中可以：
+
+- 选择 **Default (MacTahoe)**：优先使用内置 MacTahoe 图标，找不到时使用应用图标，最后回退到终端图标；
+- 选择 **Shell 图标主题** 的 Nerd Font / Minimal：Shell 窗口改用对应 Shell 图标，不使用 MacTahoe 图标；
+- 选择 **None**：不使用程序图标主题，回退显示终端图标；
+- 点击 **Scan icon libraries** 扫描本机已安装的 freedesktop 图标主题，并从结果中选择指定主题；
+- 选择会保存到 `settings.json` 并立即刷新侧栏/标签页图标。
+
+如果完全找不到图标，会回退显示终端图标。系统主题与应用图标的版权和许可归各自项目所有。
+
 ## 开发
 
 ```bash

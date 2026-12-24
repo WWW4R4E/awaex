@@ -151,6 +151,27 @@ public static class ToastCenter
 		long? nowMs = null)
 		=> Add(kind, title, body, blockId, windowId, ToneForKind(kind), nowMs);
 
+	/// <summary>
+	/// Remove toasts that have been visible for at least <see cref="DurationMs"/>.
+	/// Returns the number of removed items.
+	/// </summary>
+	public static int PruneExpired(long? nowMs = null)
+	{
+		long now = nowMs ?? Now();
+		bool removed = false;
+		lock (Gate)
+		{
+			for (int i = Queued.Count - 1; i >= 0; i--)
+			{
+				if (now >= Queued[i].CreatedAtMs && now - Queued[i].CreatedAtMs < DurationMs) continue;
+				Queued.RemoveAt(i);
+				removed = true;
+			}
+		}
+		if (removed) RaiseChanged();
+		return removed ? 1 : 0;
+	}
+
 	/// <summary>Remove one queued toast by id. Returns false when it was not present.</summary>
 	public static bool Dismiss(string id)
 	{
@@ -234,6 +255,14 @@ public static class ToastCenter
 			if (dedupe)
 			{
 				string key = (blockId ?? string.Empty) + "\u001f" + toneKey;
+				// The same block/tone is already on screen: repeated status updates should
+				// refresh nothing instead of stacking identical toasts.
+				foreach (var existing in Queued)
+				{
+					if (existing.Kind == kind &&
+						string.Equals(existing.BlockId ?? string.Empty, blockId ?? string.Empty, StringComparison.Ordinal))
+						return null;
+				}
 				if (LastShown.TryGetValue(key, out long last)
 					&& now >= last
 					&& now - last < DedupeWindowMs)

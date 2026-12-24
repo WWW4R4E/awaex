@@ -191,7 +191,7 @@
         var prefs = AppPreferences.Load(Platform);
         Reactive.Batch(() =>
         {
-            Location = SettingsStore.GetString("general.location", AppInstallInfo.Location);
+            Location = AppInstallInfo.Location;
             Dark = prefs.Dark;
             Endpoint = prefs.Endpoint;
         });

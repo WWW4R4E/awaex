@@ -30,7 +30,7 @@ public sealed class App : Application
 	// 只在桌面端生效；未设置的标题默认取程序集名，窗口默认居中
 	protected override void ConfigureMainWindow(WindowOptions options)
 	{
-		options.Title = "awaex · Rex";
+		options.Title = "awaex";
 		options.Size = new Size(1200, 780);
 		WindowAppearance.Configure(options);
 	}

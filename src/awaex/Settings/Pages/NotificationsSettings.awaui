@@ -184,6 +184,36 @@
             }
         </div>
     }
+    @if (SettingsVisibility.IsVisible("notifications.in-app"))
+    {
+        <div class="awaex-set-section">
+            <text class="awaex-set-section-title">@T("In-App Notifications")</text>
+            <div class="awaex-set-group">
+                @if (SettingsVisibility.IsVisible("notifications.in-app.position"))
+                {
+                    <div class="awaex-set-row" data-setting-id="notifications.in-app.position">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <text class="awaex-set-label">@T("Notification position")</text>
+                            <text class="awaex-set-hint">@T(ToastPositionSummary)</text>
+                        </div>
+                        <div class="awaex-set-control">
+                            <div class="awaex-notif-position-grid" role="group" aria-label="@T("Notification position")">
+                                @foreach (var position in ToastPositions)
+                                {
+                                    <div @key="position.Value" class="@ToastPositionCellClass(position.Value)" @onclick="() => SetToastPosition(position.Value)" aria-label="@T(position.Label)" title="@T(position.Label)">
+                                        @if (ToastPosition == position.Value)
+                                        {
+                                            <Icon Document="@LucideIcons.Check" Size="12px" />
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
     @if (SettingsVisibility.IsVisible("notifications.delivery"))
     {
         <div class="awaex-set-section">
@@ -226,27 +256,6 @@
                         </div>
                     </div>
                 }
-                @if (SettingsVisibility.IsVisible("notifications.delivery.toast_position"))
-                {
-                    <div class="awaex-set-row" data-setting-id="notifications.delivery.toast_position">
-                        <text class="awaex-set-label">@T("Toast position")</text>
-                        <div class="awaex-set-control">
-                            <Select Value="@ToastPosition" ValueChanged="SetToastPosition">
-                                <SelectTrigger Class="awaex-set-select">
-                                    <SelectValue Placeholder="@T("Bottom Right")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="TopLeft">@T("Top Left")</SelectItem>
-                                    <SelectItem Value="TopCenter">@T("Top Center")</SelectItem>
-                                    <SelectItem Value="TopRight">@T("Top Right")</SelectItem>
-                                    <SelectItem Value="BottomLeft">@T("Bottom Left")</SelectItem>
-                                    <SelectItem Value="BottomCenter">@T("Bottom Center")</SelectItem>
-                                    <SelectItem Value="BottomRight">@T("Bottom Right")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                }
             </div>
             @if (SettingsVisibility.IsVisible("notifications.delivery.hints"))
             {
@@ -277,7 +286,31 @@
     [State] bool _badgeTaskbarIcon = SettingsStore.GetBool(NotificationSettings.KeyBadgeTaskbarIcon, true);
     [State] bool _terminalNotifications = SettingsStore.GetBool(NotificationSettings.KeyTerminalNotifications, true);
     [State] bool _sound = SettingsStore.GetBool(NotificationSettings.KeyLegacySound, false);
-    [State] string _toastPosition = SettingsStore.GetString(NotificationSettings.KeyLegacyToastPosition, "BottomRight");
+    [State] string _toastPosition = ToastCenter.ToPosition(
+        SettingsStore.GetString(NotificationSettings.KeyLegacyToastPosition, "BottomRight")).ToString();
+
+    static readonly (string Value, string Label, string Summary)[] ToastPositions =
+    [
+        ("TopLeft", "Top Left", "Displayed top left"),
+        ("TopCenter", "Top Center", "Displayed top center"),
+        ("TopRight", "Top Right", "Displayed top right"),
+        ("BottomLeft", "Bottom Left", "Displayed bottom left"),
+        ("BottomCenter", "Bottom Center", "Displayed bottom center"),
+        ("BottomRight", "Bottom Right", "Displayed bottom right"),
+    ];
+
+    [Computed] string ToastPositionSummary
+    {
+        get
+        {
+            foreach (var position in ToastPositions)
+                if (position.Value == ToastPosition) return position.Summary;
+            return "Displayed bottom right";
+        }
+    }
+
+    string ToastPositionCellClass(string value) =>
+        "awaex-notif-position-cell" + (ToastPosition == value ? " awaex-notif-position-cell-active" : string.Empty);
 
     void Refresh()
     {
@@ -400,8 +433,9 @@
 
     void SetToastPosition(string value)
     {
-        ToastPosition = value;
-        SettingsStore.SetString(NotificationSettings.KeyLegacyToastPosition, value);
+        string normalized = ToastCenter.ToPosition(value).ToString();
+        ToastPosition = normalized;
+        SettingsStore.SetString(NotificationSettings.KeyLegacyToastPosition, normalized);
         Refresh();
     }
 

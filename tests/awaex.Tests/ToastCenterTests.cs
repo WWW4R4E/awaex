@@ -175,10 +175,13 @@ public sealed class ToastCenterTests
 			now = 2500;
 			Assert.Null(ToastCenter.Show("blocked", "Need input", "Approve?", "block-1", "win-1"));
 
-			now = 4000; // exactly 3000ms after the first show → allowed again
+			now = 4000; // outside the dedupe window, but the first toast is still on screen
+			Assert.Null(ToastCenter.Show("blocked", "Need input", "Approve?", "block-1", "win-1"));
+			Assert.True(ToastCenter.Dismiss(first!.Id));
+
 			var second = ToastCenter.Show("blocked", "Need input", "Approve?", "block-1", "win-1");
 			Assert.NotNull(second);
-			Assert.NotEqual(first!.Id, second!.Id);
+			Assert.NotEqual(first.Id, second!.Id);
 
 			now = 4100;
 			Assert.NotNull(ToastCenter.Show("error", "Boom", "exit 1", "block-1", "win-1"));
@@ -200,7 +203,52 @@ public sealed class ToastCenterTests
 			Assert.NotNull(first);
 			Assert.Equal(500, first!.CreatedAtMs);
 			Assert.Null(ToastCenter.Show("working", "Compiling", null, "b1", "w1", 3499));
+			Assert.True(ToastCenter.Dismiss(first.Id));
 			Assert.NotNull(ToastCenter.Show("working", "Compiling", null, "b1", "w1", 3500));
+		}
+		finally
+		{
+			ToastCenter.Reset();
+		}
+	}
+
+	[Fact]
+	public void PruneExpired_removes_toasts_after_duration()
+	{
+		ToastCenter.Reset();
+		try
+		{
+			long now = 1000;
+			ToastCenter.Clock = () => now;
+			var working = ToastCenter.Show("working", "awaex · Working", "Running", "b1", "w1");
+			Assert.NotNull(working);
+
+			now = 1000 + ToastCenter.DurationMs - 1;
+			ToastCenter.PruneExpired();
+			Assert.Single(ToastCenter.Items);
+
+			now = 1000 + ToastCenter.DurationMs;
+			ToastCenter.PruneExpired();
+			Assert.Empty(ToastCenter.Items);
+		}
+		finally
+		{
+			ToastCenter.Reset();
+		}
+	}
+
+	[Fact]
+	public void Repeated_working_status_does_not_stack_duplicate_toasts()
+	{
+		ToastCenter.Reset();
+		try
+		{
+			long now = 1000;
+			ToastCenter.Clock = () => now;
+			Assert.NotNull(ToastCenter.Show("working", "awaex · Working", "Running", "b1", "w1"));
+			now = 5000; // past the dedupe window while the first toast is still queued
+			Assert.Null(ToastCenter.Show("working", "awaex · Working", "Running", "b1", "w1"));
+			Assert.Single(ToastCenter.Items);
 		}
 		finally
 		{

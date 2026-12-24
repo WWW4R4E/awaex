@@ -157,7 +157,7 @@ public sealed class TrayService : IDisposable
 
 			var icon = _platform.Tray.Create();
 			icon.Icon = AppIcon.Bitmap;
-			icon.ToolTip = "awaex · Rex";
+			icon.ToolTip = "awaex";
 			icon.Title = "awaex";
 			icon.IsTemplateIcon = true;
 			icon.ClickBehavior = TrayIconClickBehavior.ClickOpensActionRightClickOpensMenu;

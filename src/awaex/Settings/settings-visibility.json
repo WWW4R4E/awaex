@@ -12,7 +12,6 @@
 		"remote-hosts.hosts.refresh": "Remote Hosts uses the Add Remote Host… button instead.",
 		"notifications.general.enable_notifications": "Rex Notifications layout keeps the master switch on; Terminal Bell / Program Status / System Notifications are the visible controls.",
 		"notifications.delivery.sound": "Per-state sound dropdowns replace the legacy Sound toggle.",
-		"notifications.delivery.toast_position": "In-app toast corner stays functional for existing installs but is hidden to match the Rex Notifications page.",
 		"notifications.events.hints": "Rex Notifications page does not show explanatory hints.",
 		"notifications.delivery.hints": "Rex Notifications page does not show explanatory hints.",
 		"general.updates": "更新设置不属于 General",

@@ -346,6 +346,30 @@ body {
 	color: #9ca3af;
 }
 
+.awaex-session-mark {
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
+}
+
+.awaex-shell-glyph {
+	font-size: 12px;
+	line-height: 1;
+}
+
+[data-awaex-tab-icon-color="Never"] .awaex-session-icon {
+	color: var(--muted-foreground) !important;
+	filter: grayscale(1);
+	opacity: 0.75;
+}
+
+[data-awaex-tab-icon-color="Active Only"] .awaex-session-window:not(.awaex-session-window-active) .awaex-session-icon,
+[data-awaex-tab-icon-color="Active Only"] .awaex-topbar-tab:not(.awaex-topbar-tab-active) .awaex-session-icon {
+	color: var(--muted-foreground) !important;
+	filter: grayscale(1);
+	opacity: 0.75;
+}
+
 .awaex-session-icon-shell {
 	color: #4ade80;
 }
@@ -554,6 +578,8 @@ body {
 }
 
 .awaex-set-row[data-settings-focus="true"] {
+	margin: 4px 0;
+	padding: 10px 12px;
 	border-radius: 6px;
 	background: rgba(127, 127, 127, 0.16);
 	box-shadow: inset 2px 0 0 var(--ring), inset 0 0 0 1px var(--ring);
@@ -591,6 +617,17 @@ body {
 	min-width: 0;
 	max-width: 100%;
 	box-sizing: border-box;
+}
+
+/* Path pickers need room for long absolute paths plus a fixed browse button. */
+.awaex-set-path-control {
+	flex: 1 1 320px;
+	max-width: 420px;
+}
+
+.awaex-set-path-control .awaex-set-select {
+	flex: 1 1 0;
+	width: auto;
 }
 
 .awaex-set-size-control {
@@ -723,6 +760,79 @@ body {
 	height: 14px;
 	border-radius: 3px;
 	flex-shrink: 0;
+}
+
+/* Accent color palette (shown when "Use System Accent Color" is off). */
+.awaex-accent-palette {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.awaex-accent-palette-disabled {
+	opacity: 0.45;
+	pointer-events: none;
+}
+
+.awaex-accent-swatch {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 9999px;
+	color: #ffffff;
+	cursor: pointer;
+	box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+}
+
+.awaex-accent-swatch:hover {
+	filter: brightness(1.12);
+}
+
+.awaex-accent-swatch-theme {
+	background: var(--primary);
+}
+
+.awaex-accent-swatch-active {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+/* In-app notification position picker (2x3 screen corner grid). */
+.awaex-notif-position-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 32px);
+	grid-template-rows: repeat(2, 14px);
+	gap: 6px;
+	padding: 10px 12px;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: rgba(127, 127, 127, 0.12);
+}
+
+.awaex-notif-position-cell {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 9999px;
+	background: rgba(127, 127, 127, 0.24);
+	color: #ffffff;
+	cursor: pointer;
+}
+
+.awaex-notif-position-cell:hover {
+	background: rgba(127, 127, 127, 0.38);
+}
+
+.awaex-notif-position-cell-active {
+	background: var(--primary);
+}
+
+.awaex-notif-position-cell-active:hover {
+	background: var(--primary);
 }
 
 .awaex-set-control .awaex-set-hex {

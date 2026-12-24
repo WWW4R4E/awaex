@@ -106,11 +106,11 @@ public sealed class WindowAppearanceTests
 	public void AppTitleBar_renders_native_caption_regions()
 	{
 		var root = new UIRoot();
-		root.Mount(new AppTitleBar { Mode = "Expanded", Title = "pwsh ~\\Desktop\\awaex - Rex" });
+		root.Mount(new AppTitleBar { Mode = "Expanded", Title = "pwsh ~\\Desktop\\awaex" });
 		root.RunFrame();
 
 		var text = root.RootElement.TextContent;
-		Assert.Contains("pwsh ~\\Desktop\\awaex - Rex", text);
+		Assert.Contains("pwsh ~\\Desktop\\awaex", text);
 		Assert.True(HasRegion(root.RootElement, "caption"));
 		Assert.True(HasRegion(root.RootElement, "sysmenu"));
 		Assert.True(HasRegion(root.RootElement, "minimize"));
@@ -132,19 +132,19 @@ public sealed class WindowAppearanceTests
 
 		Assert.False(HasRegion(root.RootElement, "minimize"));
 		Assert.False(HasRegion(root.RootElement, "close"));
-		Assert.DoesNotContain("awaex · Rex", root.RootElement.TextContent);
+		Assert.DoesNotContain("awaex", root.RootElement.TextContent);
 	}
 
 	[Fact]
 	public void AppTitleBar_default_mode_hides_expanded_title()
 	{
 		var root = new UIRoot();
-		root.Mount(new AppTitleBar { Title = "pwsh ~\\Desktop\\awaex - Rex" });
+		root.Mount(new AppTitleBar { Title = "pwsh ~\\Desktop\\awaex" });
 		root.RunFrame();
 
 		Assert.True(HasRegion(root.RootElement, "sysmenu"));
 		Assert.True(HasRegion(root.RootElement, "maximize"));
-		Assert.DoesNotContain("pwsh ~\\Desktop\\awaex - Rex", root.RootElement.TextContent);
+		Assert.DoesNotContain("pwsh ~\\Desktop\\awaex", root.RootElement.TextContent);
 		Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains("awaex-titlebar-palette")));
 	}
 

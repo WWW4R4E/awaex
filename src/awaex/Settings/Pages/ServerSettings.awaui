@@ -99,11 +99,11 @@
                     <div class="awaex-set-row" data-setting-id="server.server-version.executable_path">
                         <div class="flex min-w-0 flex-col gap-1">
                             <text class="awaex-set-label">@T("Executable Path")</text>
-                            <text class="awaex-set-hint">@T("The rex executable Rex runs for the local server and SSH hosts. Empty uses the default server that comes with Rex.")</text>
+                            <text class="awaex-set-hint">@T("The rex executable used for the local server and SSH hosts. Leave empty to use the default rex bundled with Rex.")</text>
                         </div>
-                        <div class="min-w-0 flex items-center gap-1 awaex-set-control">
-                            <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@BundledPath" Class="min-w-0 font-mono text-xs awaex-set-select" />
-                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
+                        <div class="min-w-0 flex items-center gap-1 awaex-set-control awaex-set-path-control">
+                            <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@BundledPath" Class="min-w-0 flex-1 font-mono text-xs awaex-set-select" />
+                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="shrink-0" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
                                 <Icon Document="@LucideIcons.Folder" Size="16px" />
                             </Button>
                         </div>

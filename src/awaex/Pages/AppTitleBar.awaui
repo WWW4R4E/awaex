@@ -96,7 +96,7 @@
     const string GlyphClose = "\uE8BB";    // ChromeClose
 
     /// <summary>Window caption text.</summary>
-    public string Title { get; set; } = "awaex · Rex";
+    public string Title { get; set; } = "awaex";
 
     /// <summary>Default | Expanded | Compact (from interface.titlebar_mode; legacy Hidden still works).</summary>
     public string Mode { get; set; } = "Default";

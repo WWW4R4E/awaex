@@ -44,6 +44,8 @@ public static class ThemePalette
 	public const string KeyAppearance = "themes.appearance";
 	public const string KeyLightTheme = "themes.light_theme";
 	public const string KeyDarkTheme = "themes.dark_theme";
+	public const string KeyAccentColor = "themes.accent_color";
+	public const string AccentThemeValue = "Theme";
 	const string LegacyKeySelected = "themes.selected";
 	const string DefaultLight = "default-light";
 	const string DefaultDark = "default-dark";
@@ -101,6 +103,22 @@ public static class ThemePalette
 			"awaex-set-swatch bg-red-400", CoolDots, "awaex-hello-preview-dracula", CoolSwatches),
 		new("gruvbox", "Gruvbox", true, "bg-stone-900 text-orange-100", WarmDarkChip,
 			"awaex-set-swatch bg-orange-400", WarmDarkDots, "awaex-hello-preview-gruvbox", WarmDarkSwatches),
+	];
+
+	/// <summary>One clickable swatch in the custom accent palette.</summary>
+	public sealed record AccentChoice(string Value, string Label, string SwatchClass);
+
+	/// <summary>Accent swatches offered when "Use System Accent Color" is off.</summary>
+	public static IReadOnlyList<AccentChoice> AccentChoices { get; } =
+	[
+		new(AccentThemeValue, "Theme", "awaex-accent-swatch-theme"),
+		new("Red", "Red", "bg-red-500"),
+		new("Rose", "Rose", "bg-rose-500"),
+		new("Orange", "Orange", "bg-orange-500"),
+		new("Yellow", "Yellow", "bg-yellow-500"),
+		new("Green", "Green", "bg-green-500"),
+		new("Blue", "Blue", "bg-blue-500"),
+		new("Violet", "Violet", "bg-violet-500"),
 	];
 
 	public static IReadOnlyList<ThemeCard> LightCards { get; } = Filter(Cards, false);
@@ -204,6 +222,32 @@ public static class ThemePalette
 		ApplyLive();
 	}
 
+	/// <summary>Normalized custom accent value: "Theme" (follow theme card) or a Shadcn accent name.</summary>
+	public static string AccentColorSetting
+	{
+		get
+		{
+			string stored = SettingsStore.GetString(KeyAccentColor, AccentThemeValue);
+			return TryParseAccent(stored, out var accent) ? accent.ToString() : AccentThemeValue;
+		}
+	}
+
+	public static bool TryParseAccent(string? value, out ShadcnAccentColor accent)
+	{
+		accent = ShadcnAccentColor.Default;
+		if (string.IsNullOrWhiteSpace(value)) return false;
+		if (string.Equals(value, AccentThemeValue, StringComparison.OrdinalIgnoreCase)) return false;
+		return Enum.TryParse(value, true, out accent) && accent != ShadcnAccentColor.Default;
+	}
+
+	/// <summary>Pick a custom accent swatch; applies live to every mounted root.</summary>
+	public static void SetAccentColor(string? value)
+	{
+		string normalized = TryParseAccent(value, out var accent) ? accent.ToString() : AccentThemeValue;
+		SettingsStore.SetString(KeyAccentColor, normalized);
+		ApplyLive();
+	}
+
 	/// <summary>Push theme / appearance changes to all mounted roots and native window chrome.</summary>
 	public static void ApplyLive()
 	{
@@ -227,6 +271,8 @@ public static class ThemePalette
 			double opacity = Math.Clamp(SettingsStore.GetDouble("themes.background_opacity", 0.70), 0, 1);
 
 			var (baseColor, accentColor) = PaletteFor(selected);
+			if (TryParseAccent(SettingsStore.GetString(KeyAccentColor, AccentThemeValue), out var customAccent))
+				accentColor = customAccent;
 			bool systemAccentUsed = false;
 			if (preferSystemAccent)
 			{

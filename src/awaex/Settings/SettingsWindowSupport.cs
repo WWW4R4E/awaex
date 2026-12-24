@@ -102,6 +102,8 @@ public static class SettingsBridge
 	public static Action? ApplyCommon { get; set; }
 	/// <summary>Shared terminal / app options → active terminal session & canvas.</summary>
 	public static Action<CommonSettings.TerminalOptions>? ApplyTerminalOptions { get; set; }
+	/// <summary>Program icon theme selection → clear icon caches and refresh tab/sidebar icons.</summary>
+	public static Action? ApplyProgramIcons { get; set; }
 	/// <summary>Settings ▸ Interface ▸ App tray switches → live system tray icon & close behavior.</summary>
 	public static Action? ApplyTray { get; set; }
 	public static Func<string>? GetStatusText { get; set; }

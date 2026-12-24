@@ -24,6 +24,8 @@
   <ItemGroup>
     <AwAUITailwindStylesheet Include="Styles/app.css" />
     <EmbeddedResource Include="Assets/app-icon.png" LogicalName="awaex.Assets.app-icon.png" />
+    <EmbeddedResource Include="Assets/icons/MacTahoe/apps/*.svg" LogicalName="awaex.Assets.icons.MacTahoe.apps.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/icons/MacTahoe/apps/index.tsv" LogicalName="awaex.Assets.icons.MacTahoe.apps.index.tsv" />
     <EmbeddedResource Include="Settings/settings-visibility.json" LogicalName="awaex.Settings.settings-visibility.json" />
   </ItemGroup>
 </Project>

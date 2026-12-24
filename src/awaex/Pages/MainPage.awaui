@@ -38,7 +38,27 @@
                         {
                             var w = Windows[i];
                             <div @key="w.Id" class="@TopTabClass(w.Id)" @onclick="() => OnWindowClick(w.Id)" aria-label="@WindowPresentation.TitleParts(w).Main">
-                                <span class="@IconClass(w)">@IconGlyph(w)</span>
+                                <span class="@IconClass(w)">
+                                    @if (ShellGlyph(w) is { } shellGlyph)
+                                    {
+                                        <text class="awaex-shell-glyph">@shellGlyph</text>
+                                    }
+                                    else if (ThemeProgramIcon(w) is { } themeIcon)
+                                    {
+                                        @if (themeIcon.Vector is not null)
+                                        {
+                                            <Icon Document="@themeIcon.Vector" Size="16px" />
+                                        }
+                                        else if (themeIcon.Image is not null)
+                                        {
+                                            <img src="@themeIcon.Image" class="awaex-session-mark" alt="" />
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <Icon Document="@SettingsIcons.Terminal" Size="14px" />
+                                    }
+                                </span>
                                 <text class="min-w-0 flex-1 truncate text-xs">@WindowPresentation.TitleParts(w).Main</text>
                                 <span class="awaex-tab-shortcut-badge">@(i < 8 ? (i + 1).ToString() : "9")</span>
                                 @if (w.Status is not null)
@@ -180,7 +200,7 @@
                         {
                             <div @key="WelcomeTabKey" class="@WelcomeRowClass" @onclick="SelectWelcomeTab">
                                 <Icon Document="@SettingsIcons.Terminal" Size="12px" />
-                                <text class="min-w-0 flex-1 truncate text-sm">Welcome, @Environment.UserName</text>
+                                <text class="min-w-0 flex-1 truncate">Welcome, @Environment.UserName</text>
                                 <div class="awaex-welcome-close" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
                             </div>
                         }
@@ -188,13 +208,33 @@
                         {
                             <div @key="g.Id" class="awaex-session-group">
                                 <div class="@SessionHeaderClass(g)" @onclick="() => ActivateSession(g.Id)">
-                                    <text class="min-w-0 truncate text-sm">@g.Label</text>
+                                    <text class="min-w-0 truncate">@g.Label</text>
                                 </div>
                                 @foreach (var w in g.Windows)
                                 {
                                     <div @key="w.Id" class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSessionWindowClick(g.Id, w.Id)">
-                                        <span class="@IconClass(w)">@IconGlyph(w)</span>
-                                        <text class="min-w-0 flex-1 truncate text-sm">@WindowPresentation.TitleParts(w).Main</text>
+                                        <span class="@IconClass(w)">
+                                    @if (ShellGlyph(w) is { } shellGlyph)
+                                    {
+                                        <text class="awaex-shell-glyph">@shellGlyph</text>
+                                    }
+                                    else if (ThemeProgramIcon(w) is { } themeIcon)
+                                    {
+                                        @if (themeIcon.Vector is not null)
+                                        {
+                                            <Icon Document="@themeIcon.Vector" Size="16px" />
+                                        }
+                                        else if (themeIcon.Image is not null)
+                                        {
+                                            <img src="@themeIcon.Image" class="awaex-session-mark" alt="" />
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <Icon Document="@SettingsIcons.Terminal" Size="14px" />
+                                    }
+                                </span>
+                                        <text class="min-w-0 flex-1 truncate">@WindowPresentation.TitleParts(w).Main</text>
                                         @if (w.Status is not null)
                                         {
                                             <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
@@ -287,7 +327,7 @@
         </div>
     }
     @* 应用内 toast（Shadcn Toaster）；OSC 7501 / Agent 活动与系统通知并行触发。 *@
-    <ToastHost Store="@_toastStore" Position="@ToastCenter.Position" />
+    <ToastHost Store="@_toastStore" Position="@ToastPosition" />
 </div>
 
 @code {
@@ -303,6 +343,8 @@
     readonly Ref<Element> _dragGuide = new();
     readonly Ref<Element> _dockGuide = new();
     readonly ToastStore _toastStore = new ToastStore();
+    [State] string _toastPositionSetting = SettingsStore.GetString(ToastCenter.PositionSettingKey, "BottomRight");
+    [Computed] ToasterPosition ToastPosition => ToastCenter.ToPosition(ToastPositionSetting);
     SessionController? _controller;
     TrayService? _trayService;
     AppPreferences _prefs = AppPreferences.Load();
@@ -363,6 +405,8 @@
     [State] string _actionHint = string.Empty;
     [State] bool _paletteOpen;
     [State] bool _activityOpen;
+    [State] int _programIconRevision;
+    [State] int _tabIconRevision;
     [State] bool _menuOpen;
     [State] bool _contextMenuOpen;
     [State] double _contextMenuX;
@@ -416,7 +460,7 @@
     [Computed] string TopbarClass => "awaex-topbar flex h-10 shrink-0 items-center gap-2 px-3" +
         (!SidebarOpen && TabPlacement == "Bottom" ? " awaex-topbar-below" : string.Empty);
 
-    /// <summary>Caption text for the extended title bar, e.g. <c>pwsh ~\Desktop\awaex - Rex</c>.</summary>
+    /// <summary>Caption text for the extended title bar, e.g. <c>pwsh ~\Desktop\awaex</c>.</summary>
     [Computed] string WindowTitleText
     {
         get
@@ -429,9 +473,9 @@
                 string label = process.Length > 0 ? process : WindowPresentation.TitleParts(w).Main;
                 string cwd = WindowPresentation.ShortPath(w.Cwd ?? string.Empty);
                 if (cwd.Length > 0) label += " " + cwd;
-                return badge + label + " - Rex";
+                return badge + label;
             }
-            return badge + "awaex · Rex";
+            return badge + "awaex";
         }
     }
 
@@ -561,7 +605,27 @@
 
     static string IconClass(RexWindowInfo w) => "awaex-session-icon awaex-session-icon-" + PrimaryChip(w).Kind;
 
-    static string IconGlyph(RexWindowInfo w) => PrimaryChip(w).Glyph;
+    string? ShellGlyph(RexWindowInfo w)
+    {
+        if (PrimaryChip(w).Kind != "shell") return null;
+        _ = TabIconRevision;
+        string mode = SettingsStore.GetString("interface.shell_icon_theme", "Default");
+        if (mode == "Nerd Font") return "\uf120";
+        if (mode == "Minimal") return ">_";
+        return null;
+    }
+
+    ResolvedProgramIcon? ThemeProgramIcon(RexWindowInfo w)
+    {
+        _ = ProgramIconRevision;
+        return DesktopIconTheme.Resolve(PrimaryChip(w).Kind, w.Process, w.Label, w.Title);
+    }
+
+    void OnProgramIconsChanged()
+    {
+        DesktopIconTheme.InvalidateCache();
+        ProgramIconRevision++;
+    }
 
     /// <summary>Agent activity tone is a separate dot from the connection dot.</summary>
     string ActivityDotClass(RexWindowInfo w)
@@ -655,6 +719,7 @@
         SettingsBridge.ApplyWindowAppearance = UpdateWindowAppearance;
         SettingsBridge.ApplyCommon = ApplyCommonFromSettings;
         SettingsBridge.ApplyTerminalOptions = ApplyTerminalOptionsFromSettings;
+        SettingsBridge.ApplyProgramIcons = OnProgramIconsChanged;
         SettingsBridge.GetStatusText = () => Reactive.Untrack(() => StatusMessage);
         AppServices.ShowTerminalNotification = ShowTerminalNotificationFromRex;
         HostBridge.Refresh = () => _controller.ListHostsAsync();
@@ -723,6 +788,8 @@
             SettingsBridge.ApplyCommon = null;
         if (SettingsBridge.ApplyTerminalOptions == ApplyTerminalOptionsFromSettings)
             SettingsBridge.ApplyTerminalOptions = null;
+        if (SettingsBridge.ApplyProgramIcons == OnProgramIconsChanged)
+            SettingsBridge.ApplyProgramIcons = null;
         SettingsBridge.ApplyTray = null;
         _trayService?.Dispose();
         _trayService = null;
@@ -922,7 +989,7 @@
         _ = NotificationSettingsVersion;
         try
         {
-            string title = ActivityBadgeText() + "awaex · Rex";
+            string title = ActivityBadgeText() + "awaex";
             if (HostWindow is not null) HostWindow.Title = title;
         }
         catch { /* Title is best-effort on headless / unsupported hosts. */ }
@@ -1084,8 +1151,10 @@
         {
             TabPlacement = placement;
             SidebarOpen = sidebarVisible;
+            ToastPositionSetting = SettingsStore.GetString(ToastCenter.PositionSettingKey, "BottomRight");
         });
         UpdateWindowAppearance();
+        TabIconRevision++;
         NotificationSettingsVersion++;
         PostToUi(UpdateTaskbarBadge);
         _controller?.InvalidateCanvases();

@@ -29,7 +29,7 @@ public sealed class TrayServiceTests
 			Assert.True(tray.IsActive);
 			var icon = Assert.Single(platform.TrayIcons.Icons);
 			Assert.Same(AppIcon.Bitmap, icon.Icon);
-			Assert.Equal("awaex · Rex", icon.ToolTip);
+			Assert.Equal("awaex", icon.ToolTip);
 			Assert.Equal(TrayIconClickBehavior.ClickOpensActionRightClickOpensMenu, icon.ClickBehavior);
 			Assert.Equal(4, icon.Menu!.Items.Count);
 

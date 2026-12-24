@@ -61,6 +61,7 @@ public static class WindowAppearance
 	/// <summary>Configure a window before Show(); creation-time options matter on X11.</summary>
 	public static void Configure(WindowOptions options)
 	{
+		options.AppId = "awaex";
 		options.Icon = AppIcon.Bitmap;
 		options.Decorations = WindowDecorations.ExtendClientArea;
 		options.Backdrop = UseBackdropBlur
