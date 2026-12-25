@@ -17,28 +17,30 @@
             {
                 <div class="@TopbarClass">
                     @* 会话名是打开会话切换器的按钮，折叠后仍可换会话。 *@
-                    <div class="flex h-[30px] max-w-[180px] shrink-0 cursor-pointer items-center gap-[6px] rounded-full bg-accent px-[10px] py-[0] text-accent-foreground awaex-topbar-session" @onclick="OpenSessionSwitcher" aria-label="切换会话">
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Class="h-[30px] max-w-[180px] shrink-0 justify-start gap-[6px] rounded-full bg-accent px-[10px] py-[0] text-accent-foreground awaex-topbar-session" @onclick="OpenSessionSwitcher" aria-label="切换会话">
                         <Icon Document="@SettingsIcons.Terminal" Size="14px" />
                         <text class="min-w-0 truncate text-xs">@WorkspaceLabel</text>
                         @if (Sessions.Count > 1)
                         {
                             <text class="shrink-0 text-xs text-muted-foreground">(@Sessions.Count)</text>
                         }
-                    </div>
+                    </Button>
                     @* 侧栏里的窗口行原样搬到顶部，active pill 尾部是 TabEditor。 *@
                     <div class="flex h-[40px] min-w-[0] flex-1 items-center gap-[6px] overflow-x-auto overflow-y-hidden awaex-topbar-tabs">
                         @if (ShowHello)
                         {
-                            <div @key="WelcomeTabKey" class="@WelcomeTabClass" @onclick="SelectWelcomeTab" aria-label="Welcome, @Environment.UserName">
+                            <Toggle @key="WelcomeTabKey" Pressed="WelcomeSelected" Class="@WelcomeTabClass" @onclick="SelectWelcomeTab" aria-label="Welcome, @Environment.UserName">
                                 <Icon Document="@SettingsIcons.Terminal" Size="12px" />
                                 <text class="min-w-0 flex-1 truncate text-xs">Welcome, @Environment.UserName</text>
-                                <div class="flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-[13px] text-muted-foreground hover:bg-[#7f7f7f]/22 hover:text-foreground" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
-                            </div>
+                                <Button Class="h-[18px] w-[18px] shrink-0" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">
+                                    <Icon Document="@LucideIcons.X" Size="12px" />
+                                </Button>
+                            </Toggle>
                         }
                         @for (int i = 0; i < Windows.Count; i++)
                         {
                             var w = Windows[i];
-                            <div @key="w.Id" class="@TopTabClass(w.Id)" @onclick="() => OnWindowClick(w.Id)" aria-label="@WindowPresentation.TitleParts(w).Main">
+                            <Toggle @key="w.Id" Pressed="@(!WelcomeSelected && w.Id == ActiveWindowId)" Class="@TopTabClass(w.Id)" @onclick="() => OnWindowClick(w.Id)" aria-label="@WindowPresentation.TitleParts(w).Main">
                                 <span class="@IconClass(w)">
                                     @if (ShellGlyph(w) is { } shellGlyph)
                                     {
@@ -72,7 +74,7 @@
                                         <Icon Document="@LucideIcons.Ellipsis" Size="12px" />
                                     </Button>
                                 }
-                            </div>
+                            </Toggle>
                         }
                         @if (Windows.Count == 0)
                         {
@@ -93,100 +95,139 @@
                     </div>
                 </div>
             }
-            <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host" @ref="_terminalHost" tabindex="0" @onpointerdown="OnTerminalPointerDown">
-                @if (WelcomeSelected)
-                {
-                    <div class="absolute inset-[0] z-[30] overflow-y-auto overscroll-contain bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent awaex-hello-host">
-                        <HelloPage OnFinish="FinishHello" OnOpenSettings="OpenSettings" />
-                    </div>
-                }
-                else
-                {
-                    @if (Panes.Count > 0)
-                    {
-                        @foreach (var p in Panes)
+            @* 右键菜单挂在终端宿主上：锚点由 ContextMenuTrigger 记录的指针位置决定，受控 Open 只负责互斥。 *@
+            <ContextMenu Open="ContextMenuOpen" OnOpenChange="OnContextMenuOpenChange">
+                <ContextMenuTrigger AsChild="true" Class="select-text">
+                    <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host" @ref="_terminalHost" tabindex="0" @onpointerdown="OnTerminalPointerDown">
+                        @if (WelcomeSelected)
                         {
-                            <div @key="p.BlockId" id="@PaneElementId(p.BlockId)" class="@PaneClass(p)" style="@PaneStyle(p)" @onpointerenter="() => OnPanePointerEnter(p.BlockId)" @onpointerdown="OnPanePointerDown" @onpointermove="OnPanePointerMove" @onpointerup="OnPanePointerUp" @onpointercancel="OnPanePointerCancel">
-                                @if (p.Float is not null)
+                            <div class="absolute inset-[0] z-[30] overflow-y-auto overscroll-contain bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent awaex-hello-host">
+                                <HelloPage OnFinish="FinishHello" OnOpenSettings="OpenSettings" />
+                            </div>
+                        }
+                        else
+                        {
+                            @if (Panes.Count > 0)
+                            {
+                                @foreach (var p in Panes)
                                 {
-                                    <div id="@FloatHeaderId(p.BlockId)" class="absolute top-0 right-0 left-0 z-[2] box-border flex h-[22px] w-auto cursor-grab touch-none items-center justify-between gap-[6px] border-b border-border bg-card p-[0_6px] text-foreground select-none active:cursor-grabbing awaex-float-header" @onpointerdown="OnFloatHeaderPointerDown" @onpointermove="OnFloatHeaderPointerMove" @onpointerup="OnFloatHeaderPointerUp" @onpointercancel="OnFloatHeaderPointerCancel">
-                                        <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap awaex-float-title">@FloatTitle(p)</text>
-                                        <div class="flex shrink-0 items-center gap-[2px]">
-                                            <div id="@FloatMinId(p.BlockId)" class="inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[4px] text-xs leading-none text-muted-foreground hover:bg-accent hover:text-accent-foreground" @onpointerdown="StopPointerEvent" @onclick="OnFloatMinimizeClick" aria-label="最小化浮动面板">–</div>
-                                            <div id="@FloatCloseId(p.BlockId)" class="inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[4px] text-xs leading-none text-muted-foreground hover:bg-accent hover:text-accent-foreground" @onpointerdown="StopPointerEvent" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">×</div>
-                                        </div>
-                                    </div>
-                                    <div class="absolute top-[22px] right-0 bottom-0 left-0 h-auto w-auto overflow-hidden awaex-float-body">
-                                        @(p.Canvas.Element)
-                                        @if (ShowPaneError && p.IsFocused)
+                                    <div @key="p.BlockId" id="@PaneElementId(p.BlockId)" class="@PaneClass(p)" style="@PaneStyle(p)" @onpointerenter="() => OnPanePointerEnter(p.BlockId)" @onpointerdown="OnPanePointerDown" @onpointermove="OnPanePointerMove" @onpointerup="OnPanePointerUp" @onpointercancel="OnPanePointerCancel">
+                                        @if (p.Float is not null)
                                         {
-                                            <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
-                                        }
-                                        @if (ComposeBlockId == p.BlockId)
-                                        {
-                                            <div class="absolute right-[8px] bottom-[8px] left-[8px] z-[8] h-auto w-auto awaex-pane-compose-host">
-                                                <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
+                                            <div id="@FloatHeaderId(p.BlockId)" class="absolute top-0 right-0 left-0 z-[2] box-border flex h-[22px] w-auto cursor-grab touch-none items-center justify-between gap-[6px] border-b border-border bg-card p-[0_6px] text-foreground select-none active:cursor-grabbing awaex-float-header" @onpointerdown="OnFloatHeaderPointerDown" @onpointermove="OnFloatHeaderPointerMove" @onpointerup="OnFloatHeaderPointerUp" @onpointercancel="OnFloatHeaderPointerCancel">
+                                                <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap awaex-float-title">@FloatTitle(p)</text>
+                                                <div class="flex shrink-0 items-center gap-[2px]">
+                                                    <Button Id="@FloatMinId(p.BlockId)" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointerEvent" @onclick="OnFloatMinimizeClick" aria-label="最小化浮动面板">
+                                                        <Icon Document="@LucideIcons.Minus" Size="12px" />
+                                                    </Button>
+                                                    <Button Id="@FloatCloseId(p.BlockId)" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointerEvent" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">
+                                                        <Icon Document="@LucideIcons.X" Size="12px" />
+                                                    </Button>
+                                                </div>
                                             </div>
+                                            <div class="absolute top-[22px] right-0 bottom-0 left-0 h-auto w-auto overflow-hidden awaex-float-body">
+                                                @(p.Canvas.Element)
+                                                @if (ShowPaneError && p.IsFocused)
+                                                {
+                                                    <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
+                                                }
+                                                @if (ComposeBlockId == p.BlockId)
+                                                {
+                                                    <div class="absolute right-[8px] bottom-[8px] left-[8px] z-[8] h-auto w-auto awaex-pane-compose-host">
+                                                        <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div id="@FloatGripId(p.BlockId)" class="absolute right-0 bottom-0 z-[3] h-[14px] w-[14px] cursor-nwse-resize touch-none bg-[linear-gradient(135deg,transparent_50%,var(--muted-foreground)_50%,var(--muted-foreground)_62%,transparent_62%,transparent_75%,var(--muted-foreground)_75%,var(--muted-foreground)_87%,transparent_87%)] awaex-float-resize-grip" @onpointerdown="OnFloatGripPointerDown" @onpointermove="OnFloatResizePointerMove" @onpointerup="OnFloatResizePointerUp" @onpointercancel="OnFloatResizePointerCancel" aria-label="调整浮动面板大小"></div>
+                                        }
+                                        else
+                                        {
+                                            @(p.Canvas.Element)
+                                            @if (TiledCount() > 1)
+                                            {
+                                                <div id="@PaneHandleId(p.BlockId)" class="absolute top-[2px] right-[2px] z-[5] h-[18px] w-[18px] cursor-grab touch-none rounded-[4px] bg-[#7f7f7f]/18 bg-[radial-gradient(rgba(160,160,160,0.9)_1px,transparent_1px)] bg-[length:5px_5px] opacity-55 hover:bg-[#7f7f7f]/32 hover:opacity-100 awaex-pane-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel" aria-label="拖动停靠面板"></div>
+                                            }
+                                            @if (ShowPaneError && p.IsFocused)
+                                            {
+                                                <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
+                                            }
+                                            @if (ComposeBlockId == p.BlockId)
+                                            {
+                                                <div class="absolute right-[8px] bottom-[8px] left-[8px] z-[8] h-auto w-auto awaex-pane-compose-host">
+                                                    <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
+                                                </div>
+                                            }
                                         }
                                     </div>
-                                    <div id="@FloatGripId(p.BlockId)" class="absolute right-0 bottom-0 z-[3] h-[14px] w-[14px] cursor-nwse-resize touch-none bg-[linear-gradient(135deg,transparent_50%,var(--muted-foreground)_50%,var(--muted-foreground)_62%,transparent_62%,transparent_75%,var(--muted-foreground)_75%,var(--muted-foreground)_87%,transparent_87%)] awaex-float-resize-grip" @onpointerdown="OnFloatGripPointerDown" @onpointermove="OnFloatResizePointerMove" @onpointerup="OnFloatResizePointerUp" @onpointercancel="OnFloatResizePointerCancel" aria-label="调整浮动面板大小"></div>
                                 }
-                                else
+                                @foreach (var d in Dividers)
                                 {
-                                    @(p.Canvas.Element)
-                                    @if (TiledCount() > 1)
-                                    {
-                                        <div id="@PaneHandleId(p.BlockId)" class="absolute top-[2px] right-[2px] z-[5] h-[18px] w-[18px] cursor-grab touch-none rounded-[4px] bg-[#7f7f7f]/18 bg-[radial-gradient(rgba(160,160,160,0.9)_1px,transparent_1px)] bg-[length:5px_5px] opacity-55 hover:bg-[#7f7f7f]/32 hover:opacity-100 awaex-pane-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel" aria-label="拖动停靠面板"></div>
-                                    }
-                                    @if (ShowPaneError && p.IsFocused)
+                                    <div @key="DividerKey(d)" id="@DividerElementId(d)" class="@DividerClass(d)" style="@DividerStyle(d)" @onpointerdown="OnDividerPointerDown" @onpointermove="OnDividerPointerMove" @onpointerup="OnDividerPointerUp" @onpointercancel="OnDividerPointerCancel"></div>
+                                }
+                            }
+                            else if (CanvasReady && _controller?.Canvas is not null)
+                            {
+                                <div class="absolute overflow-hidden awaex-terminal-pane" style="left:0;top:0;width:100%;height:100%;">
+                                    @_controller.Canvas.Element
+                                    @if (ShowPaneError)
                                     {
                                         <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
                                     }
-                                    @if (ComposeBlockId == p.BlockId)
-                                    {
-                                        <div class="absolute right-[8px] bottom-[8px] left-[8px] z-[8] h-auto w-auto awaex-pane-compose-host">
-                                            <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
-                                        </div>
-                                    }
-                                }
-                            </div>
-                        }
-                        @foreach (var d in Dividers)
-                        {
-                            <div @key="DividerKey(d)" id="@DividerElementId(d)" class="@DividerClass(d)" style="@DividerStyle(d)" @onpointerdown="OnDividerPointerDown" @onpointermove="OnDividerPointerMove" @onpointerup="OnDividerPointerUp" @onpointercancel="OnDividerPointerCancel"></div>
-                        }
-                    }
-                    else if (CanvasReady && _controller?.Canvas is not null)
-                    {
-                        <div class="absolute overflow-hidden awaex-terminal-pane" style="left:0;top:0;width:100%;height:100%;">
-                            @_controller.Canvas.Element
-                            @if (ShowPaneError)
-                            {
-                                <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
+                                </div>
                             }
-                        </div>
-                    }
-                    <div @ref="_dragGuide" class="pointer-events-none absolute z-[210] hidden bg-ring"></div>
-                    <div @ref="_dockGuide" class="pointer-events-none absolute z-[220] box-border hidden border border-ring bg-[#6366f1]/28"></div>
-                    @foreach (var f in Floats)
-                    {
-                        if (f.Minimized && !string.IsNullOrEmpty(f.BlockId))
-                        {
-                            <div @key="FloatKey(f)" class="absolute top-[6px] right-[6px] z-[230] flex max-w-[220px] items-center gap-[4px] rounded-[6px] border border-border bg-card px-[6px] py-[3px] text-foreground shadow-[0_4px_12px_rgba(0,_0,_0,_0.25)] awaex-float-minimized-chip">
-                                <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap">@FloatLabel(f)</text>
-                                <div id="@FloatRestoreId(f.BlockId!)" class="inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[4px] text-xs leading-none text-muted-foreground hover:bg-accent hover:text-accent-foreground" @onclick="OnFloatRestoreClick" aria-label="还原浮动面板">▢</div>
-                                <div id="@FloatCloseId(f.BlockId!)" class="inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[4px] text-xs leading-none text-muted-foreground hover:bg-accent hover:text-accent-foreground" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">×</div>
-                            </div>
+                            <div @ref="_dragGuide" class="pointer-events-none absolute z-[210] hidden bg-ring"></div>
+                            <div @ref="_dockGuide" class="pointer-events-none absolute z-[220] box-border hidden border border-ring bg-[#6366f1]/28"></div>
+                            @foreach (var f in Floats)
+                            {
+                                if (f.Minimized && !string.IsNullOrEmpty(f.BlockId))
+                                {
+                                    <div @key="FloatKey(f)" class="absolute top-[6px] right-[6px] z-[230] flex max-w-[220px] items-center gap-[4px] rounded-[6px] border border-border bg-card px-[6px] py-[3px] text-foreground shadow-[0_4px_12px_rgba(0,_0,_0,_0.25)] awaex-float-minimized-chip">
+                                        <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap">@FloatLabel(f)</text>
+                                        <Button Id="@FloatRestoreId(f.BlockId!)" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnFloatRestoreClick" aria-label="还原浮动面板">
+                                            <Icon Document="@LucideIcons.Copy" Size="12px" />
+                                        </Button>
+                                        <Button Id="@FloatCloseId(f.BlockId!)" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">
+                                            <Icon Document="@LucideIcons.X" Size="12px" />
+                                        </Button>
+                                    </div>
+                                }
+                            }
+                            @if (FindOpen)
+                            {
+                                <div class="absolute top-[8px] right-[12px] z-[6] awaex-findbar-host">
+                                    <FindBar Query="@FindQuery" Total="@FindTotal" Selected="@FindSelected" Regex="@FindRegex" CaseSensitive="@FindCaseSensitive" QueryChanged="@OnFindQueryChanged" Next="@FindNext" Previous="@FindPrevious" Close="@CloseFind" RegexChanged="@OnFindRegexChanged" CaseSensitiveChanged="@OnFindCaseSensitiveChanged" />
+                                </div>
+                            }
                         }
-                    }
-                    @if (FindOpen)
-                    {
-                        <div class="absolute top-[8px] right-[12px] z-[6] awaex-findbar-host">
-                            <FindBar Query="@FindQuery" Total="@FindTotal" Selected="@FindSelected" Regex="@FindRegex" CaseSensitive="@FindCaseSensitive" QueryChanged="@OnFindQueryChanged" Next="@FindNext" Previous="@FindPrevious" Close="@CloseFind" RegexChanged="@OnFindRegexChanged" CaseSensitiveChanged="@OnFindCaseSensitiveChanged" />
-                        </div>
-                    }
-                }
-            </div>
+                    </div>
+                </ContextMenuTrigger>
+                <ContextMenuContent ZOrder="70" Class="min-w-[220px] flex-col flex gap-[2px] p-[6px] @PopupSurface.MenuClass awaex-context-menu">
+                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.copy")'>
+                        <text class="min-w-0 flex-1 truncate">@T("Copy")</text>
+                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.copy")</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.paste")'>
+                        <text class="min-w-0 flex-1 truncate">@T("Paste")</text>
+                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.paste")</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.selectAll")'>
+                        <text class="min-w-0 flex-1 truncate">@T("Select All in Pane")</text>
+                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.selectAll")</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuSeparator Class="mx-[4px] my-[4px]" />
+                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("find.find")'>
+                        <text class="min-w-0 flex-1 truncate">@T("Find…")</text>
+                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("find.find")</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuSeparator Class="mx-[4px] my-[4px]" />
+                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.clear")'>
+                        <text class="min-w-0 flex-1 truncate">@T("Clear Terminal")</text>
+                    </ContextMenuItem>
+                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.reset")'>
+                        <text class="min-w-0 flex-1 truncate">@T("Reset Terminal")</text>
+                    </ContextMenuItem>
+                </ContextMenuContent>
+            </ContextMenu>
         </div>
         @* ── 右侧栏：顶部操作行 / 工作区名 / 窗口列表 / 底部行 ── *@
         @if (SidebarOpen)
@@ -206,16 +247,18 @@
                     {
                         @if (ShowHello)
                         {
-                            <div @key="WelcomeTabKey" class="@WelcomeRowClass" @onclick="SelectWelcomeTab">
+                            <Toggle @key="WelcomeTabKey" Pressed="WelcomeSelected" Class="@WelcomeRowClass" @onclick="SelectWelcomeTab">
                                 <Icon Document="@SettingsIcons.Terminal" Size="12px" />
                                 <text class="min-w-0 flex-1 truncate">Welcome, @Environment.UserName</text>
-                                <div class="flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-[13px] text-muted-foreground hover:bg-[#7f7f7f]/22 hover:text-foreground" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">×</div>
-                            </div>
+                                <Button Class="h-[18px] w-[18px] shrink-0" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">
+                                    <Icon Document="@LucideIcons.X" Size="12px" />
+                                </Button>
+                            </Toggle>
                         }
                         @foreach (var g in sessionGroups)
                         {
-                            <div @key="g.Id" class="mb-[14px]">
-                                <div class="@SessionHeaderClass(g)" @onclick="() => OnSessionHeaderClick(g.Id)" @ondblclick="() => StartSessionRename(g.Id)">
+                            <Collapsible @key="g.Id" Open="@(!IsSessionCollapsed(g.Id))" OnOpenChange="_ => OnSessionHeaderClick(g.Id)" Class="mb-[14px]">
+                                <CollapsibleTrigger Class="@SessionHeaderClass(g)" @ondblclick="() => StartSessionRename(g.Id)">
                                     @if (RenamingSessionId == g.Id)
                                     {
                                         <div class="flex min-w-0 flex-1" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
@@ -226,10 +269,10 @@
                                     {
                                         <text class="min-w-0 truncate">@g.Label</text>
                                     }
-                                </div>
+                                </CollapsibleTrigger>
                                 @foreach (var w in VisibleWindows(g))
                                 {
-                                    <div @key="w.Id" class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSessionWindowClick(g.Id, w.Id)">
+                                    <Toggle @key="w.Id" Pressed="@(g.IsCurrent && w.Id == ActiveWindowId)" Class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSessionWindowClick(g.Id, w.Id)">
                                         <span class="@IconClass(w)">
                                             @if (ShellGlyph(w) is { } shellGlyph)
                                             {
@@ -262,9 +305,9 @@
                                                 <Icon Document="@LucideIcons.Ellipsis" Size="12px" />
                                             </Button>
                                         }
-                                    </div>
+                                    </Toggle>
                                 }
-                            </div>
+                            </Collapsible>
                         }
                         @if (sessionGroups.Count == 0)
                         {
@@ -283,71 +326,82 @@
             </div>
         }
     </div>
-    @* ── 键盘驱动的覆盖层：命令面板 / Agent 活动（互斥） ── *@
+    @* ── 键盘驱动的覆盖层：命令面板 / Agent 活动（互斥）。面板外观由各子组件自绘，DialogContent 只负责定位。 *@
     @if (PaletteOpen)
     {
-        <div class="absolute inset-[0] z-[40] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="ClosePalette">
-            <CommandPalette CommandIds="@PaletteCommandIds" Describe="@DescribeChord" OnRun="@RunCommandFromPalette" OnClose="@ClosePalette" />
-        </div>
+        <Dialog Open="PaletteOpen" OnOpenChange="_ => ClosePalette()">
+            <DialogPortal ZOrder="40">
+                <DialogOverlay Class="@OverlayScrimClass" />
+                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                    <DialogTitle Class="sr-only">命令面板</DialogTitle>
+                    <div class="pointer-events-auto">
+                        <CommandPalette CommandIds="@PaletteCommandIds" Describe="@DescribeChord" OnRun="@RunCommandFromPalette" OnClose="@ClosePalette"></CommandPalette>
+                    </div>
+                </DialogContent>
+            </DialogPortal>
+        </Dialog>
     }
     @if (ActivityOpen && !SidebarOpen)
     {
-        <div class="absolute inset-[0] z-[40] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="CloseActivity">
-            <ActivityPopover Windows="@Windows" OnSelect="@SelectActivityWindow" OnClose="@CloseActivity" />
-        </div>
+        <Dialog Open="ActivityOpen" OnOpenChange="_ => CloseActivity()">
+            <DialogPortal ZOrder="40">
+                <DialogOverlay Class="@OverlayScrimClass" />
+                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                    <DialogTitle Class="sr-only">Agent 活动</DialogTitle>
+                    <div class="pointer-events-auto">
+                        <ActivityPopover Windows="@Windows" OnSelect="@SelectActivityWindow" OnClose="@CloseActivity" />
+                    </div>
+                </DialogContent>
+            </DialogPortal>
+        </Dialog>
     }
     @if (MenuOpen)
     {
         <div class="absolute inset-[0] z-[55]" @onclick="CloseMenu"></div>
         <AppMenu Describe="@DescribeChord" OnCommand="@RunMenuCommand" OnClose="@CloseMenu" OnAbout="@OpenAbout" Windows="@Windows" Sessions="@Sessions" ActiveWindowId="@ActiveWindowId" CurrentSessionId="@CurrentSessionId" OnSelectWindow="@SelectActivityWindow" OnSelectSession="@SelectSession" />
     }
+    @* 关于框要盖住应用菜单，层级沿用原来的 65。 *@
     @if (AboutOpen)
     {
-        <div class="absolute inset-[0] z-[65] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="CloseAbout">
-            <AboutDialog OnClose="@CloseAbout" OnCheckUpdates="@CheckUpdatesFromAbout" />
-        </div>
-    }
-    @if (ContextMenuOpen)
-    {
-        <div class="absolute inset-[0] z-[55]" @onclick="CloseContextMenu"></div>
-        <div class="absolute z-[70] flex min-w-[220px] flex-col gap-[2px] p-[6px] @PopupSurface.MenuClass" style="@ContextMenuStyle" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-            <div class="flex min-h-[1.75rem] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[0.75rem] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.copy")'>
-                <text class="min-w-0 flex-1 truncate">@T("Copy")</text>
-                <text class="text-[0.625rem] whitespace-nowrap text-muted-foreground awaex-menu-key">@DescribeChord("pane.copy")</text>
-            </div>
-            <div class="flex min-h-[1.75rem] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[0.75rem] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.paste")'>
-                <text class="min-w-0 flex-1 truncate">@T("Paste")</text>
-                <text class="text-[0.625rem] whitespace-nowrap text-muted-foreground awaex-menu-key">@DescribeChord("pane.paste")</text>
-            </div>
-            <div class="flex min-h-[1.75rem] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[0.75rem] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.selectAll")'>
-                <text class="min-w-0 flex-1 truncate">@T("Select All in Pane")</text>
-                <text class="text-[0.625rem] whitespace-nowrap text-muted-foreground awaex-menu-key">@DescribeChord("pane.selectAll")</text>
-            </div>
-            <div class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
-            <div class="flex min-h-[1.75rem] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[0.75rem] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("find.find")'>
-                <text class="min-w-0 flex-1 truncate">@T("Find…")</text>
-                <text class="text-[0.625rem] whitespace-nowrap text-muted-foreground awaex-menu-key">@DescribeChord("find.find")</text>
-            </div>
-            <div class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
-            <div class="flex min-h-[1.75rem] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[0.75rem] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.clear")'>
-                <text class="min-w-0 flex-1 truncate">@T("Clear Terminal")</text>
-            </div>
-            <div class="flex min-h-[1.75rem] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[0.75rem] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick='() => RunContextCommand("pane.reset")'>
-                <text class="min-w-0 flex-1 truncate">@T("Reset Terminal")</text>
-            </div>
-        </div>
+        <Dialog Open="AboutOpen" OnOpenChange="_ => CloseAbout()">
+            <DialogPortal ZOrder="65">
+                <DialogOverlay Class="@OverlayScrimClass" />
+                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                    <DialogTitle Class="sr-only">关于 awaex</DialogTitle>
+                    <div class="pointer-events-auto">
+                        <AboutDialog OnClose="@CloseAbout" OnCheckUpdates="@CheckUpdatesFromAbout" />
+                    </div>
+                </DialogContent>
+            </DialogPortal>
+        </Dialog>
     }
     @if (SessionSwitcherOpen)
     {
-        <div class="absolute inset-[0] z-[40] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="CloseSessionSwitcher">
-            <SessionSwitcher Sessions="@Sessions" CurrentSessionId="@CurrentSessionId" OnSelect="@SelectSession" OnNewSession="@NewSession" OnClose="@CloseSessionSwitcher" />
-        </div>
+        <Dialog Open="SessionSwitcherOpen" OnOpenChange="_ => CloseSessionSwitcher()">
+            <DialogPortal ZOrder="40">
+                <DialogOverlay Class="@OverlayScrimClass" />
+                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                    <DialogTitle Class="sr-only">切换会话</DialogTitle>
+                    <div class="pointer-events-auto">
+                        <SessionSwitcher Sessions="@Sessions" CurrentSessionId="@CurrentSessionId" OnSelect="@SelectSession" OnNewSession="@NewSession" OnClose="@CloseSessionSwitcher" />
+                    </div>
+                </DialogContent>
+            </DialogPortal>
+        </Dialog>
     }
     @if (TabEditorOpen)
     {
-        <div class="absolute inset-[0] z-[40] flex items-start justify-center bg-[#000000]/35 pt-[75px]" @onclick="CloseTabEditor">
-            <TabEditor Windows="@TabEditorWindows" ActiveWindowId="@ActiveWindowId" OnRename="@RenameWindow" OnClose="@CloseWindowById" OnCloseOthers="@CloseOtherWindows" OnMove="@MoveWindow" OnCloseAction="@CloseTabEditor" />
-        </div>
+        <Dialog Open="TabEditorOpen" OnOpenChange="_ => CloseTabEditor()">
+            <DialogPortal ZOrder="40">
+                <DialogOverlay Class="@OverlayScrimClass" />
+                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                    <DialogTitle Class="sr-only">编辑标签</DialogTitle>
+                    <div class="pointer-events-auto">
+                        <TabEditor Windows="@TabEditorWindows" ActiveWindowId="@ActiveWindowId" OnRename="@RenameWindow" OnClose="@CloseWindowById" OnCloseOthers="@CloseOtherWindows" OnMove="@MoveWindow" OnCloseAction="@CloseTabEditor" />
+                    </div>
+                </DialogContent>
+            </DialogPortal>
+        </Dialog>
     }
     @* 应用内 toast（Shadcn Toaster）；OSC 7501 / Agent 活动与系统通知并行触发。 *@
     <ToastHost Store="@_toastStore" Position="@ToastPosition" />
@@ -455,8 +509,6 @@
     readonly Dictionary<string, string> _composeDrafts = new(StringComparer.Ordinal);
     readonly Dictionary<string, IReadOnlyList<ComposeAttachment>> _composeAttachmentDrafts = new(StringComparer.Ordinal);
     [State] bool _contextMenuOpen;
-    [State] double _contextMenuX;
-    [State] double _contextMenuY;
     [State] bool _sessionSwitcherOpen;
     [State] bool _tabEditorOpen;
     [State] IReadOnlyList<RexSessionEntryInfo> _sessions = [];
@@ -501,7 +553,14 @@
     [Computed] string RootClass => "flex h-full w-full flex-col text-foreground" +
         (TransparentRoot ? " awaex-root-transparent" : " bg-background");
 
-    [Computed] string ContextMenuStyle => $"left:{ContextMenuX:0.##}px;top:{ContextMenuY:0.##}px;";
+    // Shadcn Dialog 自带的面板外观在这些覆盖层里只当定位容器：遮罩浓度与表面材质沿用 PopupSurface 的设计。
+    // 面板铺满窗口当定位容器（与原手写遮罩一致），内容靠弹性布局居中而不用位移：位移会让开发工具高亮错位。
+    // 面板自身不接收指针事件，点击落在遮罩上才会关闭；真正的内容包在 pointer-events-auto 里。
+    const string OverlayScrimClass = "bg-[#000000]/35";
+    const string OverlayPanelClass = "top-0 left-0 h-full w-full max-w-none sm:max-w-none translate-x-[0]! translate-y-[0]! pointer-events-none flex items-center justify-center gap-0 border-0 bg-transparent p-0 shadow-none data-[state=open]:animate-none! data-[state=closed]:animate-none!";
+
+    const string ContextRowClass = "awaex-menu-row min-h-[1.75rem] gap-[8px] rounded-[4px] px-[8px] py-[0]";
+    const string ContextKeyClass = "awaex-menu-key text-[0.625rem] tracking-normal whitespace-nowrap";
 
     [Computed] bool SidebarOnLeft => SidebarOpen && TabPlacement == "Left";
     [Computed] string SidebarClass => "flex w-80 shrink-0 flex-col bg-card/30 " +
@@ -623,25 +682,26 @@
         return groups;
     }
 
+    // 行样式挂在 Toggle 上：justify-start / font-normal / hover:text-inherit 用来压掉 Toggle 的默认外观。
     string SessionHeaderClass(SessionGroup g) => g.IsCurrent
-        ? " awaex-session-header flex items-center gap-[8px] min-h-[30px] py-[4px] px-[10px] mb-[4px] rounded-[8px] cursor-pointer text-[13px] text-muted-foreground text-foreground! font-semibold "
-        : "awaex-session-header flex items-center gap-[8px] min-h-[30px] py-[4px] px-[10px] mb-[4px] rounded-[8px] cursor-pointer text-[13px] text-muted-foreground";
+        ? " awaex-session-header flex w-full items-center gap-[8px] min-h-[30px] py-[4px] px-[10px] mb-[4px] rounded-[8px] text-[13px] text-muted-foreground text-foreground! font-semibold "
+        : "awaex-session-header flex w-full items-center gap-[8px] min-h-[30px] py-[4px] px-[10px] mb-[4px] rounded-[8px] text-[13px] text-muted-foreground";
 
     string WindowRowClass(bool isCurrent, string windowId) => isCurrent && windowId == ActiveWindowId
-        ? " awaex-session-window flex items-center gap-[10px] min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full cursor-pointer hover:bg-accent awaex-session-window-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
-        : "awaex-session-window flex items-center gap-[10px] min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full cursor-pointer hover:bg-accent";
+        ? " awaex-session-window flex w-full items-center justify-start gap-[10px] font-normal hover:text-inherit min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full hover:bg-accent awaex-session-window-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
+        : "awaex-session-window flex w-full items-center justify-start gap-[10px] font-normal hover:text-inherit min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full hover:bg-accent";
 
     string TopTabClass(string windowId) => !WelcomeSelected && windowId == ActiveWindowId
-        ? " awaex-topbar-tab flex items-center gap-[8px] flex-1 min-w-[64px] max-w-[240px] h-[30px] py-[0] px-[8px] border border-transparent rounded-full cursor-pointer text-muted-foreground hover:bg-accent awaex-topbar-tab-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
-        : "awaex-topbar-tab flex items-center gap-[8px] flex-1 min-w-[64px] max-w-[240px] h-[30px] py-[0] px-[8px] border border-transparent rounded-full cursor-pointer text-muted-foreground hover:bg-accent";
+        ? " awaex-topbar-tab flex-1 min-w-[64px] max-w-[240px] items-center justify-start gap-[8px] font-normal hover:text-inherit h-[30px] py-[0] px-[8px] border border-transparent rounded-full text-muted-foreground hover:bg-accent awaex-topbar-tab-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
+        : "awaex-topbar-tab flex-1 min-w-[64px] max-w-[240px] items-center justify-start gap-[8px] font-normal hover:text-inherit h-[30px] py-[0] px-[8px] border border-transparent rounded-full text-muted-foreground hover:bg-accent";
 
     [Computed] string WelcomeTabClass => WelcomeSelected
-        ? " awaex-topbar-tab flex items-center gap-[8px] flex-1 min-w-[64px] max-w-[240px] h-[30px] py-[0] px-[8px] border border-transparent rounded-full cursor-pointer text-muted-foreground hover:bg-accent awaex-topbar-tab-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
-        : "awaex-topbar-tab flex items-center gap-[8px] flex-1 min-w-[64px] max-w-[240px] h-[30px] py-[0] px-[8px] border border-transparent rounded-full cursor-pointer text-muted-foreground hover:bg-accent";
+        ? " awaex-topbar-tab flex-1 min-w-[64px] max-w-[240px] items-center justify-start gap-[8px] font-normal hover:text-inherit h-[30px] py-[0] px-[8px] border border-transparent rounded-full text-muted-foreground hover:bg-accent awaex-topbar-tab-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
+        : "awaex-topbar-tab flex-1 min-w-[64px] max-w-[240px] items-center justify-start gap-[8px] font-normal hover:text-inherit h-[30px] py-[0] px-[8px] border border-transparent rounded-full text-muted-foreground hover:bg-accent";
 
     [Computed] string WelcomeRowClass => WelcomeSelected
-        ? " awaex-session-window flex items-center gap-[10px] min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full cursor-pointer hover:bg-accent awaex-session-window-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
-        : "awaex-session-window flex items-center gap-[10px] min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full cursor-pointer hover:bg-accent";
+        ? " awaex-session-window flex w-full items-center justify-start gap-[10px] font-normal hover:text-inherit min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full hover:bg-accent awaex-session-window-active bg-accent border-[#7f7f7f]/35! text-accent-foreground! "
+        : "awaex-session-window flex w-full items-center justify-start gap-[10px] font-normal hover:text-inherit min-h-[40px] py-[4px] px-[10px] mb-[2px] border border-transparent rounded-full hover:bg-accent";
 
     static PaneChip PrimaryChip(RexWindowInfo w)
     {
@@ -1542,7 +1602,10 @@
     {
         if (ComposeBlockId.Length > 0) CloseCompose();
         ActionHint = string.Empty;
-        e.StopPropagation();
+        // 右键菜单的锚点由终端宿主上的 ContextMenuTrigger 从冒泡上来的事件里取，这类点击不能在这里截断；
+        // 右键粘贴时则要拦下默认行为，否则 Trigger 仍然会弹菜单。
+        if (e.Button == PointerButtons.Right && !OpensContextMenu(e)) e.PreventDefault();
+        if (!OpensContextMenu(e)) e.StopPropagation();
         var blockId = PaneBlockIdFromId(e.CurrentTarget?.Id);
         TerminalPane? pane = null;
         if (!string.IsNullOrEmpty(blockId))
@@ -1566,10 +1629,8 @@
         // the running TUI has enabled mouse reporting (e.g. opencode).
         if ((e.Button & PointerButtons.Right) != 0)
         {
-            if (SettingsStore.GetBool("terminal.paste_on_right_click") && !shift)
+            if (!OpensContextMenu(e))
                 _ = PasteFromClipboardAsync(blockId);
-            else
-                OpenTerminalContextMenu(e.Position);
             return;
         }
 
@@ -2279,6 +2340,8 @@
                 CloseContextMenu();
                 return;
             }
+            // 焦点在菜单里时按键交给菜单；按住修饰键的自动重复也不该关掉刚弹出的菜单。
+            if (IsModifierKey(e.PhysicalKey) || !ReferenceEquals(Root?.FocusManager.FocusedElement, _terminalHost.Current)) return;
             CloseContextMenu();
         }
         // Find Bar owns Escape/Enter and lets the focused input handle typing/editing.
@@ -3166,16 +3229,29 @@
         }
     }
 
-    void OpenTerminalContextMenu(Point position)
+    static bool IsModifierKey(PhysicalKey key) =>
+        key is PhysicalKey.ShiftLeft or PhysicalKey.ShiftRight or PhysicalKey.ControlLeft or PhysicalKey.ControlRight
+        or PhysicalKey.AltLeft or PhysicalKey.AltRight or PhysicalKey.MetaLeft or PhysicalKey.MetaRight;
+
+    // 右键默认弹菜单，Shift+右键在"右键粘贴"开启时也强制弹菜单。
+    static bool OpensContextMenu(PointerEvent e) =>
+        (e.Button & PointerButtons.Right) != 0 &&
+        !(SettingsStore.GetBool("terminal.paste_on_right_click") && (e.Modifiers & KeyModifiers.Shift) == 0);
+
+    void OpenTerminalContextMenu()
     {
         MenuOpen = false;
         PaletteOpen = false;
         ActivityOpen = false;
         SessionSwitcherOpen = false;
         TabEditorOpen = false;
-        ContextMenuX = position.X;
-        ContextMenuY = position.Y;
         ContextMenuOpen = true;
+    }
+
+    void OnContextMenuOpenChange(bool open)
+    {
+        if (open) OpenTerminalContextMenu();
+        else ContextMenuOpen = false;
     }
 
     void CloseContextMenu() => ContextMenuOpen = false;

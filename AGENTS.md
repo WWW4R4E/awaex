@@ -4,7 +4,7 @@
 
 ## 项目概览
 
-- **awaex**：基于 AwAUI 0.3.23 + .NET 11 的 Rex 桌面终端客户端（Windows / macOS / Linux），支持多窗口、多会话、分屏与浮动面板、scrollback 查找、Kitty 图形、系统通知与托盘、可搜索设置窗口。
+- **awaex**：基于 AwAUI 0.3.24 + .NET 11 的 Rex 桌面终端客户端（Windows / macOS / Linux），支持多窗口、多会话、分屏与浮动面板、scrollback 查找、Kitty 图形、系统通知与托盘、可搜索设置窗口。
 - **共享 UI 核心**：`src/awaex/`（`.awaui` + C#），平台宿主在 `src/awaex.Desktop/` 等；样式入口为 `src/awaex/Styles/app.css`（`@import "tailwindcss"` + `@theme inline` 语义色令牌）。
 - **样式体系**：Tailwind v4 工具类优先；详见 `docs/agents/awaui-tailwind.md`。
 

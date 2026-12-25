@@ -3,7 +3,7 @@
 @namespace awaex.UI
 
 <div class="flex h-10 items-center gap-1 rounded-4xl px-2.5 @PopupSurface.BarClass awaex-findbar" id="awaex-findbar">
-    <Input Id="awaex-find-input" Class="h-[28px] min-w-[120px] flex-[1_1_160px] border-0 bg-transparent p-1 awaex-findbar-input" Value="@Query" ValueChanged="HandleQueryChanged" Placeholder="Find" AutoFocus="true" aria-label="Find" />
+    <Input Id="awaex-find-input" Class="h-7 min-w-30 bg-transparent p-1" Value="@Query" ValueChanged="HandleQueryChanged" AutoFocus="true" />
     <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="@RegexClass" @onclick="HandleRegex" aria-label="Regular expression">
         <text class="text-[11px] leading-none font-semibold">.*</text>
     </Button>

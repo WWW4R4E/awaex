@@ -12,7 +12,6 @@ public static class LocalizedStrings
     // ── First-run welcome ──
     ["hello.title"] = "Get Started with awaex",
     ["hello.subtitle"] = "Take a moment to customize awaex's appearance.",
-    ["hello.language"] = "Language",
     ["hello.continue"] = "Continue →",
     ["hello.skip"] = "Skip for now",
     ["hello.back"] = "←",
@@ -95,7 +94,6 @@ public static class LocalizedStrings
     // ── 首次启动欢迎页 ──
     ["hello.title"] = "开始使用 awaex",
     ["hello.subtitle"] = "花一点时间自定义 awaex 的外观。",
-    ["hello.language"] = "语言",
     ["hello.continue"] = "继续 →",
     ["hello.skip"] = "暂时跳过",
     ["hello.back"] = "←",

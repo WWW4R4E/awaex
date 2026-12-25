@@ -17,6 +17,9 @@ public static class SystemFontCatalog
   public const string DefaultFamily = "monospace";
   public const string SystemUiChoice = "System UI";
   public const string SystemUiStack = "system-ui, sans-serif";
+  // 自定义等宽字体不含汉字时系统常回退到宋体类衬线体，这里显式指定黑体类回退。
+  public const string CjkSansStack =
+    "\"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\"";
   public const string HexInputFontStack = "ui-monospace, monospace";
   public const string DefaultFallbackFonts = "[]";
   public const string EmptyFontFeatures = "[]";
@@ -45,7 +48,7 @@ public static class SystemFontCatalog
     var trimmed = family?.Trim();
     if (string.IsNullOrEmpty(trimmed) || trimmed.Equals(SystemUiChoice, StringComparison.Ordinal))
       return SystemUiStack;
-    return "\"" + trimmed.Replace("\"", "") + "\", " + SystemUiStack;
+    return "\"" + trimmed.Replace("\"", "") + "\", " + CjkSansStack + ", " + SystemUiStack;
   }
 
   static readonly object Sync = new();

@@ -21,7 +21,7 @@
                 </div>
                 @foreach (var row in group.Rows)
                 {
-                    <div @key="row.Id" class="flex min-h-[44px] cursor-pointer items-center gap-[10px] rounded-[8px] px-[10px] py-[6px] hover:bg-foreground/12 hover:text-popover-foreground" @onclick="() => Select(row.Id)">
+                    <Button @key="row.Id" Variant="ButtonVariant.Ghost" Size="ButtonSize.Default" Class="@RowClass" OnClick="_ => Select(row.Id)" aria-label="@(WindowPresentation.TitleParts(row.Window).Main)">
                         <span class="@DotClass(row.Tone)"></span>
                         <div class="flex min-w-0 flex-1 flex-col">
                             <text class="min-w-0 truncate text-sm font-medium">@(WindowPresentation.TitleParts(row.Window).Main)</text>
@@ -30,7 +30,7 @@
                                 <text class="min-w-0 truncate text-xs text-muted-foreground">@row.Brief</text>
                             </div>
                         </div>
-                    </div>
+                    </Button>
                 }
             </div>
         }
@@ -49,6 +49,9 @@
     [Computed] string CardClass => InSidebar
         ? "awaex-act-card-sidebar w-[320px] max-w-[calc(100%_-_32px)] max-h-[70%] overflow-y-auto ml-auto mr-[12px] p-[8px] w-full! max-w-[none]! max-h-full! m-[0]! py-[8px]! px-[4px]! border-0! rounded-none! shadow-none! bg-transparent"
         : "w-[320px] max-w-[calc(100%_-_32px)] max-h-[70%] overflow-y-auto ml-auto mr-[12px] p-[8px] " + PopupSurface.SurfaceClass;
+
+    // 点击行是一次性的"聚焦窗口"动作，所以用 Ghost 按钮；类名把默认按钮尺寸换回行布局，悬停沿用浮层材质。
+    const string RowClass = "h-auto w-full min-h-[44px] cursor-pointer justify-start gap-[10px] rounded-[8px] px-[10px] py-[6px] text-left font-normal whitespace-normal hover:bg-foreground/12 hover:text-popover-foreground";
 
     string DotClass(string tone)
         => ProgramStatusCatalog.DotClass(tone, awaex.Settings.NotificationSettings.AnimateBlockedTabs);

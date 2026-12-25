@@ -14,11 +14,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AwAUI" Version="0.3.23" />
-    <PackageReference Include="AwAUI.Markup" Version="0.3.23" />
-    <PackageReference Include="AwAUI.Shadcn" Version="0.3.23" />
-    <PackageReference Include="AwAUI.Tailwind" Version="0.3.23" />
-    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.23" />
+    <PackageReference Include="AwAUI" Version="0.3.24" />
+    <PackageReference Include="AwAUI.Markup" Version="0.3.24" />
+    <PackageReference Include="AwAUI.Shadcn" Version="0.3.24" />
+    <PackageReference Include="AwAUI.Tailwind" Version="0.3.24" />
+    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.24" />
   </ItemGroup>
 
   <ItemGroup>

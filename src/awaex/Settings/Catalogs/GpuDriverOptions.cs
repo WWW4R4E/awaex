@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace awaex.Settings.Catalogs;
 
-// 仅列出 AwAUI 0.3.23 桌面宿主实际支持的 GPU 后端：各平台原生后端加 AWAUI_RENDERER
+// 仅列出 AwAUI 0.3.24 桌面宿主实际支持的 GPU 后端：各平台原生后端加 AWAUI_RENDERER
 // 提供的 vulkan(Linux) 与 software 覆盖；不可选项不得出现在设置界面。
 public static class GpuDriverOptions
 {

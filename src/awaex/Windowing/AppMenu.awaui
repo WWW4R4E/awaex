@@ -165,7 +165,7 @@
                     </div>
                     @if (ActiveSubmenu.Length > 0 && Query.Trim().Length == 0)
                     {
-                        <div class="awaex-menu-submenu awaex-menu-submenu-3 @PopupSurface.MenuClass w-[calc(140px_*_var(--awaex-ui-scale,1))]" style="@ThirdSubmenuStyle">
+                        <div class="awaex-menu-submenu awaex-menu-submenu-3 @PopupSurface.MenuClass absolute top-[0] left-full max-h-[calc(100vh_-_60px)] w-[calc(140px_*_var(--awaex-ui-scale,1))]" style="@ThirdSubmenuStyle">
                             @foreach (var row in ThirdLevelRows(ActiveSubmenu))
                             {
                                 @if (row.Divider)

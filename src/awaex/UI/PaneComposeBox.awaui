@@ -18,9 +18,9 @@
                     {
                         <Icon Document="@FileGlyph" Size="16px" />
                     }
-                    <div class="absolute top-[-6px] right-[-6px] flex h-[20px] w-[20px] cursor-pointer items-center justify-center rounded-full border border-border bg-popover text-popover-foreground hover:bg-destructive hover:text-primary-foreground" @onclick="() => RemoveAttachment(item.Key)" title="@T("Remove")" aria-label="@T("Remove")">
-                        <Icon Document="@XGlyph" Size="10px" />
-                    </div>
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.IconXs" Class="absolute top-[-6px] right-[-6px] h-[20px] w-[20px] rounded-full" @onclick="() => RemoveAttachment(item.Key)" title="@T("Remove")" aria-label="@T("Remove")">
+                        <Icon Document="@LucideIcons.X" Size="10px" />
+                    </Button>
                 </div>
             }
         </div>
@@ -29,12 +29,12 @@
         <InputGroupTextarea Value="@Text" ValueChanged="OnTextChanged" Class="h-auto w-full overflow-visible rounded-none bg-transparent font-mono text-xs wrap-anywhere whitespace-pre-wrap awaex-paste-editor" style="@($"min-height:{EditorHeight}px;")" aria-label="@T("Paste multi-line text")" />
     </div>
     <div class="flex min-h-[44px] w-full items-center justify-between px-[12px] py-[6px]">
-        <div class="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground hover:bg-[#7f7f7f]/22 hover:text-foreground active:bg-[#7f7f7f]/34" @onclick="OnAttachClick" title="@T("Attach files")" aria-label="@T("Attach files")">
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="h-[30px] w-[30px] rounded-[8px]" @onclick="OnAttachClick" title="@T("Attach files")" aria-label="@T("Attach files")">
             <Icon Document="@PaperclipGlyph" Size="16px" />
-        </div>
-        <div class="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full bg-foreground text-background hover:opacity-85 active:opacity-70" @onclick="OnSendClick" title="@T("Paste")" aria-label="@T("Paste")">
+        </Button>
+        <Button Size="ButtonSize.IconXs" Class="h-[30px] w-[30px] rounded-full" @onclick="OnSendClick" title="@T("Paste")" aria-label="@T("Paste")">
             <Icon Document="@ArrowUpGlyph" Size="16px" />
-        </div>
+        </Button>
     </div>
 </div>
 
@@ -45,7 +45,6 @@
         "<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>");
     static readonly SvgDocument FileGlyph = SettingsIcons.Glyph(
         "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/>");
-    static readonly SvgDocument XGlyph = SettingsIcons.Glyph("<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>");
 
     public string Text { get; set; } = string.Empty;
     public double PaneWidth { get; set; } = 600;

@@ -2,33 +2,33 @@
 @using awaex.Commands
 @using awaex.I18n
 
-@* 命令面板：键盘优先（Root 级 PreviewKeyDown），由 MainPage 的定位遮罩容器承载。 *@
-<div class="flex flex-col flex flex-col gap-[8px] w-[520px] max-w-[calc(100%_-_48px)] max-h-[60%] p-[12px] @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-    <div class="flex items-center gap-2">
-        <Icon Document="@LucideIcons.Search" Size="16px" />
-        <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search commands…")" Class="box-border h-[38px] w-full rounded-[6px] border border-foreground/14 bg-background/45 px-[12px] py-[0] text-sm focus:border-foreground/28 focus:outline-none" />
-    </div>
-    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        @foreach (var id in VisibleIds)
-        {
-            <div @key="id" class="@RowClass(id)" @onclick="() => Run(id)">
-                <div class="flex min-w-0 flex-1 flex-col">
-                    <text class="min-w-0 truncate text-sm">@TitleFor(id)</text>
-                    <text class="text-xs text-muted-foreground">@GroupFor(id)</text>
-                </div>
-                <KbdGroup>
-                    @foreach (var part in ChordParts(id))
-                    {
-                        <Kbd @key="id + part">@part</Kbd>
-                    }
-                </KbdGroup>
-            </div>
-        }
-        @if (VisibleIds.Count == 0)
-        {
-            <text class="p-[16px] text-[13px] text-muted-foreground">@TFormat("No commands match “{0}”", Query)</text>
-        }
-    </div>
+@* 命令面板：上下键 / Enter 由 Command 接管，Escape 走 Root 级 PreviewKeyDown，由 MainPage 的定位遮罩容器承载。 *@
+@{
+    var language = Language;
+}
+<div class="flex flex-col w-120 max-w-[calc(100%_-_48px)] p-3 @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    <Command ShouldFilter="true" VimBindings="false" Filter="(value, search) => Matches(CommandCatalog.Find(value), value, search, language) ? 1 : -1" Class="h-auto min-h-60 gap-1 bg-transparent">
+        <CommandInput Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search commands…")" Ref="_searchInput" Class="mb-2" />
+        <CommandList>
+            @foreach (var id in CommandIds)
+            {
+                @* Value 传 id：Command 用它做过滤，不参与显示。 *@
+                <CommandItem @key="id" Value="@id" Class="@RowClass" OnSelect="_ => Run(id)">
+                    <div class="flex flex-1 flex-col">
+                        <text class="truncate text-sm">@TitleFor(id)</text>
+                        <text class="text-xs text-muted-foreground">@GroupFor(id)</text>
+                    </div>
+                    <KbdGroup>
+                        @foreach (var part in ChordParts(id))
+                        {
+                            <Kbd @key="id + part">@part</Kbd>
+                        }
+                    </KbdGroup>
+                </CommandItem>
+            }
+            <CommandEmpty Class="p-[16px] text-left text-[13px] text-muted-foreground">@TFormat("No commands match “{0}”", Query)</CommandEmpty>
+        </CommandList>
+    </Command>
     <div class="flex items-center gap-2 border-t border-border px-[4px] pt-[6px] pb-[0] text-[11px] text-muted-foreground">
         <KbdGroup>
             <Kbd>↑</Kbd>
@@ -59,14 +59,11 @@
 
     [State] string _language = LanguageService.Current;
     [State] string _query = string.Empty;
-    [State] int _activeIndex = 0;
 
-    [Computed] IReadOnlyList<string> VisibleIds => FilterIds(Query, Language);
+    readonly Ref<Element> _searchInput = new();
 
-    [Computed] string ActiveId => ActiveIdOf(VisibleIds, ActiveIndex);
-
-    static string ActiveIdOf(IReadOnlyList<string> ids, int index)
-        => ids.Count == 0 ? string.Empty : ids[Math.Clamp(index, 0, ids.Count - 1)];
+    // 高亮行与悬停行沿用浮层材质，覆盖 CommandItem 默认的 accent 选中态。
+    const string RowClass = "min-h-[44px] cursor-pointer gap-[10px] rounded-[8px] px-[10px] py-[6px] hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-foreground/12 data-[selected=true]:text-popover-foreground";
 
     string T(string source)
     {
@@ -86,17 +83,6 @@
     {
         var def = CommandCatalog.Find(id);
         return def is null ? string.Empty : T(def.Group);
-    }
-
-    IReadOnlyList<string> FilterIds(string query, string language)
-    {
-        IReadOnlyList<string> ids = CommandIds ?? [];
-        var q = query?.Trim() ?? string.Empty;
-        if (q.Length == 0) return ids;
-        var result = new List<string>();
-        foreach (var id in ids)
-            if (Matches(CommandCatalog.Find(id), id, q, language)) result.Add(id);
-        return result;
     }
 
     static bool Matches(CommandDef? def, string id, string q, string language)
@@ -134,15 +120,7 @@
         return display.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
-    string RowClass(string id) => id == ActiveId
-        ? "flex items-center gap-[10px] min-h-[44px] py-[6px] px-[10px] rounded-[8px] cursor-pointer hover:bg-foreground/12 hover:text-popover-foreground bg-foreground/12 text-popover-foreground"
-        : "flex items-center gap-[10px] min-h-[44px] py-[6px] px-[10px] rounded-[8px] cursor-pointer hover:bg-foreground/12 hover:text-popover-foreground";
-
-    void OnQueryChanged(string? value) => Reactive.Batch(() =>
-    {
-        Query = value ?? string.Empty;
-        ActiveIndex = 0;
-    });
+    void OnQueryChanged(string? value) => Query = value ?? string.Empty;
 
     void Run(string id)
     {
@@ -150,37 +128,22 @@
         OnClose?.Invoke();
     }
 
-    void RunActive()
-    {
-        var ids = Reactive.Untrack(() => VisibleIds);
-        if (ids.Count == 0) return;
-        var index = Math.Clamp(Reactive.Untrack(() => ActiveIndex), 0, ids.Count - 1);
-        Run(ids[index]);
-    }
+    // protected override void OnMount()
+    // {
+    //     base.OnMount();
+    //     LanguageService.Changed += OnServiceLanguageChanged;
+    //     // Root-level capture keeps the palette keyboard-first regardless of element focus.
+    //     if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
+    //     // 上下键 / Enter 现在由 CommandInput 处理，所以打开时必须把焦点放进搜索框。
+    //     Root?.RequestAfterLayout(() => _searchInput.Current?.Focus());
+    // }
 
-    void Move(int delta)
-    {
-        var ids = Reactive.Untrack(() => VisibleIds);
-        var count = ids.Count;
-        if (count == 0) { ActiveIndex = 0; return; }
-        var current = Math.Clamp(Reactive.Untrack(() => ActiveIndex), 0, count - 1);
-        ActiveIndex = (current + delta + count) % count;
-    }
-
-    protected override void OnMount()
-    {
-        base.OnMount();
-        LanguageService.Changed += OnServiceLanguageChanged;
-        // Root-level capture keeps the palette keyboard-first regardless of element focus.
-        if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
-    }
-
-    protected override void OnUnmount()
-    {
-        LanguageService.Changed -= OnServiceLanguageChanged;
-        if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
-        base.OnUnmount();
-    }
+    // protected override void OnUnmount()
+    // {
+    //     LanguageService.Changed -= OnServiceLanguageChanged;
+    //     if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
+    //     base.OnUnmount();
+    // }
 
     void OnServiceLanguageChanged(string id) => Language = id;
 
@@ -189,22 +152,7 @@
     {
         switch (e.PhysicalKey)
         {
-            case PhysicalKey.ArrowUp:
-            e.PreventDefault();
-            e.StopPropagation();
-            Move(-1);
-            break;
-            case PhysicalKey.ArrowDown:
-            e.PreventDefault();
-            e.StopPropagation();
-            Move(1);
-            break;
-            case PhysicalKey.Enter:
-            case PhysicalKey.NumpadEnter:
-            e.PreventDefault();
-            e.StopPropagation();
-            RunActive();
-            break;
+            // 上下键与 Enter 不在这里处理：留给 CommandInput，否则预览阶段截断后组件收不到。
             case PhysicalKey.Escape:
             e.PreventDefault();
             e.StopPropagation();

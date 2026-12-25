@@ -11,24 +11,22 @@
             </div>
             <text class="text-center text-[40px] font-extrabold tracking-[-0.02em]">@L("hello.title")</text>
             <text class="max-w-[640px] text-center text-sm leading-[1.45] text-muted-foreground">@L("hello.subtitle")</text>
-            <div class="mt-[10px] flex flex-col items-center gap-[8px]">
-                <div class="flex items-center gap-[6px] text-xs font-semibold text-muted-foreground">
-                    <Icon Document="@SettingsIcons.Globe" Size="14px" />
-                    <text>@L("hello.language")</text>
-                </div>
-                <div class="flex flex-wrap justify-center gap-[8px]">
-                    @foreach (var option in LanguageService.Supported)
-                    {
-                        <div @key="option.Id" id="@("hello-language-" + option.Id)" class="@LanguageOptionClass(option.Id)" @onclick="() => SelectLanguage(option.Id)">
-                            <text>@option.DisplayName</text>
-                        </div>
-                    }
-                </div>
+            <div class="flex flex-wrap justify-center gap-[8px]">
+                @foreach (var option in LanguageService.Supported)
+                {
+                    <Toggle @key="option.Id" id="@("hello-language-" + option.Id)" Class="@LanguageOptionClass(option.Id)" Pressed="@IsSelected(Language, option.Id)" @onclick="() => SelectLanguage(option.Id)">
+                        <text>@option.DisplayName</text>
+                    </Toggle>
+                }
             </div>
             <div class="mt-[12px] flex items-center gap-[10px]">
-                <div class="cursor-pointer rounded-full bg-primary px-[24px] py-[8px] text-sm font-semibold text-primary-foreground awaex-hello-pill" @onclick="Next">@L("hello.continue")</div>
+                <Button Class="rounded-full px-[24px] awaex-hello-pill" @onclick="Next">
+                    <text class="leading-none">@L("hello.continue")</text>
+                </Button>
             </div>
-            <div class="mt-[8px] cursor-pointer text-[13px] text-primary" @onclick="SkipForNow">@L("hello.skip")</div>
+            <Button Variant="ButtonVariant.Link" Class="mt-[8px]" @onclick="SkipForNow">
+                <text class="leading-tight">@L("hello.skip")</text>
+            </Button>
         }
         else if (Step == 1)
         {
@@ -43,13 +41,13 @@
                     <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in ColorSchemes)
                         {
-                            <div @key="o.Id" class="@OptionClass(ColorScheme, o.Id)" @onclick="() => SelectColorScheme(o.Id)">
+                            <Toggle @key="o.Id" Class="@OptionClass(ColorScheme, o.Id)" Pressed="@IsSelected(ColorScheme, o.Id)" @onclick="() => SelectColorScheme(o.Id)">
                                 <div class="w-full h-[36px] rounded-[6px] flex flex-col justify-center gap-[5px] p-[8px] @o.Preview">
                                     <div class="h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70 awaex-hello-preview-line"></div>
                                     <div class="h-[3px] w-[42%]! w-[70%] rounded-[2px] bg-[#94a3b8]/70 awaex-hello-preview-line"></div>
                                 </div>
-                                <text class="text-center text-xs font-semibold">@L(o.Label)</text>
-                            </div>
+                                <text class="text-center text-xs font-semibold text-foreground">@L(o.Label)</text>
+                            </Toggle>
                         }
                     </div>
                 </div>
@@ -58,13 +56,13 @@
                     <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in InterfaceStyles)
                         {
-                            <div @key="o.Id" class="@OptionClass(Backdrop, o.Id)" @onclick="() => SelectBackdrop(o.Id)">
+                            <Toggle @key="o.Id" Class="@OptionClass(Backdrop, o.Id)" Pressed="@IsSelected(Backdrop, o.Id)" @onclick="() => SelectBackdrop(o.Id)">
                                 <div class="w-full h-[36px] rounded-[6px] flex flex-col justify-center gap-[5px] p-[8px] @o.Preview">
                                     <div class="h-[3px] w-[70%] rounded-[2px] bg-[#94a3b8]/70 awaex-hello-preview-line"></div>
                                     <div class="h-[3px] w-[42%]! w-[70%] rounded-[2px] bg-[#94a3b8]/70 awaex-hello-preview-line"></div>
                                 </div>
-                                <text class="text-center text-xs font-semibold">@L(o.Label)</text>
-                            </div>
+                                <text class="text-center text-xs font-semibold text-foreground">@L(o.Label)</text>
+                            </Toggle>
                         }
                     </div>
                 </div>
@@ -73,7 +71,7 @@
                     <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in ToolbarLayouts)
                         {
-                            <div @key="o.Id" class="@OptionClass(ToolbarLayout, o.Id)" @onclick="() => SelectToolbarLayout(o.Id)">
+                            <Toggle @key="o.Id" Class="@OptionClass(ToolbarLayout, o.Id)" Pressed="@IsSelected(ToolbarLayout, o.Id)" @onclick="() => SelectToolbarLayout(o.Id)">
                                 <div class="flex h-[40px] w-full flex-row justify-center gap-[5px] overflow-hidden rounded-[6px] border border-border bg-background p-[0] [&_.awaex-hello-preview-line]:bg-muted-foreground awaex-hello-mini">
                                     @if (o.Id is "Top" or "Bottom")
                                     {
@@ -114,8 +112,8 @@
                                         }
                                     }
                                 </div>
-                                <text class="text-center text-xs font-semibold">@L(o.Label)</text>
-                            </div>
+                                <text class="text-center text-xs font-semibold text-foreground">@L(o.Label)</text>
+                            </Toggle>
                         }
                     </div>
                 </div>
@@ -124,7 +122,7 @@
                     <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in ThemePalette.DarkCards)
                         {
-                            <div @key="o.Id" class="@OptionClass(DarkTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
+                            <Toggle @key="o.Id" Class="@OptionClass(DarkTheme, o.Id)" Pressed="@IsSelected(DarkTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
                                 <div class="flex h-[36px] w-full flex-row items-center justify-between gap-[5px] rounded-[6px] p-[8px]" style="@o.PreviewStyle">
                                     <text class="text-[20px] font-bold">Aa</text>
                                     <div class="flex gap-[4px]">
@@ -134,8 +132,8 @@
                                         }
                                     </div>
                                 </div>
-                                <text class="text-center text-xs font-semibold">@T(o.Name)</text>
-                            </div>
+                                <text class="text-center text-xs font-semibold text-foreground">@T(o.Name)</text>
+                            </Toggle>
                         }
                     </div>
                 </div>
@@ -144,7 +142,7 @@
                     <div class="flex flex-wrap gap-[12px]">
                         @foreach (var o in ThemePalette.LightCards)
                         {
-                            <div @key="o.Id" class="@OptionClass(LightTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
+                            <Toggle @key="o.Id" Class="@OptionClass(LightTheme, o.Id)" Pressed="@IsSelected(LightTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
                                 <div class="flex h-[36px] w-full flex-row items-center justify-between gap-[5px] rounded-[6px] p-[8px]" style="@o.PreviewStyle">
                                     <text class="text-[20px] font-bold">Aa</text>
                                     <div class="flex gap-[4px]">
@@ -154,15 +152,19 @@
                                         }
                                     </div>
                                 </div>
-                                <text class="text-center text-xs font-semibold">@T(o.Name)</text>
-                            </div>
+                                <text class="text-center text-xs font-semibold text-foreground">@T(o.Name)</text>
+                            </Toggle>
                         }
                     </div>
                 </div>
             </div>
             <div class="mt-[12px] flex items-center gap-[10px]">
-                <div class="flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full bg-muted" @onclick="Back">@L("hello.back")</div>
-                <div class="cursor-pointer rounded-full bg-primary px-[24px] py-[8px] text-sm font-semibold text-primary-foreground awaex-hello-pill" @onclick="Next">@L("hello.continue")</div>
+                <Button Variant="ButtonVariant.Secondary" Class="h-[36px] w-[36px] rounded-full px-0" @onclick="Back">
+                    <text class="leading-none">@L("hello.back")</text>
+                </Button>
+                <Button Class="rounded-full px-[24px] awaex-hello-pill" @onclick="Next">
+                    <text class="leading-none">@L("hello.continue")</text>
+                </Button>
             </div>
         }
         else if (Step == 2)
@@ -173,21 +175,21 @@
             <text class="text-center text-[26px]! font-extrabold tracking-[-0.02em]">@L("hello.server.title")</text>
             <text class="max-w-[640px] text-center text-sm leading-[1.45] text-muted-foreground">@L("hello.server.subtitle")</text>
             <div class="flex w-full max-w-[560px] flex-col gap-[10px]">
-                <div class="@RuntimeOptionClass(Runtime, ServerCatalog.RuntimeManaged)">
-                    <div class="flex cursor-pointer flex-col gap-[4px]" @onclick="() => SelectRuntime(ServerCatalog.RuntimeManaged)">
+                <div class="@RuntimeCardClass(Runtime, ServerCatalog.RuntimeManaged)">
+                    <Toggle Class="@RuntimeHeaderClass" Pressed="@IsSelected(Runtime, ServerCatalog.RuntimeManaged)" @onclick="() => SelectRuntime(ServerCatalog.RuntimeManaged)">
                         <div class="flex items-center gap-[8px]">
                             <text class="text-sm font-semibold">@L("hello.server.managed")</text>
                             <span class="rounded-full bg-primary/15 px-[8px] py-[2px] text-[11px] font-semibold text-primary">@L("hello.server.recommended")</span>
                         </div>
                         <text class="text-xs text-muted-foreground">@(L("hello.server.managedHint") + " " + RexRuntime.Pinned.Version + " · " + RexRuntime.Pinned.ApiRevision)</text>
-                    </div>
+                    </Toggle>
                 </div>
-                <div class="@RuntimeOptionClass(Runtime, ServerCatalog.RuntimeBringYourOwn)">
+                <div class="@RuntimeCardClass(Runtime, ServerCatalog.RuntimeBringYourOwn)">
                     <div class="flex flex-col gap-[4px]">
-                        <div class="flex cursor-pointer items-center" @onclick="() => SelectRuntime(ServerCatalog.RuntimeBringYourOwn)">
+                        <Toggle Class="@RuntimeHeaderClass" Pressed="@IsSelected(Runtime, ServerCatalog.RuntimeBringYourOwn)" @onclick="() => SelectRuntime(ServerCatalog.RuntimeBringYourOwn)">
                             <text class="text-sm font-semibold">@L("hello.server.own")</text>
-                        </div>
-                        <text class="cursor-pointer text-xs text-muted-foreground" @onclick="() => SelectRuntime(ServerCatalog.RuntimeBringYourOwn)">@L("hello.server.ownHint")</text>
+                            <text class="text-xs text-muted-foreground">@L("hello.server.ownHint")</text>
+                        </Toggle>
                         @if (Runtime == ServerCatalog.RuntimeBringYourOwn)
                         {
                             @if (DetectedRex.Length > 0)
@@ -223,10 +225,16 @@
                 }
             </div>
             <div class="mt-[12px] flex items-center gap-[10px]">
-                <div class="flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full bg-muted" @onclick="Back">@L("hello.back")</div>
-                <div class="cursor-pointer rounded-full bg-primary px-[24px] py-[8px] text-sm font-semibold text-primary-foreground awaex-hello-pill" @onclick="FinishServer">@L("hello.continue")</div>
+                <Button Variant="ButtonVariant.Secondary" Class="h-[36px] w-[36px] rounded-full px-0" @onclick="Back">
+                    <text class="leading-none">@L("hello.back")</text>
+                </Button>
+                <Button Class="rounded-full px-[24px] awaex-hello-pill" @onclick="FinishServer">
+                    <text class="leading-none">@L("hello.continue")</text>
+                </Button>
             </div>
-            <div class="mt-[8px] cursor-pointer text-[13px] text-primary" @onclick="SkipServer">@L("hello.skip")</div>
+            <Button Variant="ButtonVariant.Link" Class="mt-[8px]" @onclick="SkipServer">
+                <text class="leading-tight">@L("hello.skip")</text>
+            </Button>
         }
     </div>
 </div>
@@ -304,7 +312,7 @@
 
     string L(string key)
     {
-        _ = Language; // keep localized text reactive to language changes
+        _ = Language;
         return LanguageService.T(key, Language);
     }
 
@@ -322,16 +330,24 @@
 
     bool IsSelected(string selected, string id) => string.Equals(selected, id, StringComparison.Ordinal);
 
+    // 选项都是 Toggle，选中态由 Pressed 表达；带 ! 的类用来压过 Toggle 默认变体的背景/边框。
     string OptionClass(string selected, string id) =>
-        "awaex-hello-option flex flex-col items-center gap-[6px] w-[126px] p-[8px] rounded-[8px] border-[2px] border-transparent cursor-pointer" + (IsSelected(selected, id) ? " border-primary! bg-primary/5" : string.Empty);
+        "awaex-hello-option flex flex-col items-center gap-[6px] w-[126px] h-auto! p-[8px]! rounded-[8px] border-[2px] text-foreground! font-normal" +
+        (IsSelected(selected, id) ? " border-primary! bg-primary/5! hover:bg-primary/5!" : " border-transparent! bg-transparent! hover:bg-accent!");
 
     string LanguageOptionClass(string id) =>
-        "py-[6px] px-[16px] rounded-full border border-border bg-[#7f7f7f]/10 text-foreground text-[13px] cursor-pointer hover:bg-[#7f7f7f]/20" +
-        (string.Equals(id, Language, StringComparison.Ordinal) ? " awaex-hello-language-option-active border-primary! bg-accent text-primary font-semibold" : string.Empty);
+        "h-auto! py-[6px]! px-[16px]! rounded-full border border-border text-foreground! text-[13px] font-normal" +
+        (string.Equals(id, Language, StringComparison.Ordinal)
+            ? " awaex-hello-language-option-active border-primary! bg-accent! text-primary! font-semibold"
+            : " border-border bg-transparent! hover:bg-accent!");
 
-    string RuntimeOptionClass(string selected, string id) =>
-        "flex flex-col gap-[4px] py-[12px] px-[16px] rounded-[8px] border-[2px] border-transparent cursor-pointer bg-[#7f7f7f]/8 hover:bg-[#7f7f7f]/14" +
-        (IsSelected(selected, id) ? " border-primary! bg-primary/10" : string.Empty);
+    // Bring your own 卡片里嵌着 Input / Button，所以卡片本身只做布局，点击区域交给里面的 Toggle。
+    const string RuntimeHeaderClass =
+        "flex w-full flex-col items-start gap-[4px] h-auto! p-0! border-0! bg-transparent! hover:bg-transparent! text-foreground! font-normal text-left";
+
+    string RuntimeCardClass(string selected, string id) =>
+        "flex flex-col gap-[4px] py-[12px] px-[16px] rounded-[8px] border-[2px]" +
+        (IsSelected(selected, id) ? " border-primary! bg-primary/10" : " border-transparent bg-accent/40 hover:bg-accent/70");
 
     void DiscoverLocalRex()
     {

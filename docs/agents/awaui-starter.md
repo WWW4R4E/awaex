@@ -8,7 +8,7 @@
 - **跨端多宿主（`awaui-cross`）**：`awaui new MyApp -t awaui-cross --platforms desktop,browser,ios,android,harmony --ui shadcn`。
 - **跨栈通用资源**：`AwAUI.Charts`、`AwAUI.Icons.Lucide`、`AwAUI.Controls.Primitives`、可选 `AwAUI.WebView`（ECharts / Monaco）。
 
-## 2. `.csproj` + `_Imports.awaui`（Shadcn + Tailwind，AwAUI 0.3.23）
+## 2. `.csproj` + `_Imports.awaui`（Shadcn + Tailwind，AwAUI 0.3.24）
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -21,12 +21,12 @@
     <AwAUIMarkupBuiltInNamespaces>none</AwAUIMarkupBuiltInNamespaces>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AwAUI.Desktop.App" Version="0.3.23" />
-    <PackageReference Include="AwAUI.Markup" Version="0.3.23" />
-    <PackageReference Include="AwAUI.Shadcn" Version="0.3.23" />
-    <PackageReference Include="AwAUI.Tailwind" Version="0.3.23" />
-    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.23" />
-    <PackageReference Include="AwAUI.DevTools" Version="0.3.23" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="AwAUI.Desktop.App" Version="0.3.24" />
+    <PackageReference Include="AwAUI.Markup" Version="0.3.24" />
+    <PackageReference Include="AwAUI.Shadcn" Version="0.3.24" />
+    <PackageReference Include="AwAUI.Tailwind" Version="0.3.24" />
+    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.24" />
+    <PackageReference Include="AwAUI.DevTools" Version="0.3.24" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
   <ItemGroup>
     <AwAUITailwindStylesheet Include="Styles/app.css" />

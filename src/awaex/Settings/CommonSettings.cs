@@ -266,8 +266,6 @@ public static class CommonSettings
       Bool(SettingsStore.GetBool("interface.show_tab_shortcuts_modifiers")));
     el.SetAttributeOverride("data-awaex-floating-taskbar-corner",
       SettingsStore.GetString("interface.floating_taskbar_corner"));
-    el.SetAttributeOverride("data-awaex-cursor-trail",
-      Bool(SettingsStore.GetBool("interface.show_cursor_trail_in_inputs")));
     el.SetAttributeOverride("data-awaex-selected-theme", ThemePalette.Effective());
     el.SetAttributeOverride("data-awaex-adaptive-palette", Bool(SettingsStore.GetBool("themes.adaptive_color_palette")));
     el.SetAttributeOverride("data-awaex-tint-with-theme", Bool(SettingsStore.GetBool("themes.tint_with_theme")));

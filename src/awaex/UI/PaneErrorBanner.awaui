@@ -4,8 +4,10 @@
 
 <div class="absolute top-[8px] right-[12px] left-[12px] z-[7] flex items-center gap-[8px] rounded-[6px] px-[10px] py-[6px] @PopupSurface.BarClass">
     <text class="min-w-0 flex-1 text-xs text-foreground">连接失败：@Message</text>
-    <div class="shrink-0 cursor-pointer rounded-[4px] bg-primary px-[8px] py-[2px] text-xs font-medium text-primary-foreground hover:opacity-90" @onclick="OnRetryClick">重新连接</div>
-    <div class="shrink-0 cursor-pointer px-[4px] text-xs text-muted-foreground hover:text-foreground" @onclick="OnDismissClick" aria-label="关闭提示">×</div>
+    <Button Size="ButtonSize.Xs" Class="shrink-0" @onclick="OnRetryClick"><text class="leading-none">重新连接</text></Button>
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="shrink-0" @onclick="OnDismissClick" aria-label="关闭提示">
+        <Icon Document="@LucideIcons.X" Size="12px" />
+    </Button>
 </div>
 
 @code {

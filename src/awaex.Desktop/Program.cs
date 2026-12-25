@@ -59,6 +59,7 @@ public static class Program
       // DevTools 只进 Debug 构建（见 csproj），Release 与发布输出里没有它：
       // F12 拾取元素，Ctrl+Shift+I / Cmd+Option+I 开关面板，--devtools 启动即打开
       .UseDevTools()
+      .UseDevToolsPanel()
 #endif
       .RunApplication(new App("Desktop"), args);
   }
