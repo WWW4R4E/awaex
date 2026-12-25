@@ -124,7 +124,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME//\//-}"
           mkdir -p dist
-          tar -czf "dist/awaex-$tag-linux-x64.tar.gz" --exclude='*.pdb' -C publish/linux-x64 .
+          tar -czf "dist/awaex-$tag-linux-x64.tar.gz" --exclude='*.pdb' --exclude='*.dbg' -C publish/linux-x64 .
 
       - name: Build AppImage
         shell: bash
@@ -249,20 +249,38 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
         run: |
-          for i in $(seq 1 60); do
-            if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
-              gh release upload "$TAG" dist/* --clobber -R "$REPO"
-              exit 0
-            fi
-            sleep 10
+          set -euo pipefail
+          # Wait for the release job (Win/Linux assets) so the two jobs never
+          # upload to the same release concurrently. macOS stays independent of
+          # the release job, so slow macOS runners never block publishing.
+          state=""
+          for i in $(seq 1 120); do
+            state=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
+              --jq '.jobs[] | select(.name == "GitHub Release (gh CLI)") | .status + ":" + (.conclusion // "")')
+            case "$state" in
+              completed:success) break ;;
+              completed:*) echo "Release job ended with $state; skipping macOS upload"; exit 0 ;;
+            esac
+            sleep 15
           done
-          echo "Release $TAG was not created in time; skipping macOS asset upload."
+          if [ "$state" != "completed:success" ]; then
+            echo "Release job did not finish in time; skipping macOS asset upload."
+            exit 0
+          fi
+          cd dist
+          sha256sum awaex-* > /tmp/macos-sums.txt
+          mkdir -p /tmp/sums
+          gh release download "$TAG" -R "$REPO" -p SHA256SUMS.txt --dir /tmp/sums || true
+          { cat /tmp/sums/SHA256SUMS.txt 2>/dev/null || true; cat /tmp/macos-sums.txt; } \
+            | awk '!seen[$2]++' | sort -k2 > SHA256SUMS.txt
+          gh release upload "$TAG" ./* --clobber -R "$REPO"
 
   release:
     name: GitHub Release (gh CLI)
-    # Publish as long as Windows and Linux succeeded; macOS is best-effort and
-    # attaches its assets from the desktop-macos job when/if it completes.
+    # Independent of desktop-macos so slow macOS runners never block Win/Linux release.
+    # macOS assets are attached by desktop-macos after this job succeeds.
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.desktop-windows.result == 'success' && needs.desktop-linux.result == 'success' }}
     needs: [desktop-windows, desktop-linux]
     runs-on: ubuntu-latest
@@ -271,8 +289,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          path: dist
+          pattern: awaex-*-x64
           merge-multiple: true
+          path: dist
 
       - name: Create release with GitHub CLI
         env:
@@ -283,10 +302,16 @@ jobs:
           cd dist
           find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' \
             | sort | xargs sha256sum > SHA256SUMS.txt
-          # Idempotent: attach assets if the release was already created (e.g. via UI),
-          # otherwise create it with auto-generated notes.
-          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG" ./* --clobber -R "$REPO"
-          else
-            gh release create "$TAG" ./* --title "$TAG" --generate-notes -R "$REPO"
-          fi
+          # Idempotent with a short retry for transient GitHub upload errors.
+          for attempt in 1 2 3; do
+            if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+              if gh release upload "$TAG" ./* --clobber -R "$REPO"; then
+                exit 0
+              fi
+            elif gh release create "$TAG" ./* --title "$TAG" --generate-notes -R "$REPO"; then
+              exit 0
+            fi
+            echo "Release upload attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
+          exit 1

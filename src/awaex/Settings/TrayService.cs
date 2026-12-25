@@ -26,7 +26,9 @@ public sealed class TrayService : IDisposable
 
 	readonly PlatformServices _platform;
 	readonly List<WindowEntry> _windows = new();
+	readonly HashSet<Window> _forceClose = new(ReferenceEqualityComparer.Instance);
 	readonly Action _quit;
+	readonly Action _openNewWindow;
 	Action? _openSettings;
 	TrayIcon? _icon;
 	NativeMenu? _menu;
@@ -35,10 +37,12 @@ public sealed class TrayService : IDisposable
 	bool _quitting;
 	bool _disposed;
 
-	public TrayService(PlatformServices platform, Window? mainWindow = null, Action? openSettings = null, Action? quit = null)
+	public TrayService(PlatformServices platform, Window? mainWindow = null, Action? openSettings = null,
+		Action? quit = null, Action? openNewWindow = null)
 	{
 		_platform = platform;
 		_openSettings = openSettings;
+		_openNewWindow = openNewWindow ?? (() => AppInstance.OpenMainWindow(createSession: true));
 		_quit = quit ?? (() =>
 		{
 			if (Application.Current?.Lifetime is { } lifetime) lifetime.Shutdown(0);
@@ -111,6 +115,7 @@ public sealed class TrayService : IDisposable
 		if (index < 0) return;
 		var entry = _windows[index];
 		_windows.RemoveAt(index);
+		_forceClose.Remove(window);
 		window.ClosingRequested -= entry.Closing;
 		window.Activated -= OnWindowActivated;
 		window.Closed -= OnWindowClosed;
@@ -167,7 +172,16 @@ public sealed class TrayService : IDisposable
 	public void ToggleAllWindows()
 	{
 		if (HasVisibleWindows) HideAllWindows();
+		else if (_windows.Count == 0) _openNewWindow();
 		else RestoreAllWindows();
+	}
+
+	/// <summary>Close one window even when "Minimize to Tray on Quit" is enabled.</summary>
+	public void CloseNow(Window window)
+	{
+		_forceClose.Add(window);
+		try { window.Close(); }
+		finally { _forceClose.Remove(window); }
 	}
 
 	public void Dispose()
@@ -181,6 +195,7 @@ public sealed class TrayService : IDisposable
 			entry.Window.Closed -= OnWindowClosed;
 		}
 		_windows.Clear();
+		_forceClose.Clear();
 		LanguageService.Changed -= OnLanguageChanged;
 		if (Application.Current?.Lifetime is { } lifetime)
 			lifetime.Exit -= OnLifetimeExit;
@@ -292,7 +307,7 @@ public sealed class TrayService : IDisposable
 	{
 		// ApplicationShutdown is the tray Quit path; all other close requests
 		// (native WM_CLOSE and the custom caption X button) minimize to tray.
-		if (_quitting || e.Reason == WindowCloseReason.ApplicationShutdown) return;
+		if (_quitting || e.Reason == WindowCloseReason.ApplicationShutdown || _forceClose.Contains(window)) return;
 		if (!ShouldMinimizeToTrayOnClose) return;
 		e.Cancel = true;
 		if (_windows.Find(w => ReferenceEquals(w.Window, window)) is { } entry)

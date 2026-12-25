@@ -295,7 +295,6 @@ public static class LocalizedStrings
 		["Closing last tab"] = "关闭最后一个标签时",
 		["Close Session"] = "关闭会话",
 		["Close Window"] = "关闭窗口",
-		["Keep Open"] = "保持打开",
 		["Show tab icons"] = "显示标签图标数量",
 		["Use color for tab icons"] = "标签图标使用颜色",
 		["Shell icon theme"] = "Shell 图标主题",

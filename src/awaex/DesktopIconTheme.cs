@@ -16,10 +16,10 @@ public sealed record ResolvedProgramIcon(SvgDocument? Vector, ImageSource? Image
 public sealed record IconThemeInfo(string Id, string Name, bool IsBuiltIn, string? Directory);
 
 /// <summary>
-/// Resolves per-application icons purely from system files:
-/// application-provided icon folders (e.g. Zed's external-agent registry icons),
-/// freedesktop .desktop entries and installed icon themes (La Capitaine, McMojave
-/// Circle, Papirus, Adwaita, hicolor, ...). No program icons are bundled with awaex.
+/// Resolves per-application icons from a small bundled set of CLI/terminal icons
+/// (MacTahoe) and system files: application-provided icon folders (e.g. Zed's
+/// external-agent registry icons), freedesktop .desktop entries and installed icon
+/// themes (La Capitaine, McMojave Circle, Papirus, Adwaita, hicolor, ...).
 /// </summary>
 public static class DesktopIconTheme
 {

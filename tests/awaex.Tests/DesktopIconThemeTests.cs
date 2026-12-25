@@ -42,7 +42,7 @@ public sealed class DesktopIconThemeTests
 		{
 			SettingsStore.SetString(DesktopIconTheme.SettingKey, DesktopIconTheme.DefaultThemeId);
 			DesktopIconTheme.InvalidateCache();
-			Assert.NotNull(DesktopIconTheme.Resolve("other", "QQ"));
+			Assert.NotNull(DesktopIconTheme.Resolve("other", "htop"));
 			Assert.NotNull(DesktopIconTheme.Resolve("other", "com.mitchellh.ghostty"));
 			Assert.NotNull(DesktopIconTheme.Resolve("editor", "code-oss"));
 			Assert.NotNull(DesktopIconTheme.Resolve("shell", "fish"));

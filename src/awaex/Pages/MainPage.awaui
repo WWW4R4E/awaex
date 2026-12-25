@@ -356,6 +356,8 @@
 @code {
     #pragma warning disable CS8669 // generated AwAUI state properties use nullable annotations
     public string PlatformLabel { get; set; } = "Cross-Platform";
+    /// <summary>When opened from the tray with no windows left, create a default shell session on connect.</summary>
+    public bool CreateSessionOnConnect { get; set; }
 
     static readonly SvgDocument PanelRightGlyph = SettingsIcons.Glyph(
         "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M15 3v18\"/>");
@@ -913,7 +915,16 @@
         });
 
         // Load ~/.config/awaex/init.lua through client.set_script once the service is up.
-        if (becameConnected) _ = ReloadClientLuaAsync();
+        if (becameConnected)
+        {
+            _ = ReloadClientLuaAsync();
+            if (CreateSessionOnConnect)
+            {
+                CreateSessionOnConnect = false;
+                if (Reactive.Untrack(() => Sessions).Count == 0)
+                    _ = _controller?.CreateSessionAsync();
+            }
+        }
         RefreshNativeMenu();
     }
 
@@ -1104,6 +1115,10 @@
             Floats = _controller.Floats;
             FocusedBlockId = _controller.FocusedBlockId ?? string.Empty;
         });
+        // No panes means the fallback primary canvas is shown; repaint it after the
+        // rebuild so the previous session's frame cannot linger as stale residue.
+        if (_controller is { } c && c.Panes.Count == 0)
+            PostToUi(() => c.Canvas?.InvalidatePaint());
     }
 
     void OnLayoutCompleted(UIRoot root)
@@ -2425,7 +2440,7 @@
             case "session.next": CycleSession(1); break;
             case "session.previous": CycleSession(-1); break;
             case "session.rename": StartSessionRename(Reactive.Untrack(() => CurrentSessionId)); break;
-            case "session.close": CloseCurrentSession(); break;
+            case "session.close": _ = CloseCurrentSession(); break;
             case "tab.new": NewWindow(); break;
             case "tab.rename": OpenTabEditor(); break;
             case "tab.closeOthers": CloseOtherWindows(Reactive.Untrack(() => ActiveWindowId)); break;
@@ -2591,10 +2606,24 @@
         _ = _controller?.SelectSessionAsync(sessions[next].Id);
     }
 
-    void CloseCurrentSession()
+    async Task CloseCurrentSession()
     {
+        var controller = _controller;
+        if (controller is null) return;
         var sid = Reactive.Untrack(() => CurrentSessionId);
-        if (sid.Length != 0) _ = _controller?.CloseSessionAsync(sid);
+        if (sid.Length == 0) return;
+        await controller.CloseSessionAsync(sid);
+        if (await controller.ListSessionsAsync() is not { Count: 0 }) return;
+        if (SettingsStore.GetString("interface.closing_last_tab", "New Session") == "Close Window")
+        {
+            if (HostWindow is { } w)
+            {
+                if (_trayService is not null) _trayService.CloseNow(w);
+                else w.Close();
+            }
+            return;
+        }
+        await controller.CreateSessionAsync();
     }
 
     void SplitDirection(string direction)
@@ -2890,21 +2919,44 @@
             await _controller.BalancePanesAsync();
     }
 
-    void CloseWindow(string id)
+    async Task CloseWindowAsync(string id)
     {
         if (id.Length == 0) return;
-        var last = Reactive.Untrack(() => Windows).Count <= 1;
-        bool destroyEmptySession = true;
-        if (last)
+        var controller = _controller;
+        if (controller is null) return;
+
+        // Only the very last window of the very last session triggers the end-of-app
+        // policy. With multiple windows or sessions open, closing one window is a normal
+        // tab close and never closes the native window or involves the tray.
+        bool lastSessionAndPanel =
+            Reactive.Untrack(() => Windows).Count <= 1 &&
+            Reactive.Untrack(() => Sessions).Count <= 1;
+        if (!lastSessionAndPanel)
         {
-            var behavior = SettingsStore.GetString("interface.closing_last_tab", "Close Session");
-            if (behavior == "Keep Open") return;
-            if (behavior == "Close Window") destroyEmptySession = false;
+            await controller.CloseWindowAsync(id);
+            return;
         }
-        _ = _controller?.CloseWindowAsync(id, destroyEmptySession);
+
+        string behavior = SettingsStore.GetString("interface.closing_last_tab", "New Session");
+        await controller.CloseWindowAsync(id, destroyEmptySession: true);
+        if (behavior == "Close Window")
+        {
+            // Close this native window instead of minimizing it to the tray;
+            // a later tray click / relaunch opens a fresh default shell session.
+            if (HostWindow is { } w)
+            {
+                if (_trayService is not null) _trayService.CloseNow(w);
+                else w.Close();
+            }
+            return;
+        }
+        // "New Session" (and legacy "Close Session"): recreate a default shell session
+        // right away instead of leaving an empty window with stale pane residue.
+        if (await controller.ListSessionsAsync() is { Count: 0 })
+            await controller.CreateSessionAsync();
     }
 
-    void CloseActiveWindow() => CloseWindow(Reactive.Untrack(() => ActiveWindowId));
+    void CloseActiveWindow() => _ = CloseWindowAsync(Reactive.Untrack(() => ActiveWindowId));
     async Task SplitAndMaybeBalanceAsync(string direction)
     {
         if (_controller is null) return;
@@ -3215,7 +3267,7 @@
     }
     void CloseTabEditor() => TabEditorOpen = false;
     void RenameWindow(string id, string label) => _ = _controller?.RenameWindowAsync(id, label);
-    void CloseWindowById(string id) => CloseWindow(id);
+    void CloseWindowById(string id) => _ = CloseWindowAsync(id);
     void CloseOtherWindows(string keep) => _ = _controller?.CloseOtherWindowsAsync(keep);
     void MoveWindow(string id, string? before) => _ = _controller?.MoveWindowAsync(id, before);
 

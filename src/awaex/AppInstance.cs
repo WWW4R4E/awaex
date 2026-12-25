@@ -33,10 +33,21 @@ public static class AppInstance
 			return;
 		}
 
+		OpenMainWindow(createSession: true);
+	}
+
+	/// <summary>Opens a fresh main window; when <paramref name="createSession"/> is set,
+	/// the new page creates a default shell session as soon as it connects.</summary>
+	public static Window OpenMainWindow(bool createSession = false)
+	{
 		var options = new WindowOptions { Title = "awaex", Size = new Size(1200, 780) };
 		WindowAppearance.Configure(options);
-		var window = new Window(options) { Content = new MainPage { PlatformLabel = "Desktop" } };
+		var window = new Window(options)
+		{
+			Content = new MainPage { PlatformLabel = "Desktop", CreateSessionOnConnect = createSession },
+		};
 		window.Show();
+		return window;
 	}
 
 	/// <summary>Apply a <c>--endpoint</c> launch argument to the process-wide REX_SERVER override.</summary>

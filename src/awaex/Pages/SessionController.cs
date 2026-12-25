@@ -1433,6 +1433,7 @@ public sealed class SessionController : IDisposable
 		if (_paneList.Count == 0)
 		{
 			_dividers = Array.Empty<DividerRect>();
+			_frameCache.Clear();
 			ClearPrimaryCanvas();
 			RaisePanesChanged();
 			return;

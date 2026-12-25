@@ -139,9 +139,8 @@
                                     <SelectValue Placeholder="@T("Closing last tab")" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem Value="Close Session">@T("Close Session")</SelectItem>
+                                    <SelectItem Value="New Session">@T("New Session")</SelectItem>
                                     <SelectItem Value="Close Window">@T("Close Window")</SelectItem>
-                                    <SelectItem Value="Keep Open">@T("Keep Open")</SelectItem>
                                 </SelectContent>
                             </Select>
                     </SettingsRow>
@@ -248,7 +247,7 @@
     [State] string _toolbarBehavior = SettingsStore.GetString("interface.toolbar_behavior", "Always Show");
     [State] bool _hideTabBarSingle = SettingsStore.GetBool("interface.hide_tab_bar_when_single", false);
     [State] bool _showTabCloseOnHover = SettingsStore.GetBool("interface.show_tab_close_on_hover", false);
-    [State] string _closingLastTab = SettingsStore.GetString("interface.closing_last_tab", "Close Session");
+    [State] string _closingLastTab = NormalizeClosingLastTab(SettingsStore.GetString("interface.closing_last_tab", "New Session"));
     [State] double _showTabIcons = SettingsStore.GetDouble("interface.show_tab_icons", 3);
     [State] string _tabIconColor = SettingsStore.GetString("interface.use_color_for_tab_icons", "Always");
     [State] string _shellIconTheme = SettingsStore.GetString("interface.shell_icon_theme", "Default");
@@ -388,8 +387,12 @@
         SettingsStore.SetBool("interface.show_tab_close_on_hover", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
+    static string NormalizeClosingLastTab(string value) =>
+        value is "Close Session" or "Keep Open" ? "New Session" : value;
+
     void SetClosingLastTab(string value)
     {
+        value = NormalizeClosingLastTab(value);
         ClosingLastTab = value;
         SettingsStore.SetString("interface.closing_last_tab", value);
         SettingsBridge.ApplyCommon?.Invoke();
