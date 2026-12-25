@@ -17,7 +17,7 @@
 | :-----------------------------------------: | :---------------------------------------------: |
 | ![主页展示](solidjs2/public/awaex-main.png) | ![设置展示](solidjs2/public/awaex-settings.png) |
 
-连接本机或远程 Rex Server 后，awaex 使用 `libghostty-vt` 渲染实时 VT 流，提供多会话、多窗口、分屏与浮动面板、scrollback 查找、Kitty 图形、init.lua 插件、系统通知与托盘，以及可搜索的图形化设置窗口。awaex 不随包捆绑 Rex，首次启动可在欢迎页选择由应用下载一份与 API 版本精确匹配的 Rex（下载到 awaex 私有目录并校验固定 SHA-256），也可以选择使用自己安装的 Rex 或远程服务器，随时可在 **设置 ▸ Server** 切换。设置统一保存在单个 JSON 文件（`%APPDATA%\awaex\settings.json`），无外部数据库。
+连接本机或远程 Rex Server 后，awaex 使用 `libghostty-vt` 渲染实时 VT 流，提供多会话、多窗口、分屏与浮动面板、scrollback 查找、Kitty 图形、init.lua 插件、系统通知与托盘，以及可搜索的图形化设置窗口。awaex 不随包捆绑 Rex，首次启动可在欢迎页选择由应用下载一份与 API 版本精确匹配的 Rex（下载到 awaex 私有目录并校验固定 SHA-256），也可以选择使用自己安装的 Rex 或远程服务器，随时可在 **设置 ▸ Server** 切换。设置默认值来自内嵌 `default_config.ini`，用户覆盖保存在单个 INI 文件（`%APPDATA%\awaex\config.ini`），无外部数据库。
 
 ```bash
 dotnet run --project src/awaex.Desktop
@@ -100,7 +100,7 @@ Windows:
 - 选择 **Shell 图标主题** 的 Nerd Font / Minimal：Shell 窗口改用对应 Shell 图标，不使用 MacTahoe 图标；
 - 选择 **None**：不使用程序图标主题，回退显示终端图标；
 - 点击 **Scan icon libraries** 扫描本机已安装的 freedesktop 图标主题，并从结果中选择指定主题；
-- 选择会保存到 `settings.json` 并立即刷新侧栏/标签页图标。
+- 选择会保存到 `config.ini` 并立即刷新侧栏/标签页图标。
 
 如果完全找不到图标，会回退显示终端图标。系统主题与应用图标的版权和许可归各自项目所有。
 

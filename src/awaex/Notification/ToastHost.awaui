@@ -1,0 +1,86 @@
+@namespace awaex.Notification
+
+@* Shadcn Toaster 主机。只需在 MainPage 中挂载一次；会将 ToastCenter.Items 同步到 Store,通过 OnDismiss 将 Shadcn 的关闭操作同步回 ToastCenter。 *@
+<Toaster Store="@ActiveStore" Position="@Position" VisibleToasts="4" CloseButton="true" RichColors="true" />
+
+@code {
+    // 由宿主持有并复用的 Shadcn toast store（MainPage 保存同一实例）。
+    public ToastStore? Store { get; set; }
+
+    // 默认取 notifications.toast_position 对应的屏幕角落。
+    public ToasterPosition Position { get; set; } = ToastCenter.Position;
+
+    // 开启时将 ToastCenter 队列变更同步到 Store。
+    public bool AutoSync { get; set; } = true;
+
+    readonly ToastStore _fallbackStore = new ToastStore();
+    readonly HashSet<string> _pushedIds = new(StringComparer.Ordinal);
+    bool _syncing;
+    System.Threading.Timer? _expiryTimer;
+
+    ToastStore ActiveStore => Store ?? _fallbackStore;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (!AutoSync) return;
+        ToastCenter.Changed += SyncToasts;
+        _expiryTimer = new System.Threading.Timer(_ => ExpireToastsOnUi(), null, 250, 250);
+        SyncToasts();
+    }
+
+    protected override void OnUnmount()
+    {
+        _expiryTimer?.Dispose();
+        _expiryTimer = null;
+        if (AutoSync) ToastCenter.Changed -= SyncToasts;
+        _pushedIds.Clear();
+        base.OnUnmount();
+    }
+
+    void ExpireToastsOnUi()
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Post(() => ToastCenter.PruneExpired());
+            return;
+        }
+        ToastCenter.PruneExpired();
+    }
+
+    void SyncToasts()
+    {
+        if (_syncing) return;
+        _syncing = true;
+        try
+        {
+            var store = ActiveStore;
+            var items = ToastCenter.Items;
+
+            foreach (var id in new List<string>(_pushedIds))
+            {
+                bool stillQueued = false;
+                foreach (var item in items)
+                {
+                    if (!string.Equals(item.Id, id, StringComparison.Ordinal)) continue;
+                    stillQueued = true;
+                    break;
+                }
+                if (stillQueued) continue;
+                _pushedIds.Remove(id);
+                store.Dismiss(id);
+            }
+
+            foreach (var item in items)
+            {
+                if (!_pushedIds.Add(item.Id)) continue;
+                ToastCenter.PushTo(store, item);
+            }
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+}

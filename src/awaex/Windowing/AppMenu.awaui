@@ -1,0 +1,548 @@
+@* 左上角菜单按钮触发的 Rex 风格级联菜单（结构取自 Rex for Windows 主菜单）。 *@
+
+@namespace awaex.Windowing
+@using awaex.I18n
+
+<div class="absolute top-[44px] left-[6px] z-[60] flex max-h-[calc(100%_-_60px)] items-start gap-[4px]" @onpointerleave="OnMenuLeave" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    @if (ThemePickerOpen)
+    {
+        <div class="awaex-app-menu awaex-theme-picker @PopupSurface.MenuClass flex flex-col gap-[2px] p-[6px] text-[calc(12px_*_var(--awaex-ui-scale,1))] w-[calc(300px_*_var(--awaex-ui-scale,1))] max-h-[calc(100vh_-_60px)] relative">
+            <div class="flex min-h-[calc(40px_*_var(--awaex-ui-scale,1))] items-center gap-[8px] p-[calc(5px_*_var(--awaex-ui-scale,1))] text-muted-foreground awaex-menu-search">
+                <Icon Document="@LucideIcons.Search" Size="14px" />
+                <Input Value="@ThemeQuery" ValueChanged="OnThemeQueryChanged" Placeholder="@T("Select Theme…")" Class="box-border h-[calc(26px_*_var(--awaex-ui-scale,1))] min-h-[0] min-w-[0] flex-1 rounded-[6px] border border-border bg-transparent px-[calc(8px_*_var(--awaex-ui-scale,1))] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] leading-[1.2] awaex-menu-search-input" />
+            </div>
+            <div class="flex max-h-[calc(100vh_-_110px)] min-h-[0] flex-col overflow-y-auto">
+                @foreach (var theme in FilteredThemes)
+                {
+                    <div @key="theme.Id" class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="() => SelectTheme(theme.Id)">
+                        <text class="min-w-0 flex-1 truncate">@theme.Name</text>
+                        @if (theme.Id == EffectiveThemeId)
+                        {
+                            <text class="ml-auto text-[calc(13px_*_var(--awaex-ui-scale,1))] awaex-theme-check">✓</text>
+                        }
+                    </div>
+                }
+                @if (FilteredThemes.Count == 0)
+                {
+                    <text class="p-[10px] text-[calc(11px_*_var(--awaex-ui-scale,1))] text-muted-foreground awaex-menu-empty">@TFormat("No matches for “{0}”", ThemeQuery)</text>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="awaex-app-menu @PopupSurface.MenuClass flex flex-col gap-[2px] p-[6px] text-[calc(12px_*_var(--awaex-ui-scale,1))] w-[calc(280px_*_var(--awaex-ui-scale,1))] max-h-[calc(100vh_-_60px)] relative" @ref="MainMenuRef">
+            <div class="flex min-h-[calc(40px_*_var(--awaex-ui-scale,1))] items-center gap-[8px] p-[calc(5px_*_var(--awaex-ui-scale,1))] text-muted-foreground awaex-menu-search">
+                <Icon Document="@LucideIcons.Search" Size="14px" />
+                <Input Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search")" Class="box-border h-[calc(26px_*_var(--awaex-ui-scale,1))] min-h-[0] min-w-[0] flex-1 rounded-[6px] border border-border bg-transparent px-[calc(8px_*_var(--awaex-ui-scale,1))] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] leading-[1.2] awaex-menu-search-input" />
+            </div>
+            <div class="flex min-h-[0] flex-col overflow-y-auto">
+                @if (Query.Trim().Length > 0)
+                {
+                    @foreach (var c in SearchResults)
+                    {
+                        <div @key="c.Id" class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="() => Run(c.Id)">
+                            <MenuGlyph Glyph="@AppMenuCatalog.Search" Icon="@LucideIcons.Search" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                            <text class="min-w-0 flex-1 truncate">@T(c.Title)</text>
+                            @if (Shortcut(c.Id).Length > 0)
+                            {
+                                <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-key">@Shortcut(c.Id)</text>
+                            }
+                        </div>
+                    }
+                    @if (SearchResults.Count == 0)
+                    {
+                        <text class="p-[10px] text-[calc(11px_*_var(--awaex-ui-scale,1))] text-muted-foreground awaex-menu-empty">@TFormat("No matches for “{0}”", Query)</text>
+                    }
+                }
+                else
+                {
+                    <div class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdNewTab)">
+                        <MenuGlyph Glyph="@AppMenuCatalog.Add" Icon="@LucideIcons.Plus" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                        <text class="min-w-0 flex-1 truncate">@T("New Tab")</text>
+                        <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-key">@Shortcut(AppMenuCatalog.CmdNewTab)</text>
+                    </div>
+                    <div class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdNewWindow)">
+                        <MenuGlyph Glyph="@AppMenuCatalog.NewWindow" Icon="@LucideIcons.Copy" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                        <text class="min-w-0 flex-1 truncate">@T("New Window")</text>
+                        <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-key">@Shortcut(AppMenuCatalog.CmdNewWindow)</text>
+                    </div>
+                    <div class="flex items-center gap-[8px] min-h-[calc(28px_*_var(--awaex-ui-scale,1))] px-[8px] py-[0] rounded-[4px] cursor-pointer text-[calc(12px_*_var(--awaex-ui-scale,1))] awaex-menu-row hover:bg-[#7f7f7f]/22 @GroupClass(GroupOpenNewTab)" @onpointerenter="e => EnterGroup(GroupOpenNewTab, e)" @onclick="e => ToggleGroup(GroupOpenNewTab, e)">
+                        <text class="min-w-0 flex-1 truncate">@T("Open New Tab")</text>
+                        <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-arrow">›</text>
+                    </div>
+                    <div class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
+                    @foreach (var g in AppMenuCatalog.GroupKeys)
+                    {
+                        <div @key="g" class="flex items-center gap-[8px] min-h-[calc(28px_*_var(--awaex-ui-scale,1))] px-[8px] py-[0] rounded-[4px] cursor-pointer text-[calc(12px_*_var(--awaex-ui-scale,1))] awaex-menu-row hover:bg-[#7f7f7f]/22 @GroupClass(g)" @onpointerenter="e => EnterGroup(g, e)" @onclick="e => ToggleGroup(g, e)">
+                            <text class="min-w-0 flex-1 truncate">@T(g)</text>
+                            <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-arrow">›</text>
+                        </div>
+                    }
+                    <div class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
+                    <div class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdSettings)">
+                        <MenuGlyph Glyph="@AppMenuCatalog.Settings" Icon="@LucideIcons.Settings" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                        <text class="min-w-0 flex-1 truncate">@T("Settings …")</text>
+                        <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-key">@Shortcut(AppMenuCatalog.CmdSettings)</text>
+                    </div>
+                    <div class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdPalette)">
+                        <div class="flex h-[16px] w-[16px] flex-[0_0_16px] items-center justify-center text-center text-muted-foreground awaex-menu-glyph">
+                            <Icon Document="@CommandPaletteIcon" Size="14px" />
+                        </div>
+                        <text class="min-w-0 flex-1 truncate">@T("Command Palette …")</text>
+                        <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-key">@Shortcut(AppMenuCatalog.CmdPalette)</text>
+                    </div>
+                    @if (SettingsVisibility.IsVisible("app-menu.check_for_updates"))
+                    {
+                        <div class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
+                        <div class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="OnCheckUpdates">
+                            <MenuGlyph Glyph="@AppMenuCatalog.Download" Icon="@UpdateIcon" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                            <text class="min-w-0 flex-1 truncate">@T("Check for Updates …")</text>
+                            @if (UpdateAvailable)
+                            {
+                                <text class="w-[14px] flex-[0_0_14px] text-center text-[8px]">●</text>
+                            }
+                        </div>
+                        @if (UpdateAvailable && SettingsVisibility.IsVisible("general.installation.check_for_updates_button"))
+                        {
+                            <div class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="OnDownloadUpdate">
+                                <MenuGlyph Glyph="@AppMenuCatalog.Download" Icon="@UpdateIcon" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                                <text class="min-w-0 flex-1 truncate">@T("Download Update …")</text>
+                            </div>
+                        }
+                    }
+                    <div class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="OpenAboutAwaex">
+                        <MenuGlyph Glyph="@AppMenuCatalog.Info" Icon="@LucideIcons.Info" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                        <text class="min-w-0 flex-1 truncate">@T("About awaex")</text>
+                    </div>
+                    <div class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
+                    <div class="flex min-h-[calc(28px_*_var(--awaex-ui-scale,1))] cursor-pointer items-center gap-[8px] rounded-[4px] px-[8px] py-[0] text-[calc(12px_*_var(--awaex-ui-scale,1))] hover:bg-[#7f7f7f]/22 awaex-menu-row" @onclick="() => Run(AppMenuCatalog.CmdCloseWindow)">
+                        <MenuGlyph Glyph="@AppMenuCatalog.CloseWindow" Icon="@LucideIcons.X" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                        <text class="min-w-0 flex-1 truncate">@T("Close Window")</text>
+                        <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-key">Alt+F4</text>
+                    </div>
+                }
+            </div>
+            @if (ActiveGroup.Length > 0 && Query.Trim().Length == 0)
+            {
+                <div class="awaex-menu-submenu @PopupSurface.MenuClass flex flex-col gap-[2px] p-[6px] text-[calc(12px_*_var(--awaex-ui-scale,1))] absolute left-full top-[0] w-[calc(260px_*_var(--awaex-ui-scale,1))] max-h-[calc(100vh_-_60px)]" @ref="SubmenuRef" style="@SubmenuStyle">
+                    <div class="flex min-h-[0] flex-col overflow-y-auto">
+                        @foreach (var row in SubmenuRows(ActiveGroup))
+                        {
+                            @if (row.Divider)
+                            {
+                                <div @key="row" class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
+                            }
+                            else
+                            {
+                                <div @key="row" class="flex items-center gap-[8px] min-h-[calc(28px_*_var(--awaex-ui-scale,1))] px-[8px] py-[0] rounded-[4px] cursor-pointer text-[calc(12px_*_var(--awaex-ui-scale,1))] awaex-menu-row hover:bg-[#7f7f7f]/22 @(row.Disabled ?"text-muted-foreground cursor-default hover:bg-transparent" : "") @(row.Submenu == ActiveSubmenu && ActiveSubmenu.Length > 0 ? "bg-[#7f7f7f]/22" : "")" @onpointerenter="e => EnterSubmenu(row, e)" @onclick="e => RunRow(row, e)">
+                                    @if (row.ShellIcon is not null)
+                                    {
+                                        <div class="flex h-[16px] w-[16px] flex-[0_0_16px] items-center justify-center text-center text-muted-foreground awaex-menu-glyph">
+                                            <Icon Document="@row.ShellIcon" Size="15px" />
+                                        </div>
+                                    }
+                                    else if (row.Dot)
+                                    {
+                                        <text class="w-[14px] flex-[0_0_14px] text-center text-[8px]">●</text>
+                                    }
+                                    else
+                                    {
+                                        <MenuGlyph Glyph="@row.Glyph" Icon="@row.Icon" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                                    }
+                                    <text class="min-w-0 flex-1 truncate">@T(row.Label)</text>
+                                    @if (row.Shortcut is { Length: > 0 })
+                                    {
+                                        <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-key">@row.Shortcut</text>
+                                    }
+                                    @if (row.Arrow)
+                                    {
+                                        <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-arrow">›</text>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                    @if (ActiveSubmenu.Length > 0 && Query.Trim().Length == 0)
+                    {
+                        <div class="awaex-menu-submenu awaex-menu-submenu-3 @PopupSurface.MenuClass w-[calc(140px_*_var(--awaex-ui-scale,1))]" style="@ThirdSubmenuStyle">
+                            @foreach (var row in ThirdLevelRows(ActiveSubmenu))
+                            {
+                                @if (row.Divider)
+                                {
+                                    <div @key="row" class="mx-[4px] my-[4px] h-[1px] bg-border"></div>
+                                }
+                                else
+                                {
+                                    <div @key="ActiveSubmenu + row.Label" class="flex items-center gap-[8px] min-h-[calc(28px_*_var(--awaex-ui-scale,1))] px-[8px] py-[0] rounded-[4px] cursor-pointer text-[calc(12px_*_var(--awaex-ui-scale,1))] awaex-menu-row hover:bg-[#7f7f7f]/22 @(row.Disabled ?"text-muted-foreground cursor-default hover:bg-transparent" : "")" @onclick="e => RunRow(row, e)">
+                                        @if (row.Dot)
+                                        {
+                                            <text class="w-[14px] flex-[0_0_14px] text-center text-[8px]">●</text>
+                                        }
+                                        <text class="min-w-0 flex-1 truncate">@T(row.Label)</text>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    const string GroupOpenNewTab = "__openNewTab";
+
+    // Lucide 0.3.14 ships a curated icon set; draw the two missing glyphs with path-only SVGs.
+    static readonly SvgDocument CommandPaletteIcon = SettingsIcons.Glyph(
+        "<path d=\"M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3Z\"/>");
+
+    static readonly SvgDocument UpdateIcon = SettingsIcons.Glyph(
+        "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>" +
+        "<path d=\"M7 10l5 5 5-5\"/><path d=\"M12 15V3\"/>");
+
+    public Func<string, string>? Describe { get; set; }
+    public Action<string>? OnCommand { get; set; }
+    public Action<string>? OnSelectWindow { get; set; }
+    public Action<string>? OnSelectSession { get; set; }
+    public Action? OnAbout { get; set; }
+    public Action? OnClose { get; set; }
+
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+
+    public IReadOnlyList<RexSessionEntryInfo> Sessions { get; set; } = [];
+
+    public string? ActiveWindowId { get; set; }
+    public string? CurrentSessionId { get; set; }
+
+    public bool UseWindowsGlyphs { get; set; } = OperatingSystem.IsWindows();
+
+    [State] string _language = LanguageService.Current;
+    [State] string _query = string.Empty;
+    [State] string _activeGroup = string.Empty;
+    [State] string _activeSubmenu = string.Empty;
+    [State] double _submenuTop;
+    [State] double _thirdSubmenuTop;
+    [State] bool _updateAvailable = UpdateService.HasUpdate;
+    [State] bool _themePickerOpen;
+    [State] string _themeQuery = string.Empty;
+    [State] int _themeRevision;
+    [State] int _shellRevision;
+
+    public Ref<Element> MainMenuRef { get; set; } = new();
+    public Ref<Element> SubmenuRef { get; set; } = new();
+
+    static string TopStyle(double top) =>
+        "top: " + top.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+
+    string SubmenuStyle => TopStyle(SubmenuTop);
+    string ThirdSubmenuStyle => TopStyle(ThirdSubmenuTop);
+
+    [Computed] string EffectiveThemeId
+    {
+        get
+        {
+            _ = ThemeRevision;
+            return ThemePalette.Effective();
+        }
+    }
+
+    [Computed] IReadOnlyList<ThemeCard> FilteredThemes => FilterThemes(ThemeQuery, Language);
+
+    static IReadOnlyList<ThemeCard> FilterThemes(string query, string language)
+    {
+        var q = query?.Trim() ?? string.Empty;
+        if (q.Length == 0) return ThemePalette.Cards;
+        var result = new List<ThemeCard>();
+        foreach (var card in ThemePalette.Cards)
+            if (card.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            LanguageService.Translate(card.Name, language).Contains(q, StringComparison.OrdinalIgnoreCase))
+            result.Add(card);
+        return result;
+    }
+
+    [Computed] IReadOnlyList<CommandDef> SearchResults => BuildSearchResults(Query, Language);
+
+    static IReadOnlyList<CommandDef> BuildSearchResults(string query, string language)
+    {
+        var q = query.Trim();
+        if (q.Length == 0) return [];
+        var list = new List<CommandDef>();
+        foreach (var c in CommandCatalog.All)
+        {
+            if (c.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                LanguageService.Translate(c.Title, language).Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                c.Id.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                c.Group.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                LanguageService.Translate(c.Group, language).Contains(q, StringComparison.OrdinalIgnoreCase))
+                list.Add(c);
+        }
+        return list;
+    }
+
+    string GroupClass(string key) => ActiveGroup == key ? "bg-[#7f7f7f]/22" : string.Empty;
+
+    string Shortcut(string id) => Describe?.Invoke(id) ?? string.Empty;
+
+    string ShortcutFor(MenuRow row)
+    {
+        if (row.Shortcut is { Length: > 0 }) return row.Shortcut;
+        return row.CommandId is null ? string.Empty : Shortcut(row.CommandId);
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep the menu reactive to language changes
+        return LanguageService.Translate(source, Language);
+    }
+
+    string TFormat(string source, params object[] args) => LanguageService.TranslateFormat(source, args);
+
+    IReadOnlyList<MenuRow> SubmenuRows(string group)
+    {
+        var rows = new List<MenuRow>();
+        foreach (var row in AppMenuCatalog.Rows(group))
+        {
+            if (row.Dynamic == "tabs")
+            {
+                var windows = Windows ?? [];
+                for (int i = 0; i < windows.Count && i < 9; i++)
+                {
+                    var w = windows[i];
+                    string goTo = "tab.goTo" + (i + 1);
+                    rows.Add(new MenuRow(
+                        w.Title ?? w.Label,
+                        goTo,
+                        Dot: string.Equals(w.Id, ActiveWindowId, StringComparison.Ordinal),
+                        Dynamic: "tab:" + w.Id));
+                }
+            }
+            else if (row.Dynamic == "openNewTab")
+            {
+                _ = ShellRevision; // keep the submenu reactive to Shells settings edits
+                foreach (var shell in ShellCatalog.Available())
+                {
+                    rows.Add(new MenuRow(shell.Label,
+                        AppMenuCatalog.CmdNewTab,
+                        Dynamic: "shell:" + shell.Id,
+                        ShellIcon: shell.Icon));
+                }
+            }
+            else if (row.Dynamic == "sessions")
+            {
+                var sessions = Sessions ?? [];
+                if (sessions.Count == 0)
+                {
+                    rows.Add(new MenuRow(T("No Sessions"), Disabled: true));
+                    continue;
+                }
+                foreach (var s in sessions)
+                {
+                    rows.Add(new MenuRow(s.Label,
+                        Dot: string.Equals(s.Id, CurrentSessionId, StringComparison.Ordinal),
+                        Dynamic: "session:" + s.Id));
+                }
+            }
+            else
+            {
+                rows.Add(row with { Shortcut = ShortcutFor(row) });
+            }
+        }
+        return rows;
+    }
+
+    IReadOnlyList<MenuRow> ThirdLevelRows(string group)
+    {
+        string selected = group switch
+        {
+            "theme" => SettingsStore.GetString(ThemePalette.KeyAppearance),
+                "tabPlacement" => SettingsStore.GetString("interface.tab_placement"),
+                _ => string.Empty,
+        };
+        var rows = new List<MenuRow>();
+        foreach (var row in AppMenuCatalog.Rows(group))
+            rows.Add(row with { Dot = row.Dot || (selected.Length > 0 && row.Label == selected) });
+        return rows;
+    }
+
+    void OnQueryChanged(string? value) => Reactive.Batch(() =>
+    {
+        Query = value ?? string.Empty;
+        ActiveGroup = string.Empty;
+        ActiveSubmenu = string.Empty;
+    });
+
+    void OnThemeQueryChanged(string? value) => ThemeQuery = value ?? string.Empty;
+
+    void OpenThemePicker() => Reactive.Batch(() =>
+    {
+        ThemePickerOpen = true;
+        ThemeQuery = string.Empty;
+        ActiveGroup = string.Empty;
+        ActiveSubmenu = string.Empty;
+    });
+
+    void SelectTheme(string id)
+    {
+        if (ThemePalette.Select(id)) ThemeRevision++;
+        Close();
+    }
+
+    static double RelativeTop(Ref<Element>? container, PointerEvent e)
+    {
+        var row = e.CurrentTarget?.BoundingRect;
+        var menu = container?.Current?.BoundingRect;
+        if (row is null || menu is null) return 0;
+        // Align the cascading panel's top edge with the hovered/clicked row, clamped so the row stays visible.
+        double maxTop = Math.Max(0, menu.Value.Height - row.Value.Height);
+        return Math.Clamp(row.Value.Y - menu.Value.Y, 0, maxTop);
+    }
+
+    void EnterGroup(string key, PointerEvent e)
+    {
+        if (string.Equals(ActiveGroup, key, StringComparison.Ordinal)) return;
+        Reactive.Batch(() =>
+        {
+            ActiveGroup = key;
+            ActiveSubmenu = string.Empty;
+            SubmenuTop = RelativeTop(MainMenuRef, e);
+            ThirdSubmenuTop = 0;
+        });
+    }
+
+    void ToggleGroup(string key, PointerEvent e)
+    {
+        // A click always opens (or realigns) the submenu at the clicked row. Closing on click
+        // after hover made the next click reopen it at top: 0, detached from its parent row.
+        Reactive.Batch(() =>
+        {
+            ActiveGroup = key;
+            ActiveSubmenu = string.Empty;
+            SubmenuTop = RelativeTop(MainMenuRef, e);
+            ThirdSubmenuTop = 0;
+        });
+    }
+
+    void EnterSubmenu(MenuRow row, PointerEvent e)
+    {
+        if (row.Submenu is not { Length: > 0 })
+        {
+            if (ActiveSubmenu.Length > 0) ActiveSubmenu = string.Empty;
+            return;
+        }
+        if (string.Equals(ActiveSubmenu, row.Submenu, StringComparison.Ordinal)) return;
+        Reactive.Batch(() =>
+        {
+            ActiveSubmenu = row.Submenu;
+            ThirdSubmenuTop = RelativeTop(SubmenuRef, e);
+        });
+    }
+
+    void OnMenuLeave() => Reactive.Batch(() =>
+    {
+        ActiveGroup = string.Empty;
+        ActiveSubmenu = string.Empty;
+    });
+
+    void RunRow(MenuRow row, PointerEvent e)
+    {
+        if (row.Disabled) return;
+        if (row.Dynamic is { Length: > 0 } dynamic)
+        {
+            if (dynamic.StartsWith("tab:", StringComparison.Ordinal))
+            {
+                OnSelectWindow?.Invoke(dynamic[4..]);
+                Close();
+                return;
+            }
+            if (dynamic.StartsWith("session:", StringComparison.Ordinal))
+            {
+                OnSelectSession?.Invoke(dynamic[8..]);
+                Close();
+                return;
+            }
+            if (dynamic.StartsWith("shell:", StringComparison.Ordinal))
+            {
+                Run(AppMenuActions.Shell(dynamic[6..]));
+                return;
+            }
+        }
+        if (row.Submenu is { Length: > 0 })
+        {
+            Reactive.Batch(() =>
+            {
+                ActiveSubmenu = row.Submenu;
+                ThirdSubmenuTop = RelativeTop(SubmenuRef, e);
+            });
+            return;
+        }
+        if (row.CommandId is not null) Run(row.CommandId);
+    }
+
+    void Run(string id)
+    {
+        if (id == "view.changeTheme")
+        {
+            OpenThemePicker();
+            return;
+        }
+        OnCommand?.Invoke(id);
+        Close();
+    }
+
+    void Close() => OnClose?.Invoke();
+
+    void OnCheckUpdates()
+    {
+        var check = UpdateBridge.CheckForUpdates;
+        Close();
+        if (check is not null) _ = check(true);
+        else _ = UpdateService.CheckAsync();
+    }
+
+    void OnDownloadUpdate()
+    {
+        var download = UpdateBridge.DownloadUpdate;
+        Close();
+        if (download is not null) _ = download();
+    }
+
+    void OnUpdateChanged() => UpdateAvailable = UpdateService.HasUpdate;
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+    void OnShellCatalogChanged() => ShellRevision = ShellRevision + 1;
+
+    void OpenAboutAwaex()
+    {
+        Close();
+        OnAbout?.Invoke();
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        UpdateBridge.Changed += OnUpdateChanged;
+        ShellCatalog.Changed += OnShellCatalogChanged;
+        OnUpdateChanged();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        UpdateBridge.Changed -= OnUpdateChanged;
+        ShellCatalog.Changed -= OnShellCatalogChanged;
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        Close();
+    }
+}

@@ -109,7 +109,7 @@ const CommandGroup = (
 ) => (
   <CommandPrimitive.CommandGroup
     {...props}
-    class={cn("overflow-hidden p-1 text-foreground [&_*]:data-[slot=command-group-label]:px-2 [&_*]:data-[slot=command-group-label]:py-1.5 [&_*]:data-[slot=command-group-label]:text-xs [&_*]:data-[slot=command-group-label]:font-medium [&_*]:data-[slot=command-group-label]:text-muted-foreground", props.class)}
+    class={cn("overflow-hidden p-1 text-foreground **:data-[slot=command-group-label]:px-2 **:data-[slot=command-group-label]:py-1.5 **:data-[slot=command-group-label]:text-xs **:data-[slot=command-group-label]:font-medium **:data-[slot=command-group-label]:text-muted-foreground", props.class)}
   />
 )
 const CommandGroupLabel = CommandPrimitive.CommandGroupLabel
@@ -153,7 +153,7 @@ const CommandItem = (
   <CommandPrimitive.CommandItem
     {...props}
     class={cn(
-      "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-highlighted:bg-muted data-highlighted:text-foreground [&_svg:not([class*='size-'])]:size-4 data-highlighted:*:[svg]:text-foreground group/command-item relative flex cursor-default items-center outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50",
+      "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-highlighted:bg-muted data-highlighted:text-foreground [&_svg:not([class*='size-'])]:size-4 data-highlighted:*:[svg]:text-foreground group/command-item outline-none data-disabled:pointer-events-none data-disabled:opacity-50",
       props.class
     )}
   />

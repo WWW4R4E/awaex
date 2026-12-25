@@ -1,0 +1,27 @@
+@* 菜单行图标：Windows 使用 Segoe Fluent Icons 字形，其他平台使用 SVG 图标。 *@
+
+@namespace awaex.Windowing
+
+@if (UseWindowsGlyphs && Glyph.Length > 0)
+{
+    <text class="flex h-[16px] w-[16px] flex-[0_0_16px] items-center justify-center text-center font-segoe text-[13px] leading-none text-muted-foreground awaex-menu-segoe awaex-menu-glyph">@Glyph</text>
+}
+else if (Icon is not null)
+{
+    <div class="flex h-[16px] w-[16px] flex-[0_0_16px] items-center justify-center text-center text-muted-foreground awaex-menu-glyph">
+        <Icon Document="@Icon" Size="14px" />
+    </div>
+}
+else
+{
+    <div class="flex h-[16px] w-[16px] flex-[0_0_16px] items-center justify-center text-center text-muted-foreground awaex-menu-glyph"></div>
+}
+
+@code {
+    // Windows 下使用的 Segoe Fluent Icons PUA 码点。
+    public string Glyph { get; set; } = string.Empty;
+
+    public SvgDocument? Icon { get; set; }
+
+    public bool UseWindowsGlyphs { get; set; } = OperatingSystem.IsWindows();
+}

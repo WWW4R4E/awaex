@@ -36,7 +36,7 @@ const Slider = (props: SliderProps) => {
               <SliderPrimitive.SliderThumb
                 index={index}
                 aria-label={props.thumbLabels?.[index] ?? `Value ${index + 1}`}
-                class="relative size-3 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] after:absolute after:-inset-2 hover:ring-3 has-[:focus-visible]:ring-3 has-[:focus-visible]:outline-hidden data-dragging:ring-3 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
+                class="relative size-3 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] after:absolute after:-inset-2 hover:ring-3 has-focus-visible:ring-3 has-focus-visible:outline-hidden data-dragging:ring-3 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
               />
             )}
           </For>

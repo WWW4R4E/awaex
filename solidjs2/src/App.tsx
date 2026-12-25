@@ -1,15 +1,16 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { toast } from 'solid-sonner';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
 import { Separator } from '~/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Toaster } from '~/components/ui/sonner';
-import { toast } from 'solid-sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import './App.css';
 import {
   ALL_THEMES,
-  APPEARANCES,
   APPEARANCE_SWITCHES,
+  APPEARANCES,
   CAPTIONS,
   DARK_THEMES,
   LIGHT_THEMES,
@@ -18,9 +19,8 @@ import {
   type Appearance,
   type ThemePreview,
 } from './demo/data';
-import { foregroundForHex } from './demo/themes';
 import { Icon } from './demo/icons';
-import './App.css';
+import { foregroundForHex } from './demo/themes';
 
 // Click areas centered on the icons in the full-window screenshots in public/.
 const SHOT_HOTSPOTS = {
@@ -134,7 +134,7 @@ export default function App() {
   );
 
   const copyCommand = () => {
-    navigator.clipboard?.writeText('dotnet run --project src/awaex.Desktop').catch(() => {});
+    navigator.clipboard?.writeText('dotnet run --project src/awaex.Desktop').catch(() => { });
     toast.success('已复制运行命令', { description: 'dotnet run --project src/awaex.Desktop' });
   };
 
@@ -234,7 +234,7 @@ export default function App() {
 
                   <TabsContent value="themes" class="mt-4 space-y-4">
                     <div class="awaex-setting-row">
-                      <span class="awaex-set-section-title !pb-0">Appearance</span>
+                      <span class="awaex-set-section-title pb-0!">Appearance</span>
                       <div class="flex gap-1">
                         <For each={APPEARANCES}>
                           {(mode) => (
@@ -251,7 +251,7 @@ export default function App() {
                     </div>
 
                     <div class="awaex-setting-row">
-                      <span class="awaex-set-section-title !pb-0">Accent Color</span>
+                      <span class="awaex-set-section-title pb-0!">Accent Color</span>
                       <div class="flex items-center gap-2">
                         <button
                           type="button"

@@ -1,0 +1,106 @@
+@* 活动弹层：按 Rex 上报的 OSC 7501 program_status 分组展示，点击行聚焦窗口，Escape 关闭。 *@
+
+@namespace awaex.Windowing
+
+@{
+    var groups = BuildGroups();
+}
+<div class="@CardClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    @if (groups.Count == 0)
+    {
+        <text class="block p-[16px] text-[13px] text-muted-foreground">No programs are working or waiting.</text>
+    }
+    else
+    {
+        @foreach (var group in groups)
+        {
+            <div @key="group.Tone" class="[&+.awaex-act-group]:mt-[6px] awaex-act-group">
+                <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
+                    <text class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">@group.Label</text>
+                    <text class="text-xs text-muted-foreground tabular-nums">@group.Rows.Count</text>
+                </div>
+                @foreach (var row in group.Rows)
+                {
+                    <div @key="row.Id" class="flex min-h-[44px] cursor-pointer items-center gap-[10px] rounded-[8px] px-[10px] py-[6px] hover:bg-foreground/12 hover:text-popover-foreground" @onclick="() => Select(row.Id)">
+                        <span class="@DotClass(row.Tone)"></span>
+                        <div class="flex min-w-0 flex-1 flex-col">
+                            <text class="min-w-0 truncate text-sm font-medium">@(WindowPresentation.TitleParts(row.Window).Main)</text>
+                            <div class="flex min-w-0 items-center gap-2">
+                                <text class="shrink-0 truncate text-xs text-muted-foreground">@ProgramStatusCatalog.LabelOf(row.Tone)</text>
+                                <text class="min-w-0 truncate text-xs text-muted-foreground">@row.Brief</text>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    sealed record ActRow(string Id, RexWindowInfo Window, string Tone, string? Brief);
+    sealed record ActGroup(string Tone, string Label, IReadOnlyList<ActRow> Rows);
+
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+    public bool InSidebar { get; set; }
+    public Action<string>? OnSelect { get; set; }
+    public Action? OnClose { get; set; }
+
+    [Computed] string CardClass => InSidebar
+        ? "awaex-act-card-sidebar w-[320px] max-w-[calc(100%_-_32px)] max-h-[70%] overflow-y-auto ml-auto mr-[12px] p-[8px] w-full! max-w-[none]! max-h-full! m-[0]! py-[8px]! px-[4px]! border-0! rounded-none! shadow-none! bg-transparent"
+        : "w-[320px] max-w-[calc(100%_-_32px)] max-h-[70%] overflow-y-auto ml-auto mr-[12px] p-[8px] " + PopupSurface.SurfaceClass;
+
+    string DotClass(string tone)
+        => ProgramStatusCatalog.DotClass(tone, awaex.Settings.NotificationSettings.AnimateBlockedTabs);
+
+    // 只有聚焦窗格上报过 OSC 7501 的窗口才算活动；
+    // 没有 program_status 的普通 shell 即使开启"包含 idle"也不会出现。
+    IReadOnlyList<ActGroup> BuildGroups()
+    {
+        var windows = Windows;
+        var groups = new List<ActGroup>(ProgramStatusCatalog.Tones.Length);
+        if (windows is null) return groups;
+        _ = awaex.Settings.NotificationSettings.ShowActivityInTabs;
+        if (!awaex.Settings.NotificationSettings.ShowActivityInTabs) return groups;
+        foreach (var tone in ProgramStatusCatalog.Tones)
+        {
+            if (tone == "idle" && !awaex.Settings.NotificationSettings.IncludeIdleInActivity) continue;
+            List<ActRow>? rows = null;
+            foreach (var w in windows)
+            {
+                var record = ProgramStatusCatalog.UrgentOf(w.ProgramStatus);
+                if (record is null) continue;
+                if (!string.Equals(ProgramStatusCatalog.ToneOfState(record.State), tone, StringComparison.Ordinal)) continue;
+                (rows ??= new List<ActRow>()).Add(new ActRow(w.Id, w, tone, ProgramStatusCatalog.BriefOf(record)));
+            }
+            if (rows is not null) groups.Add(new ActGroup(tone, ProgramStatusCatalog.LabelOf(tone), rows));
+        }
+        return groups;
+    }
+
+    void Select(string id)
+    {
+        OnSelect?.Invoke(id);
+        OnClose?.Invoke();
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        OnClose?.Invoke();
+    }
+}

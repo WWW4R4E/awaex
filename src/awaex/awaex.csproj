@@ -14,11 +14,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AwAUI" Version="0.3.20" />
-    <PackageReference Include="AwAUI.Markup" Version="0.3.20" />
-    <PackageReference Include="AwAUI.Shadcn" Version="0.3.20" />
-    <PackageReference Include="AwAUI.Tailwind" Version="0.3.20" />
-    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.20" />
+    <PackageReference Include="AwAUI" Version="0.3.23" />
+    <PackageReference Include="AwAUI.Markup" Version="0.3.23" />
+    <PackageReference Include="AwAUI.Shadcn" Version="0.3.23" />
+    <PackageReference Include="AwAUI.Tailwind" Version="0.3.23" />
+    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.23" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,8 +27,9 @@
     <EmbeddedResource Include="Assets/app-icon.png" LogicalName="awaex.Assets.app-icon.png" />
     <EmbeddedResource Include="Assets/icons/MacTahoe/apps/*.svg" LogicalName="awaex.Assets.icons.MacTahoe.apps.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets/icons/MacTahoe/apps/index.tsv" LogicalName="awaex.Assets.icons.MacTahoe.apps.index.tsv" />
+    <EmbeddedResource Include="Settings/default_config.ini" LogicalName="awaex.Settings.default_config.ini" />
     <EmbeddedResource Include="Settings/settings-visibility.json" LogicalName="awaex.Settings.settings-visibility.json" />
-    <EmbeddedResource Include="Settings/rex-runtime.json" LogicalName="awaex.Settings.rex-runtime.json" />
+    <EmbeddedResource Include="Platform/rex-runtime.json" LogicalName="awaex.Platform.rex-runtime.json" />
   </ItemGroup>
 
   <!-- Generate AppVersion.Current from $(Version) so CI releases report their git tag verbatim. -->

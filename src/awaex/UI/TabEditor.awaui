@@ -1,0 +1,245 @@
+@namespace awaex.UI
+
+@* 窗口标签编辑器：重命名 / 关闭 / 关闭其他 / 上下移动。Root 级 Escape 关闭弹层。 *@
+<div class="flex flex-col gap-2 w-[520px] @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    <div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+        @if (Windows is not null)
+        {
+            @foreach (var w in Windows)
+            {
+                <div @key="w.Id" class="@RowClass(w.Id)">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <Input Value="@DraftOf(w.Id)" Id="@RenameInputId(w.Id)" Placeholder="Rename window…" InputType="text" OnInput="OnDraftInput" OnSubmit="OnRenameSubmit" Class="w-full min-w-0 text-xs" aria-label="Rename window" />
+                    </div>
+                    <div class="flex flex-wrap items-center justify-start gap-1 [&>*]:shrink-0 awaex-tabedit-actions">
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(CloseMarker, w.Id))" @onclick="OnActionClick">Close</Button>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(OthersMarker, w.Id))" @onclick="OnActionClick">Close Others</Button>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(UpMarker, w.Id))" @onclick="OnActionClick">Move Up</Button>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Xs" Id="@(ActionId(DownMarker, w.Id))" @onclick="OnActionClick">Move Down</Button>
+                    </div>
+                </div>
+            }
+        }
+        @if (Windows is null || Windows.Count == 0)
+        {
+            <text class="block px-[12px] py-[14px] text-[13px] text-muted-foreground">No windows in this session.</text>
+        }
+    </div>
+</div>
+
+@code {
+    // 每个窗口一份本地重命名草稿，数据不可变。
+    sealed record RenameDraft(string WindowId, string Text);
+
+    // Element ids encode the window + action so every row can share stable method-group
+    // handlers (no loop-capturing lambdas as child component props; PropsEqual stays true).
+    const string IdPrefix = "awaex-tabedit-";
+    const string RenameMarker = "rename:";
+    const string CloseMarker = "close:";
+    const string OthersMarker = "others:";
+    const string UpMarker = "up:";
+    const string DownMarker = "down:";
+
+    // 顺序即会话中的窗口顺序，决定上移/下移的目标位置。
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+
+    public string ActiveWindowId { get; set; } = string.Empty;
+
+    public Action<string, string>? OnRename { get; set; }
+
+    public Action<string>? OnClose { get; set; }
+
+    public Action<string>? OnCloseOthers { get; set; }
+
+    public Action<string, string?>? OnMove { get; set; }
+
+    public Action? OnCloseAction { get; set; }
+
+    // 每次编辑替换成新列表，不就地修改，以触发响应式更新。
+    [State] IReadOnlyList<RenameDraft> _drafts = [];
+
+    static string RenameInputId(string windowId) => IdPrefix + RenameMarker + windowId;
+
+    static string ActionId(string marker, string windowId) => IdPrefix + marker + windowId;
+
+    static string? WindowIdAfter(string? id, string marker)
+    {
+        var prefix = IdPrefix + marker;
+        if (id is null || !id.StartsWith(prefix, StringComparison.Ordinal)) return null;
+        var rest = id.Substring(prefix.Length);
+        return rest.Length == 0 ? null : rest;
+    }
+
+    string RowClass(string windowId) => string.Equals(windowId, ActiveWindowId, StringComparison.Ordinal)
+        ? "awaex-tabedit-row flex-col items-stretch gap-[8px] cursor-default [&_input]:w-full [&_input]:box-border hover:bg-foreground/12 hover:text-popover-foreground font-semibold"
+        : "awaex-tabedit-row flex-col items-stretch gap-[8px] cursor-default [&_input]:w-full [&_input]:box-border hover:bg-foreground/12 hover:text-popover-foreground";
+
+    // 优先显示未提交的草稿，否则回退到侧栏/标签当前显示的名称。
+    string DraftOf(string windowId)
+    {
+        var drafts = Drafts;
+        foreach (var draft in drafts)
+            if (string.Equals(draft.WindowId, windowId, StringComparison.Ordinal)) return draft.Text;
+        return DisplayedTitleOf(windowId);
+    }
+
+    string DisplayedTitleOf(string windowId)
+    {
+        var windows = Windows;
+        if (windows is null) return string.Empty;
+        foreach (var w in windows)
+            if (string.Equals(w.Id, windowId, StringComparison.Ordinal)) return WindowPresentation.TitleParts(w).Main;
+        return string.Empty;
+    }
+
+    void SetDraft(string windowId, string text)
+    {
+        var drafts = Reactive.Untrack(() => Drafts);
+        var next = new List<RenameDraft>(drafts.Count + 1);
+        bool found = false;
+        foreach (var draft in drafts)
+        {
+            if (!string.Equals(draft.WindowId, windowId, StringComparison.Ordinal)) { next.Add(draft); continue; }
+            found = true;
+            if (string.Equals(draft.Text, text, StringComparison.Ordinal)) return;
+            next.Add(new RenameDraft(windowId, text));
+        }
+        if (!found) next.Add(new RenameDraft(windowId, text));
+        Drafts = next;
+    }
+
+    void DropDraft(string windowId)
+    {
+        var drafts = Reactive.Untrack(() => Drafts);
+        var next = new List<RenameDraft>(drafts.Count);
+        foreach (var draft in drafts)
+            if (!string.Equals(draft.WindowId, windowId, StringComparison.Ordinal)) next.Add(draft);
+        if (next.Count != drafts.Count) Drafts = next;
+    }
+
+    // 关闭其他窗口时一并丢弃它们未提交的重命名草稿。
+    void KeepDraftOnly(string? windowId)
+    {
+        var drafts = Reactive.Untrack(() => Drafts);
+        var next = new List<RenameDraft>(1);
+        foreach (var draft in drafts)
+            if (string.Equals(draft.WindowId, windowId, StringComparison.Ordinal)) { next.Add(draft); break; }
+        if (next.Count != drafts.Count) Drafts = next;
+    }
+
+    void OnDraftInput(InputEvent e)
+    {
+        var windowId = WindowIdAfter((e.Target ?? e.CurrentTarget)?.Id, RenameMarker);
+        if (windowId is null) return;
+        SetDraft(windowId, e.Value ?? string.Empty);
+    }
+
+    void OnRenameSubmit(SubmitEvent e)
+    {
+        var windowId = WindowIdAfter((e.Target ?? e.CurrentTarget)?.Id, RenameMarker);
+        if (windowId is null) return;
+        var label = (e.Value ?? string.Empty).Trim();
+        Reactive.Batch(() =>
+        {
+            SetDraft(windowId, label);
+            OnRename?.Invoke(windowId, label);
+        });
+    }
+
+    void OnActionClick(PointerEvent e)
+    {
+        var id = FindActionId(e.Target ?? e.CurrentTarget);
+        if (id is null) return;
+
+        var windowId = WindowIdAfter(id, CloseMarker);
+        if (windowId is not null) { CloseWindow(windowId); return; }
+
+        windowId = WindowIdAfter(id, OthersMarker);
+        if (windowId is not null) { CloseOtherWindows(windowId); return; }
+
+        windowId = WindowIdAfter(id, UpMarker);
+        if (windowId is not null) { MoveUp(windowId); return; }
+
+        windowId = WindowIdAfter(id, DownMarker);
+        if (windowId is not null) MoveDown(windowId);
+    }
+
+    static string? FindActionId(Element? element)
+    {
+        var current = element;
+        while (current is not null)
+        {
+            var id = current.Id;
+            if (id is not null && id.StartsWith(IdPrefix, StringComparison.Ordinal)) return id;
+            current = current.Parent;
+        }
+        return null;
+    }
+
+    void CloseWindow(string windowId)
+    {
+        Reactive.Batch(() =>
+        {
+            DropDraft(windowId);
+            OnClose?.Invoke(windowId);
+        });
+    }
+
+    void CloseOtherWindows(string keepWindowId)
+    {
+        Reactive.Batch(() =>
+        {
+            KeepDraftOnly(keepWindowId);
+            OnCloseOthers?.Invoke(keepWindowId);
+        });
+    }
+
+    // 上移：插到前一个窗口之前。
+    void MoveUp(string windowId)
+    {
+        var windows = Windows;
+        if (windows is null) return;
+        int index = IndexOf(windows, windowId);
+        if (index <= 0) return;
+        OnMove?.Invoke(windowId, windows[index - 1].Id);
+    }
+
+    // 下移：插到后一个窗口之后（即再下一个之前）；末尾时 before 传 null。
+    void MoveDown(string windowId)
+    {
+        var windows = Windows;
+        if (windows is null) return;
+        int index = IndexOf(windows, windowId);
+        if (index < 0 || index >= windows.Count - 1) return;
+        string? before = index + 2 < windows.Count ? windows[index + 2].Id : null;
+        OnMove?.Invoke(windowId, before);
+    }
+
+    static int IndexOf(IReadOnlyList<RexWindowInfo> windows, string windowId)
+    {
+        for (int i = 0; i < windows.Count; i++)
+            if (string.Equals(windows[i].Id, windowId, StringComparison.Ordinal)) return i;
+        return -1;
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape
+            && !string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase)) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        OnCloseAction?.Invoke();
+    }
+}

@@ -7,6 +7,13 @@
 @using Awaex.Protocol
 @using awaex.Commands
 @using awaex.I18n
+@using awaex.Notification
+@using awaex.Platform
+@using awaex.Platform.Updates
 @using awaex.Plugins
 @using awaex.Settings
+@using awaex.Settings.Catalogs
+@using awaex.Settings.Pages
+@using awaex.UI
+@using awaex.Windowing
 @using Awaex

@@ -1,262 +1,262 @@
-@namespace awaex.Pages
+@namespace awaex.Settings.Pages
 
 <div class="flex flex-col gap-6">
     @* ── Window ── *@
     @if (SettingsVisibility.IsVisible("interface.window"))
     {
         <SettingsSection Title="@T("Window")">
-                @if (SettingsVisibility.IsVisible("interface.window.titlebar_mode"))
-                {
-                    <SettingsRow Label="@T("Titlebar Mode")" data-setting-id="interface.window.titlebar_mode">
-                            <Select Value="@TitlebarMode" ValueChanged="SetTitlebarMode">
-                                <SelectTrigger Class="awaex-set-select w-[190px]">
-                                    <SelectValue Placeholder="@T("Titlebar Mode")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="Default">@T("Default")</SelectItem>
-                                    <SelectItem Value="Expanded">@T("Expanded")</SelectItem>
-                                    <SelectItem Value="Compact">@T("Compact")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.window.show_window_controls"))
-                {
-                    <SettingsRow Label="@T("Show Window Controls")" data-setting-id="interface.window.show_window_controls">
-                            <Switch Checked="@ShowWindowControls" CheckedChanged="SetShowWindowControls" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.window.ui_scale_factor"))
-                {
-                    <SettingsRow Label="@T("UI Scale Factor")" data-setting-id="interface.window.ui_scale_factor">
-                            <SettingsValue Value="@ScaleFactor.ToString("0.00")" />
-                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0.5" Max="2" Step="0.05" Value="@ScaleFactor" ValueChanged="SetScaleFactor" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.window.ui_font_family"))
-                {
-                    <SettingsRow Label="@T("UI Font Family")" data-setting-id="interface.window.ui_font_family">
-                            <Select Value="@FontFamily" ValueChanged="SetFontFamily">
-                                <SelectTrigger Class="awaex-set-select w-[190px]">
-                                    <SelectValue Placeholder="@T("UI Font Family")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    @foreach (var font in FontOptions)
-                                    {
-                                        <SelectItem @key="font" Value="@font">@font</SelectItem>
-                                    }
-                                </SelectContent>
-                            </Select>
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.window.ui_font_weight"))
-                {
-                    <SettingsRow Label="@T("UI Font Weight")" data-setting-id="interface.window.ui_font_weight">
-                            <SettingsValue Value="@FontWeight.ToString("0")" />
-                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="100" Max="900" Step="100" Value="@FontWeight" ValueChanged="SetFontWeight" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.window.sidebar_text_size"))
-                {
-                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="interface.window.sidebar_text_size">
-                        <text class="awaex-set-label text-sm">@T("Sidebar Text Size")</text>
-                        <div class="awaex-set-control flex items-center justify-end flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden gap-[8px] min-w-[0]">
-                            <Kbd Class="shrink-0 min-w-[48px] shrink-0 justify-center">Aa @SidebarTextSize.ToString("0")</Kbd>
-                            <div class="awaex-set-stepper flex flex-col shrink-0 overflow-hidden border border-border rounded-[6px]">
-                                <div id="sidebar-text-size-step-up" class="awaex-set-stepper-btn flex items-center justify-center box-border w-[28px] h-[16px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-accent-foreground" @onclick="StepSidebarTextSizeUp" aria-label="Increase sidebar text size">
-                                    <Icon Document="@LucideIcons.ChevronUp" Size="12px" />
-                                </div>
-                                <div id="sidebar-text-size-step-down" class="awaex-set-stepper-btn flex items-center justify-center box-border w-[28px] h-[16px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-accent-foreground" @onclick="StepSidebarTextSizeDown" aria-label="Decrease sidebar text size">
-                                    <Icon Document="@LucideIcons.ChevronDown" Size="12px" />
-                                </div>
+            @if (SettingsVisibility.IsVisible("interface.window.titlebar_mode"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.window.titlebar_mode")" data-setting-id="interface.window.titlebar_mode">
+                    <Select Value="@TitlebarMode" ValueChanged="SetTitlebarMode">
+                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                            <SelectValue Placeholder="@T("Titlebar Mode")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Default">@T("Default")</SelectItem>
+                            <SelectItem Value="Expanded">@T("Expanded")</SelectItem>
+                            <SelectItem Value="Compact">@T("Compact")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.window.show_window_controls"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.window.show_window_controls")" data-setting-id="interface.window.show_window_controls">
+                    <Switch Checked="@ShowWindowControls" CheckedChanged="SetShowWindowControls" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.window.ui_scale_factor"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.window.ui_scale_factor")" data-setting-id="interface.window.ui_scale_factor">
+                    <SettingsValue Value="@ScaleFactor.ToString("0.00")" />
+                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0.5" Max="2" Step="0.05" Value="@ScaleFactor" ValueChanged="SetScaleFactor" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.window.ui_font_family"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.window.ui_font_family")" data-setting-id="interface.window.ui_font_family">
+                    <Select Value="@FontFamily" ValueChanged="SetFontFamily">
+                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                            <SelectValue Placeholder="@T("UI Font Family")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            @foreach (var font in FontOptions)
+                            {
+                                <SelectItem @key="font" Value="@font">@font</SelectItem>
+                            }
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.window.ui_font_weight"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.window.ui_font_weight")" data-setting-id="interface.window.ui_font_weight">
+                    <SettingsValue Value="@FontWeight.ToString("0")" />
+                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="100" Max="900" Step="100" Value="@FontWeight" ValueChanged="SetFontWeight" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.window.sidebar_text_size"))
+            {
+                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="interface.window.sidebar_text_size">
+                    <text class="text-sm awaex-set-label">@SettingsLabels.Label("interface.window.sidebar_text_size")</text>
+                    <div class="flex max-w-full min-w-[0] min-w-[0] flex-[0_1_auto] items-center justify-end gap-[8px] overflow-hidden awaex-set-control">
+                        <Kbd Class="min-w-[48px] shrink-0 shrink-0 justify-center">Aa @SidebarTextSize.ToString("0")</Kbd>
+                        <div class="flex shrink-0 flex-col overflow-hidden rounded-[6px] border border-border awaex-set-stepper">
+                            <div id="sidebar-text-size-step-up" class="box-border flex h-[16px] w-[28px] cursor-pointer items-center justify-center text-muted-foreground hover:bg-accent hover:text-accent-foreground awaex-set-stepper-btn" @onclick="StepSidebarTextSizeUp" aria-label="Increase sidebar text size">
+                                <Icon Document="@LucideIcons.ChevronUp" Size="12px" />
+                            </div>
+                            <div id="sidebar-text-size-step-down" class="box-border flex h-[16px] w-[28px] cursor-pointer items-center justify-center text-muted-foreground hover:bg-accent hover:text-accent-foreground awaex-set-stepper-btn" @onclick="StepSidebarTextSizeDown" aria-label="Decrease sidebar text size">
+                                <Icon Document="@LucideIcons.ChevronDown" Size="12px" />
                             </div>
                         </div>
                     </div>
-                }
-                @if (SettingsVisibility.IsVisible("interface.window.boomer_mode"))
-                {
-                    <SettingsRow Label="@T("Boomer Mode")" data-setting-id="interface.window.boomer_mode">
-                            <Switch Checked="@BoomerMode" CheckedChanged="SetBoomerMode" />
-                    </SettingsRow>
-                }
+                </div>
+            }
+            @if (SettingsVisibility.IsVisible("interface.window.boomer_mode"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.window.boomer_mode")" data-setting-id="interface.window.boomer_mode">
+                    <Switch Checked="@BoomerMode" CheckedChanged="SetBoomerMode" />
+                </SettingsRow>
+            }
         </SettingsSection>
     }
     @* ── Tabs ── *@
     @if (SettingsVisibility.IsVisible("interface.tabs"))
     {
         <SettingsSection Title="@T("Sidebar / Tabs")">
-                @if (SettingsVisibility.IsVisible("interface.tabs.tab_placement"))
-                {
-                    <SettingsRow Label="@T("Sidebar / Tab Placement")" data-setting-id="interface.tabs.tab_placement">
-                            <Select Value="@TabPlacement" ValueChanged="SetTabPlacement">
-                                <SelectTrigger Class="awaex-set-select w-[190px]">
-                                    <SelectValue Placeholder="@T("Sidebar / Tab Placement")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="Right">@T("Right")</SelectItem>
-                                    <SelectItem Value="Left">@T("Left")</SelectItem>
-                                    <SelectItem Value="Top">@T("Top")</SelectItem>
-                                    <SelectItem Value="Bottom">@T("Bottom")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                    </SettingsRow>
-                }
-                <div class="awaex-set-hint text-xs text-muted-foreground">
-                    <text>@T("Hiding the sidebar moves the tabs to the bar above the terminal. Left/Right keep the sidebar; Top/Bottom fold it.")</text>
-                </div>
-                @if (SettingsVisibility.IsVisible("interface.tabs.toolbar_behavior"))
-                {
-                    <SettingsRow Label="@T("Toolbar Behavior")" data-setting-id="interface.tabs.toolbar_behavior">
-                            <Select Value="@ToolbarBehavior" ValueChanged="SetToolbarBehavior">
-                                <SelectTrigger Class="awaex-set-select w-[190px]">
-                                    <SelectValue Placeholder="@T("Toolbar Behavior")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="Always Show">@T("Always Show")</SelectItem>
-                                    <SelectItem Value="Auto Hide">@T("Auto Hide")</SelectItem>
-                                    <SelectItem Value="Hidden">@T("Hidden")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.hide_tab_bar_when_there_s_only_one_tab"))
-                {
-                    <SettingsRow Label="@T("Hide tab bar when there's only one tab")" data-setting-id="interface.tabs.hide_tab_bar_when_there_s_only_one_tab">
-                            <Switch Checked="@HideTabBarSingle" CheckedChanged="SetHideTabBarSingle" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_close_on_hover"))
-                {
-                    <SettingsRow Label="@T("Show Tab Close On Hover")" data-setting-id="interface.tabs.show_tab_close_on_hover">
-                            <Switch Checked="@ShowTabCloseOnHover" CheckedChanged="SetShowTabCloseOnHover" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.closing_last_tab"))
-                {
-                    <SettingsRow Label="@T("Closing last tab")" data-setting-id="interface.tabs.closing_last_tab">
-                            <Select Value="@ClosingLastTab" ValueChanged="SetClosingLastTab">
-                                <SelectTrigger Class="awaex-set-select w-[190px]">
-                                    <SelectValue Placeholder="@T("Closing last tab")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="New Session">@T("New Session")</SelectItem>
-                                    <SelectItem Value="Close Window">@T("Close Window")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_icons"))
-                {
-                    <SettingsRow Label="@T("Show tab icons")" data-setting-id="interface.tabs.show_tab_icons">
-                            <SettingsValue Value="@ShowTabIcons.ToString("0")" />
-                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="8" Step="1" Value="@ShowTabIcons" ValueChanged="SetShowTabIcons" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.use_color_for_tab_icons"))
-                {
-                    <SettingsRow Label="@T("Use color for tab icons")" data-setting-id="interface.tabs.use_color_for_tab_icons">
-                            <Select Value="@TabIconColor" ValueChanged="SetTabIconColor">
-                                <SelectTrigger Class="awaex-set-select w-[190px]">
-                                    <SelectValue Placeholder="@T("Use color for tab icons")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="Always">@T("Always")</SelectItem>
-                                    <SelectItem Value="Never">@T("Never")</SelectItem>
-                                    <SelectItem Value="Active Only">@T("Active Only")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.shell_icon_theme"))
-                {
-                    <SettingsRow Label="@T("Shell icon theme")" data-setting-id="interface.tabs.shell_icon_theme">
-                            <Select Value="@ShellIconTheme" ValueChanged="SetShellIconTheme">
-                                <SelectTrigger Class="awaex-set-select w-[190px]">
-                                    <SelectValue Placeholder="@T("Shell icon theme")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="Default">@T("Default")</SelectItem>
-                                    <SelectItem Value="Nerd Font">@T("Nerd Font")</SelectItem>
-                                    <SelectItem Value="Minimal">@T("Minimal")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.program_icon_theme"))
-                {
-                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="interface.tabs.program_icon_theme">
-                        <div class="flex min-w-0 flex-1 flex-col gap-1">
-                            <text class="awaex-set-label text-sm">@T("Program icon theme")</text>
-                            <text class="awaex-set-hint text-xs text-muted-foreground">@T("Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon. Shell icon theme overrides shell windows with shell icons instead of MacTahoe icons.")</text>
-                            @if (IconThemeScanStatus.Length > 0)
-                            {
-                                <text class="awaex-set-hint text-xs text-muted-foreground">@IconThemeScanStatus</text>
-                            }
-                        </div>
-                        <div class=" awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden flex-[0_0_auto]! ">
-                            <Select Value="@ProgramIconTheme" ValueChanged="SetProgramIconTheme">
-                                <SelectTrigger Class="awaex-set-select w-[210px]">
-                                    <SelectValue Placeholder="@T("Program icon theme")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    @foreach (var theme in IconThemes)
-                                    {
-                                        <SelectItem @key="theme.Id" Value="@theme.Id">@ThemeLabel(theme)</SelectItem>
-                                    }
-                                </SelectContent>
-                            </Select>
-                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="shrink-0" @onclick="ScanIconThemes">@T("Scan icon libraries")</Button>
-                        </div>
+            @if (SettingsVisibility.IsVisible("interface.tabs.tab_placement"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.tab_placement")" data-setting-id="interface.tabs.tab_placement">
+                    <Select Value="@TabPlacement" ValueChanged="SetTabPlacement">
+                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                            <SelectValue Placeholder="@T("Sidebar / Tab Placement")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Right">@T("Right")</SelectItem>
+                            <SelectItem Value="Left">@T("Left")</SelectItem>
+                            <SelectItem Value="Top">@T("Top")</SelectItem>
+                            <SelectItem Value="Bottom">@T("Bottom")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            <div class="text-xs text-muted-foreground awaex-set-hint">
+                <text>@T("Hiding the sidebar moves the tabs to the bar above the terminal. Left/Right keep the sidebar; Top/Bottom fold it.")</text>
+            </div>
+            @if (SettingsVisibility.IsVisible("interface.tabs.toolbar_behavior"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.toolbar_behavior")" data-setting-id="interface.tabs.toolbar_behavior">
+                    <Select Value="@ToolbarBehavior" ValueChanged="SetToolbarBehavior">
+                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                            <SelectValue Placeholder="@T("Toolbar Behavior")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Always Show">@T("Always Show")</SelectItem>
+                            <SelectItem Value="Auto Hide">@T("Auto Hide")</SelectItem>
+                            <SelectItem Value="Hidden">@T("Hidden")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.hide_tab_bar_when_there_s_only_one_tab"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.hide_tab_bar_when_there_s_only_one_tab")" data-setting-id="interface.tabs.hide_tab_bar_when_there_s_only_one_tab">
+                    <Switch Checked="@HideTabBarSingle" CheckedChanged="SetHideTabBarSingle" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_close_on_hover"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.show_tab_close_on_hover")" data-setting-id="interface.tabs.show_tab_close_on_hover">
+                    <Switch Checked="@ShowTabCloseOnHover" CheckedChanged="SetShowTabCloseOnHover" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.closing_last_tab"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.closing_last_tab")" data-setting-id="interface.tabs.closing_last_tab">
+                    <Select Value="@ClosingLastTab" ValueChanged="SetClosingLastTab">
+                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                            <SelectValue Placeholder="@T("Closing last tab")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="New Session">@T("New Session")</SelectItem>
+                            <SelectItem Value="Close Window">@T("Close Window")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_icons"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.show_tab_icons")" data-setting-id="interface.tabs.show_tab_icons">
+                    <SettingsValue Value="@ShowTabIcons.ToString("0")" />
+                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="8" Step="1" Value="@ShowTabIcons" ValueChanged="SetShowTabIcons" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.use_color_for_tab_icons"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.use_color_for_tab_icons")" data-setting-id="interface.tabs.use_color_for_tab_icons">
+                    <Select Value="@TabIconColor" ValueChanged="SetTabIconColor">
+                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                            <SelectValue Placeholder="@T("Use color for tab icons")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Always">@T("Always")</SelectItem>
+                            <SelectItem Value="Never">@T("Never")</SelectItem>
+                            <SelectItem Value="Active Only">@T("Active Only")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.shell_icon_theme"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.shell_icon_theme")" data-setting-id="interface.tabs.shell_icon_theme">
+                    <Select Value="@ShellIconTheme" ValueChanged="SetShellIconTheme">
+                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                            <SelectValue Placeholder="@T("Shell icon theme")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Default">@T("Default")</SelectItem>
+                            <SelectItem Value="Nerd Font">@T("Nerd Font")</SelectItem>
+                            <SelectItem Value="Minimal">@T("Minimal")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.program_icon_theme"))
+            {
+                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="interface.tabs.program_icon_theme">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("interface.tabs.program_icon_theme")</text>
+                        <text class="text-xs text-muted-foreground awaex-set-hint">@T("Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon. Shell icon theme overrides shell windows with shell icons instead of MacTahoe icons.")</text>
+                        @if (IconThemeScanStatus.Length > 0)
+                        {
+                            <text class="text-xs text-muted-foreground awaex-set-hint">@IconThemeScanStatus</text>
+                        }
                     </div>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.keep_go_to_tab_in_the_current_session"))
-                {
-                    <SettingsRow Label="@T("Keep Go to Tab in the current session")" data-setting-id="interface.tabs.keep_go_to_tab_in_the_current_session">
-                            <Switch Checked="@KeepGoToTab" CheckedChanged="SetKeepGoToTab" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_shortcuts_while_holding_modifiers"))
-                {
-                    <SettingsRow Label="@T("Show tab shortcuts while holding modifiers")" data-setting-id="interface.tabs.show_tab_shortcuts_while_holding_modifiers">
-                            <Switch Checked="@ShowTabShortcutModifiers" CheckedChanged="SetShowTabShortcutModifiers" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("interface.tabs.tab_shortcut_delay"))
-                {
-                    <SettingsRow Label="@T("Tab shortcut delay")" data-setting-id="interface.tabs.tab_shortcut_delay">
-                            <SettingsValue Value="@TabShortcutDelay.ToString("0")" />
-                            <Slider Class="awaex-set-slider w-[150px] shrink-0" Min="0" Max="2000" Step="50" Value="@TabShortcutDelay" ValueChanged="SetTabShortcutDelay" />
-                    </SettingsRow>
-                }
+                    <div class="flex max-w-full min-w-[0] flex-[0_0_auto]! flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
+                        <Select Value="@ProgramIconTheme" ValueChanged="SetProgramIconTheme">
+                            <SelectTrigger Class="w-[210px] awaex-set-select">
+                                <SelectValue Placeholder="@T("Program icon theme")" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                @foreach (var theme in IconThemes)
+                                {
+                                    <SelectItem @key="theme.Id" Value="@theme.Id">@ThemeLabel(theme)</SelectItem>
+                                }
+                            </SelectContent>
+                        </Select>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="shrink-0" @onclick="ScanIconThemes">@T("Scan icon libraries")</Button>
+                    </div>
+                </div>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.keep_go_to_tab_in_the_current_session"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.keep_go_to_tab_in_the_current_session")" data-setting-id="interface.tabs.keep_go_to_tab_in_the_current_session">
+                    <Switch Checked="@KeepGoToTab" CheckedChanged="SetKeepGoToTab" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.show_tab_shortcuts_while_holding_modifiers"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.show_tab_shortcuts_while_holding_modifiers")" data-setting-id="interface.tabs.show_tab_shortcuts_while_holding_modifiers">
+                    <Switch Checked="@ShowTabShortcutModifiers" CheckedChanged="SetShowTabShortcutModifiers" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("interface.tabs.tab_shortcut_delay"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.tab_shortcut_delay")" data-setting-id="interface.tabs.tab_shortcut_delay">
+                    <SettingsValue Value="@TabShortcutDelay.ToString("0")" />
+                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="2000" Step="50" Value="@TabShortcutDelay" ValueChanged="SetTabShortcutDelay" />
+                </SettingsRow>
+            }
         </SettingsSection>
     }
 </div>
 
 @code {
     [State] string _language = LanguageService.Current;
-    [State] string _titlebarMode = SettingsStore.GetString("interface.titlebar_mode", "Default");
-    [State] bool _showWindowControls = SettingsStore.GetBool("interface.show_window_controls", true);
-    [State] double _scaleFactor = SettingsStore.GetDouble("interface.ui_scale_factor", 1.00);
-    [State] string _fontFamily = SettingsStore.GetString("interface.ui_font_family", "Maple Mono NF CN");
+    [State] string _titlebarMode = SettingsStore.GetString("interface.titlebar_mode");
+    [State] bool _showWindowControls = SettingsStore.GetBool("interface.show_window_controls");
+    [State] double _scaleFactor = SettingsStore.GetDouble("interface.ui_scale_factor");
+    [State] string _fontFamily = SettingsStore.GetString("interface.ui_font_family");
     [State] IReadOnlyList<string> _fontOptions = SystemFontCatalog.Families;
-    [State] double _fontWeight = SettingsStore.GetDouble("interface.ui_font_weight", 400);
-    [State] double _sidebarTextSize = SettingsStore.GetDouble("interface.sidebar_text_size", 10);
-    [State] bool _boomerMode = SettingsStore.GetBool("interface.boomer_mode", false);
+    [State] double _fontWeight = SettingsStore.GetDouble("interface.ui_font_weight");
+    [State] double _sidebarTextSize = SettingsStore.GetDouble("interface.sidebar_text_size");
+    [State] bool _boomerMode = SettingsStore.GetBool("interface.boomer_mode");
 
-    [State] string _tabPlacement = SettingsStore.GetString("interface.tab_placement", "Right");
-    [State] string _toolbarBehavior = SettingsStore.GetString("interface.toolbar_behavior", "Always Show");
-    [State] bool _hideTabBarSingle = SettingsStore.GetBool("interface.hide_tab_bar_when_single", false);
-    [State] bool _showTabCloseOnHover = SettingsStore.GetBool("interface.show_tab_close_on_hover", false);
-    [State] string _closingLastTab = NormalizeClosingLastTab(SettingsStore.GetString("interface.closing_last_tab", "New Session"));
-    [State] double _showTabIcons = SettingsStore.GetDouble("interface.show_tab_icons", 3);
-    [State] string _tabIconColor = SettingsStore.GetString("interface.use_color_for_tab_icons", "Always");
-    [State] string _shellIconTheme = SettingsStore.GetString("interface.shell_icon_theme", "Default");
+    [State] string _tabPlacement = SettingsStore.GetString("interface.tab_placement");
+    [State] string _toolbarBehavior = SettingsStore.GetString("interface.toolbar_behavior");
+    [State] bool _hideTabBarSingle = SettingsStore.GetBool("interface.hide_tab_bar_when_single");
+    [State] bool _showTabCloseOnHover = SettingsStore.GetBool("interface.show_tab_close_on_hover");
+    [State] string _closingLastTab = NormalizeClosingLastTab(SettingsStore.GetString("interface.closing_last_tab"));
+    [State] double _showTabIcons = SettingsStore.GetDouble("interface.show_tab_icons");
+    [State] string _tabIconColor = SettingsStore.GetString("interface.use_color_for_tab_icons");
+    [State] string _shellIconTheme = SettingsStore.GetString("interface.shell_icon_theme");
     [State] string _programIconTheme = DesktopIconTheme.SelectedThemeId;
     [State] IReadOnlyList<IconThemeInfo> _iconThemes = DesktopIconTheme.ScanThemes();
     [State] string _iconThemeScanStatus = string.Empty;
-    [State] bool _keepGoToTab = SettingsStore.GetBool("interface.keep_go_to_tab_current_session", false);
-    [State] bool _showTabShortcutModifiers = SettingsStore.GetBool("interface.show_tab_shortcuts_modifiers", true);
-    [State] double _tabShortcutDelay = SettingsStore.GetDouble("interface.tab_shortcut_delay", 700);
+    [State] bool _keepGoToTab = SettingsStore.GetBool("interface.keep_go_to_tab_current_session");
+    [State] bool _showTabShortcutModifiers = SettingsStore.GetBool("interface.show_tab_shortcuts_modifiers");
+    [State] double _tabShortcutDelay = SettingsStore.GetDouble("interface.tab_shortcut_delay");
 
     protected override void OnMount()
     {
@@ -269,7 +269,7 @@
         RefreshIconThemes();
     }
 
-    /// <summary>Returns the number of scanned system icon themes (excluding built-in Default/None).</summary>
+    // 返回扫描到的系统图标主题数，不含内置 Default/None。
     int RefreshIconThemes()
     {
         var scanned = DesktopIconTheme.ScanThemes();
@@ -292,10 +292,10 @@
         return systemCount;
     }
 
-    /// <summary>"System UI" plus the installed families, keeping the persisted value selectable.</summary>
+    // 选项包含系统 UI 与已安装字体，并保留已保存但当前不存在的字体以便仍可选中。
     IReadOnlyList<string> BuildFontOptions()
     {
-        var options = new List<string> { "System UI" };
+        var options = new List<string> { SystemFontCatalog.SystemUiChoice };
         foreach (var family in SystemFontCatalog.Families)
             if (!ContainsIgnoreCase(options, family)) options.Add(family);
         var current = Reactive.Untrack(() => FontFamily);
@@ -396,7 +396,7 @@
         ClosingLastTab = value;
         SettingsStore.SetString("interface.closing_last_tab", value);
         SettingsBridge.ApplyCommon?.Invoke();
-        SettingsBridge.ApplyTerminalOptions?.Invoke(CommonSettings.ReadTerminalOptions());
+        SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
     void SetShowTabIcons(double value)
     {

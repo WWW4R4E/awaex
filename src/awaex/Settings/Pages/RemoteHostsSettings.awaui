@@ -1,19 +1,19 @@
-@namespace awaex.Pages
+@namespace awaex.Settings.Pages
 
 <div class="flex flex-col gap-6">
     @if (SettingsVisibility.IsVisible("remote-hosts.hosts"))
     {
         <div class="flex flex-col gap-[10px]">
-            <text class="awaex-set-section-title text-[15px] font-bold">@T("Hosts")</text>
-            <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
+            <text class="text-[15px] font-bold awaex-set-section-title">@T("Hosts")</text>
+            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
                 @if (SettingsVisibility.IsVisible("remote-hosts.hosts.this_computer"))
                 {
-                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="remote-hosts.hosts.this_computer">
+                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="remote-hosts.hosts.this_computer">
                         <div class="flex items-center gap-2">
-                            <span class="awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#22c55e]"></span>
-                            <text class="awaex-set-label text-sm">@T("This Computer")</text>
+                            <span class="inline-block h-[7px] w-[7px] shrink-0 rounded-full bg-[#22c55e] awaex-dot"></span>
+                            <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.hosts.this_computer")</text>
                         </div>
-                        <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                        <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
                             <SettingsValue Value="@T("Connected")" />
                         </div>
                     </div>
@@ -22,15 +22,15 @@
                 {
                     @if (SettingsVisibility.IsVisible("remote-hosts.hosts.host"))
                     {
-                        <div @key="h.Id" class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="remote-hosts.hosts.host">
+                        <div @key="h.Id" class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="remote-hosts.hosts.host">
                             <div class="flex min-w-0 flex-col gap-1">
                                 <div class="flex items-center gap-2">
                                     <span class="@DotClass(h)"></span>
-                                    <text class="awaex-set-label text-sm">@h.Label</text>
+                                    <text class="text-sm awaex-set-label">@h.Label</text>
                                 </div>
-                                <text class="awaex-set-hint text-xs text-muted-foreground">@HostHint(h)</text>
+                                <text class="text-xs text-muted-foreground awaex-set-hint">@HostHint(h)</text>
                             </div>
-                            <div class="min-w-0 awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                            <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
                                 <SettingsValue Value="@EndpointText(h)" Class="truncate font-mono text-xs" />
                                 <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => ConnectHost(h.Id)">@T("Connect")</Button>
                                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => RemoveHost(h.Id)">@T("Remove")</Button>
@@ -42,50 +42,50 @@
                 {
                     @if (SettingsVisibility.IsVisible("remote-hosts.hosts.no_hosts"))
                     {
-                        <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="remote-hosts.hosts.no_hosts">
-                            <text class="awaex-set-label text-sm">@T("No hosts")</text>
-                            <div class="min-w-0 awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
+                        <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="remote-hosts.hosts.no_hosts">
+                            <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.hosts.no_hosts")</text>
+                            <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
                                 <SettingsValue Value="@T("Connect to Rex to load hosts.list")" />
                             </div>
                         </div>
                     }
                 }
             </div>
-            <div class="awaex-set-actions flex flex-wrap items-center gap-[8px] w-full min-w-[0]" data-setting-id="remote-hosts.hosts.add_remote_host">
+            <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions" data-setting-id="remote-hosts.hosts.add_remote_host">
                 <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="ToggleAddHost">@T("Add Remote Host…")</Button>
                 @if (SettingsVisibility.IsVisible("remote-hosts.hosts.refresh"))
                 {
                     <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="RefreshHosts">@T("Refresh")</Button>
                 }
             </div>
-            <text class="awaex-set-hint text-xs text-muted-foreground">@Hint</text>
+            <text class="text-xs text-muted-foreground awaex-set-hint">@Hint</text>
         </div>
     }
     @if (AddingHost && SettingsVisibility.IsVisible("remote-hosts.add-host"))
     {
         <div class="flex flex-col gap-[10px]">
-            <text class="awaex-set-section-title text-[15px] font-bold">@T("Add Host")</text>
-            <div class="awaex-set-group flex flex-col py-[0] px-[18px] rounded-[8px] bg-[#7f7f7f]/9">
+            <text class="text-[15px] font-bold awaex-set-section-title">@T("Add Host")</text>
+            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
                 @if (SettingsVisibility.IsVisible("remote-hosts.add-host.label"))
                 {
-                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="remote-hosts.add-host.label">
-                        <text class="awaex-set-label text-sm">@T("Label")</text>
-                        <div class="min-w-0 awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
-                            <Input Value="@NewLabel" ValueChanged="SetNewLabel" Placeholder="@T("My remote machine")" Class="min-w-0 awaex-set-select w-[190px]" />
+                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="remote-hosts.add-host.label">
+                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.add-host.label")</text>
+                        <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
+                            <Input Value="@NewLabel" ValueChanged="SetNewLabel" Placeholder="@T("My remote machine")" Class="w-[190px] min-w-0 awaex-set-select" />
                         </div>
                     </div>
                 }
                 @if (SettingsVisibility.IsVisible("remote-hosts.add-host.endpoints"))
                 {
-                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="remote-hosts.add-host.endpoints">
-                        <text class="awaex-set-label text-sm">@T("Endpoints")</text>
-                        <div class="min-w-0 awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
-                            <Input Value="@NewEndpoints" ValueChanged="SetNewEndpoints" Placeholder="user@host:22; ssh://other-host" Class="min-w-0 font-mono text-xs awaex-set-select w-[190px]" />
+                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="remote-hosts.add-host.endpoints">
+                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.add-host.endpoints")</text>
+                        <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
+                            <Input Value="@NewEndpoints" ValueChanged="SetNewEndpoints" Placeholder="user@host:22; ssh://other-host" Class="w-[190px] min-w-0 font-mono text-xs awaex-set-select" />
                         </div>
                     </div>
                 }
             </div>
-            <div class="awaex-set-actions flex flex-wrap items-center gap-[8px] w-full min-w-[0]">
+            <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions">
                 <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="AddHost">@T("Add")</Button>
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="ToggleAddHost">@T("Cancel")</Button>
             </div>
@@ -94,33 +94,33 @@
     @if (SettingsVisibility.IsVisible("remote-hosts.ssh"))
     {
         <SettingsSection Title="@T("SSH")">
-                @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent"))
-                {
-                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="remote-hosts.ssh.ssh_agent">
-                        <text class="awaex-set-label text-sm">@T("SSH agent")</text>
-                        <div class="min-w-0 awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
-                            <Select Value="@SshAgent" ValueChanged="SetSshAgent">
-                                <SelectTrigger Class="awaex-set-select w-[190px]">
-                                    <SelectValue Placeholder="@T("System")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem Value="System">@T("System")</SelectItem>
-                                    <SelectItem Value="None">@T("None")</SelectItem>
-                                    <SelectItem Value="Custom">@T("Custom")</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
+            @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent"))
+            {
+                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="remote-hosts.ssh.ssh_agent">
+                    <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.ssh.ssh_agent")</text>
+                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
+                        <Select Value="@SshAgent" ValueChanged="SetSshAgent">
+                            <SelectTrigger Class="w-[190px] awaex-set-select">
+                                <SelectValue Placeholder="@T("System")" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem Value="System">@T("System")</SelectItem>
+                                <SelectItem Value="None">@T("None")</SelectItem>
+                                <SelectItem Value="Custom">@T("Custom")</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
-                }
-                @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent_socket"))
-                {
-                    <div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0" data-setting-id="remote-hosts.ssh.ssh_agent_socket">
-                        <text class="awaex-set-label text-sm">@T("SSH agent socket")</text>
-                        <div class="min-w-0 awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden">
-                            <SettingsValue Value="@SshAgentSocket" />
-                        </div>
+                </div>
+            }
+            @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent_socket"))
+            {
+                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="remote-hosts.ssh.ssh_agent_socket">
+                    <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.ssh.ssh_agent_socket")</text>
+                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
+                        <SettingsValue Value="@SshAgentSocket" />
                     </div>
-                }
+                </div>
+            }
         </SettingsSection>
     }
 </div>
@@ -133,8 +133,8 @@
     [State] string _newEndpoints = string.Empty;
     [State] string _hint = string.Empty;
     [State] string _activeEndpoint = HostCatalog.ActiveEndpoint;
-    [State] string _sshAgent = SettingsStore.GetString("remote_hosts.ssh_agent", "System");
-    [State] string _sshAgentSocket = SettingsStore.GetString("remote_hosts.ssh_agent_socket", "default");
+    [State] string _sshAgent = SettingsStore.GetString("remote_hosts.ssh_agent");
+    [State] string _sshAgentSocket = SettingsStore.GetString("remote_hosts.ssh_agent_socket");
 
     protected override void OnMount()
     {
@@ -167,7 +167,6 @@
 
     void ReloadHosts() => Hosts = HostCatalog.Hosts;
 
-    /// <summary>Await a bridge call (null-safe) and then re-read the published hosts.list data.</summary>
     async Task RunAsync(Task? task)
     {
         if (task is not null)

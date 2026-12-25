@@ -42,14 +42,14 @@
 @custom-variant data-vertical (&:where([data-orientation="vertical"]));
 
 @theme inline {
-  --animate-accordion-down: solid-accordion-down var(--tw-duration, 0.2s)
-    ease-out;
+  --animate-accordion-down: solid-accordion-down var(--tw-duration, 0.2s) ease-out;
   --animate-accordion-up: solid-accordion-up var(--tw-duration, 0.2s) ease-out;
 
   @keyframes solid-accordion-down {
     from {
       height: 0;
     }
+
     to {
       height: var(--accordion-panel-height, auto);
     }
@@ -59,6 +59,7 @@
     from {
       height: var(--accordion-panel-height, auto);
     }
+
     to {
       height: 0;
     }
@@ -70,21 +71,25 @@
   inherits: false;
   initial-value: 0px;
 }
+
 @property --scroll-fade-b {
   syntax: "<length-percentage>";
   inherits: false;
   initial-value: 0px;
 }
+
 @property --scroll-fade-s {
   syntax: "<length-percentage>";
   inherits: false;
   initial-value: 0px;
 }
+
 @property --scroll-fade-e {
   syntax: "<length-percentage>";
   inherits: false;
   initial-value: 0px;
 }
+
 @property --scroll-fade-mask {
   syntax: "*";
   inherits: false;
@@ -94,6 +99,7 @@
   from {
     --scroll-fade-t: 0px;
   }
+
   to {
     --scroll-fade-t: var(--_scroll-fade-size-t);
   }
@@ -103,6 +109,7 @@
   from {
     --scroll-fade-b: var(--_scroll-fade-size-b);
   }
+
   to {
     --scroll-fade-b: 0px;
   }
@@ -112,6 +119,7 @@
   from {
     --scroll-fade-s: 0px;
   }
+
   to {
     --scroll-fade-s: var(--_scroll-fade-size-s);
   }
@@ -121,27 +129,22 @@
   from {
     --scroll-fade-e: var(--_scroll-fade-size-e);
   }
+
   to {
     --scroll-fade-e: 0px;
   }
 }
 
 @utility scroll-fade-y {
-  --_scroll-fade-size-t: var(
-    --scroll-fade-t-size,
-    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
-  );
-  --_scroll-fade-size-b: var(
-    --scroll-fade-b-size,
-    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
-  );
-  --scroll-fade-block: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--scroll-fade-t, 0px),
-    #000 calc(100% - var(--scroll-fade-b, 0px)),
-    transparent 100%
-  );
+  --_scroll-fade-size-t: var(--scroll-fade-t-size,
+      var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+  --_scroll-fade-size-b: var(--scroll-fade-b-size,
+      var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+  --scroll-fade-block: linear-gradient(to bottom,
+      transparent 0,
+      #000 var(--scroll-fade-t, 0px),
+      #000 calc(100% - var(--scroll-fade-b, 0px)),
+      transparent 100%);
   -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
   mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
   -webkit-mask-composite: source-in;
@@ -168,30 +171,24 @@
 }
 
 @utility scroll-fade-x {
-  --_scroll-fade-size-s: var(
-    --scroll-fade-s-size,
-    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
-  );
-  --_scroll-fade-size-e: var(
-    --scroll-fade-e-size,
-    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
-  );
-  --scroll-fade-inline: linear-gradient(
-    to right,
-    transparent 0,
-    #000 var(--scroll-fade-s, 0px),
-    #000 calc(100% - var(--scroll-fade-e, 0px)),
-    transparent 100%
-  );
-  &:where([dir="rtl"], [dir="rtl"] *) {
-    --scroll-fade-inline: linear-gradient(
-      to left,
+  --_scroll-fade-size-s: var(--scroll-fade-s-size,
+      var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+  --_scroll-fade-size-e: var(--scroll-fade-e-size,
+      var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+  --scroll-fade-inline: linear-gradient(to right,
       transparent 0,
       #000 var(--scroll-fade-s, 0px),
       #000 calc(100% - var(--scroll-fade-e, 0px)),
-      transparent 100%
-    );
+      transparent 100%);
+
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    --scroll-fade-inline: linear-gradient(to left,
+        transparent 0,
+        #000 var(--scroll-fade-s, 0px),
+        #000 calc(100% - var(--scroll-fade-e, 0px)),
+        transparent 100%);
   }
+
   -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
   mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
   -webkit-mask-composite: source-in;
@@ -221,10 +218,12 @@
   inherits: true;
   initial-value: 20deg;
 }
+
 @property --shimmer-image {
   syntax: "*";
   inherits: false;
 }
+
 @property --shimmer-text-fill {
   syntax: "*";
   inherits: false;
@@ -235,6 +234,7 @@
     from {
       background-position: 100% 0;
     }
+
     to {
       background-position: 0 0;
     }
@@ -244,24 +244,16 @@
 @utility shimmer {
   --_spread: var(--shimmer-spread, calc(3ch + 40px));
   --_base: currentColor;
-  --_highlight: var(
-    --shimmer-color,
-    oklch(from currentColor l c h / calc(alpha * 0.2))
-  );
+  --_highlight: var(--shimmer-color,
+      oklch(from currentColor l c h / calc(alpha * 0.2)));
 
-  background-image: var(
-    --shimmer-image,
-    linear-gradient(
-      calc(90deg + var(--shimmer-angle)),
-      var(--_base) calc(50% - var(--_spread)),
-      color-mix(in oklch, var(--_highlight), var(--_base) 50%)
-        calc(50% - var(--_spread) * 0.5),
-      var(--_highlight) 50%,
-      color-mix(in oklch, var(--_highlight), var(--_base) 50%)
-        calc(50% + var(--_spread) * 0.5),
-      var(--_base) calc(50% + var(--_spread))
-    )
-  );
+  background-image: var(--shimmer-image,
+      linear-gradient(calc(90deg + var(--shimmer-angle)),
+        var(--_base) calc(50% - var(--_spread)),
+        color-mix(in oklch, var(--_highlight), var(--_base) 50%) calc(50% - var(--_spread) * 0.5),
+        var(--_highlight) 50%,
+        color-mix(in oklch, var(--_highlight), var(--_base) 50%) calc(50% + var(--_spread) * 0.5),
+        var(--_base) calc(50% + var(--_spread))));
   background-repeat: no-repeat;
   background-size: calc(200% + var(--_spread) * 2) 100%;
   background-position: 0 0;
@@ -271,10 +263,8 @@
   animation: tw-shimmer var(--shimmer-duration, 2s) linear infinite;
 
   @variant dark {
-    --_highlight: var(
-      --shimmer-color,
-      oklch(from currentColor max(0.8, calc(l + 0.4)) c h / calc(alpha + 0.4))
-    );
+    --_highlight: var(--shimmer-color,
+        oklch(from currentColor max(0.8, calc(l + 0.4)) c h / calc(alpha + 0.4)));
   }
 
   &:where([dir="rtl"], [dir="rtl"] *) {
@@ -409,6 +399,7 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }

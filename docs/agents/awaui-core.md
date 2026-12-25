@@ -1,6 +1,6 @@
 # AwAUI 核心硬规则（写任何 UI 前必读）
 
-来源：`https://awaui.com/llms/rules.txt`，结合 awaex 项目（AwAUI 0.3.20 + Tailwind v4）整理。
+来源：`https://awaui.com/llms/rules.txt`，结合 awaex 项目（AwAUI 0.3.23 + Tailwind v4）整理。
 
 ## 14 条防幻觉硬规则
 

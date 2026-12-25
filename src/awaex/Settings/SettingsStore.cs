@@ -2,216 +2,403 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using AwAUI.Platform;
+using awaex.UI;
 
 namespace awaex.Settings;
 
-/// <summary>
-/// Single-source-of-truth settings store for awaex: an in-memory cache backed by ONE JSON file
-/// (<c>settings.json</c> under the platform config directory).
-///
-/// All settings pages, language selection, shortcuts, server options and terminal preferences go
-/// through this store. Legacy <c>preferences.json</c> files are imported once on first load;
-/// nothing is ever written back to them.
-/// </summary>
+// 唯一配置源：内存缓存 + 平台配置目录下的 config.ini；默认值来自内嵌 default_config.ini，用户文件只存覆盖项。
+// 旧 settings.json 与 preferences.json 仅一次性导入，不会回写。
 public static class SettingsStore
 {
-	const string FileName = "settings.json";
-	const string FilePathEnvVar = "AWAEX_SETTINGS_PATH";
-	static readonly Dictionary<string, object> Values = new(StringComparer.Ordinal);
-	static bool _loaded;
-	static string? _filePath;
+  const string FileName = "config.ini";
+  const string LegacyFileName = "settings.json";
+  const string DefaultsResourceName = "awaex.Settings.default_config.ini";
+  const string FilePathEnvVar = "AWAEX_SETTINGS_PATH";
+  static readonly Dictionary<string, object> Values = new(StringComparer.Ordinal);
+  static readonly Lazy<Dictionary<string, object>> Defaults = new(LoadDefaults);
+  static bool _loaded;
+  static string? _filePath;
 
-	/// <summary>Raised after a value changes, so already-mounted UI can stay in sync with
-	/// changes made from menus, other windows or other settings pages.</summary>
-	public static event Action<string>? Changed;
+  // 值变更后触发，供菜单、其它窗口或设置页同步已挂载 UI。
+  public static event Action<string>? Changed;
 
-	/// <summary>Set by SettingsPage.OnMount / MainPage.OnMount from the non-null Component.Platform.</summary>
-	public static PlatformServices? Platform { get; set; }
+  // 由 SettingsPage.OnMount / MainPage.OnMount 从 Component.Platform 注入。
+  public static PlatformServices? Platform { get; set; }
 
-	/// <summary>Path of the single unified settings file.</summary>
-	public static string FilePath => GetFilePath();
+  public static string FilePath => GetFilePath();
 
-	public static bool GetBool(string key, bool fallback = false)
-	{
-		EnsureLoaded();
-		return Values.TryGetValue(key, out var cached) && cached is bool b ? b : fallback;
-	}
+  public static bool GetBool(string key)
+  {
+    EnsureLoaded();
+    if (Values.TryGetValue(key, out var cached)) return cached is bool b && b;
+    if (Defaults.Value.TryGetValue(key, out var fallback)) return fallback is bool d && d;
+    return false;
+  }
 
-	public static double GetDouble(string key, double fallback = 0)
-	{
-		EnsureLoaded();
-		return Values.TryGetValue(key, out var cached) && cached is double d ? d : fallback;
-	}
+  public static double GetDouble(string key)
+  {
+    EnsureLoaded();
+    if (Values.TryGetValue(key, out var cached)) return cached is double d ? d : 0;
+    if (Defaults.Value.TryGetValue(key, out var fallback)) return fallback is double d ? d : 0;
+    return 0;
+  }
 
-	public static string GetString(string key, string fallback = "")
-	{
-		EnsureLoaded();
-		return Values.TryGetValue(key, out var cached) && cached is string s ? s : fallback;
-	}
+  public static string GetString(string key)
+  {
+    EnsureLoaded();
+    if (Values.TryGetValue(key, out var cached)) return Stringify(cached);
+    if (Defaults.Value.TryGetValue(key, out var fallback)) return Stringify(fallback);
+    return string.Empty;
+  }
 
-	public static void SetBool(string key, bool value) => Set(key, value);
+  // 判断用户配置文件是否显式覆盖了该键（不含内嵌默认值）。
+  public static bool HasOverride(string key)
+  {
+    EnsureLoaded();
+    return Values.ContainsKey(key);
+  }
 
-	public static void SetDouble(string key, double value) => Set(key, value);
+  public static void SetBool(string key, bool value) => Set(key, value);
 
-	public static void SetString(string key, string value) => Set(key, value);
+  public static void SetDouble(string key, double value) => Set(key, value);
 
-	/// <summary>Convenience formatter for slider value labels.</summary>
-	public static string Format(double value, string format = "0.00") => value.ToString(format);
+  public static void SetString(string key, string value) => Set(key, value);
 
-	static void Set(string key, object value)
-	{
-		EnsureLoaded();
-		Values[key] = value;
-		WriteFile();
-		Changed?.Invoke(key);
-	}
+  // 删除用户覆盖项，让设置回落到内嵌默认值，避免把空覆盖写进 config.ini。
+  public static bool ClearOverride(string key)
+  {
+    EnsureLoaded();
+    if (!Values.Remove(key)) return false;
+    WriteFile();
+    Changed?.Invoke(key);
+    return true;
+  }
 
-	static void EnsureLoaded()
-	{
-		if (_loaded) return;
-		_loaded = true;
-		var path = GetFilePath();
-		bool existed = false;
-		try
-		{
-			if (File.Exists(path))
-			{
-				existed = true;
-				using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
-				foreach (var prop in doc.RootElement.EnumerateObject())
-				{
-					switch (prop.Value.ValueKind)
-					{
-						case JsonValueKind.True:
-						case JsonValueKind.False:
-							Values[prop.Name] = prop.Value.GetBoolean();
-							break;
-						case JsonValueKind.Number:
-							if (prop.Value.TryGetDouble(out var d)) Values[prop.Name] = d;
-							break;
-						case JsonValueKind.String:
-							Values[prop.Name] = prop.Value.GetString() ?? string.Empty;
-							break;
-					}
-				}
-			}
-		}
-		catch { }
+  public static string Format(double value, string format = "0.00") => value.ToString(format);
 
-		// One-time migration from legacy platform preference stores. Values already present in the
-		// unified file always win; the merged result is written back so migration runs only once.
-		bool imported = ImportLegacyPreferences();
-		if (!existed || imported) WriteFile();
-	}
+  static string Stringify(object value) => value switch
+  {
+    string s => s,
+    bool b => b ? "true" : "false",
+    double d => d.ToString("R", CultureInfo.InvariantCulture),
+    _ => string.Empty,
+  };
 
-	static bool ImportLegacyPreferences()
-	{
-		string? appName = null;
-		try { appName = Path.GetFileNameWithoutExtension(Environment.ProcessPath); }
-		catch { }
-		if (string.IsNullOrWhiteSpace(appName)) appName = "awaex.Desktop";
-		var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-		if (string.IsNullOrWhiteSpace(local)) return false;
+  static void Set(string key, object value)
+  {
+    EnsureLoaded();
+    Values[key] = value;
+    WriteFile();
+    Changed?.Invoke(key);
+  }
 
-		bool imported = ImportLegacyFile(Path.Combine(local, appName, "preferences.json"));
-		imported |= ImportLegacyFile(Path.Combine(local, appName, "awaex", "preferences.json"));
-		return imported;
-	}
+  static void EnsureLoaded()
+  {
+    if (_loaded) return;
+    _loaded = true;
+    var path = GetFilePath();
+    bool existed = File.Exists(path);
+    if (existed)
+    {
+      try
+      {
+        ParseIni(File.ReadAllText(path, Encoding.UTF8), Values);
+      }
+      catch { }
+    }
+    else
+    {
+      ImportLegacySettingsJson(path);
+    }
 
-	static bool ImportLegacyFile(string path)
-	{
-		if (!File.Exists(path)) return false;
-		bool imported = false;
-		try
-		{
-			using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
-			foreach (var prop in doc.RootElement.EnumerateObject())
-			{
-				if (prop.Value.ValueKind != JsonValueKind.String) continue;
-				var raw = prop.Value.GetString();
-				if (string.IsNullOrEmpty(raw)) continue;
-				var key = MapLegacyKey(prop.Name);
-				if (key is null || Values.ContainsKey(key)) continue;
-				Values[key] = ParseLegacyValue(raw);
-				imported = true;
-			}
-		}
-		catch { }
-		return imported;
-	}
+    // One-time migration from legacy platform preference stores. Values already present in the
+    // unified file always win; the merged result is written back so migration runs only once.
+    bool imported = ImportLegacyPreferences();
+    if (!existed || imported) WriteFile();
+  }
 
-	static string? MapLegacyKey(string key) => key switch
-	{
-		"awaex.font_family" or "font_family" => "terminal.font_family",
-		"awaex.font_size" or "font_size" => "terminal.font_size_px",
-		"awaex.line_height" or "line_height" => "terminal.line_height",
-		"awaex.dark" or "dark" => "themes.dark",
-		"awaex.endpoint" or "endpoint" => "server.endpoint",
-		_ when key.StartsWith("awaex.setting.", StringComparison.Ordinal) =>
-			key["awaex.setting.".Length..],
-		_ => null,
-	};
+  static void ImportLegacySettingsJson(string configPath)
+  {
+    try
+    {
+      var dir = Path.GetDirectoryName(configPath);
+      if (string.IsNullOrEmpty(dir)) return;
+      var legacyPath = Path.Combine(dir, LegacyFileName);
+      if (!File.Exists(legacyPath)) return;
+      using var doc = JsonDocument.Parse(File.ReadAllBytes(legacyPath));
+      foreach (var prop in doc.RootElement.EnumerateObject())
+      {
+        switch (prop.Value.ValueKind)
+        {
+          case JsonValueKind.True:
+          case JsonValueKind.False:
+            Values[prop.Name] = prop.Value.GetBoolean();
+            break;
+          case JsonValueKind.Number:
+            if (prop.Value.TryGetDouble(out var d)) Values[prop.Name] = d;
+            break;
+          case JsonValueKind.String:
+            Values[prop.Name] = prop.Value.GetString() ?? string.Empty;
+            break;
+        }
+      }
+    }
+    catch { }
+  }
 
-	static object ParseLegacyValue(string raw)
-	{
-		if (raw.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
-		if (raw.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
-		if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d;
-		return raw;
-	}
+  static bool ImportLegacyPreferences()
+  {
+    string? appName = null;
+    try { appName = Path.GetFileNameWithoutExtension(Environment.ProcessPath); }
+    catch { }
+    if (string.IsNullOrWhiteSpace(appName)) appName = "awaex.Desktop";
+    var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    if (string.IsNullOrWhiteSpace(local)) return false;
 
-	static void WriteFile()
-	{
-		try
-		{
-			var path = GetFilePath();
-			var dir = Path.GetDirectoryName(path);
-			if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-			using var stream = new MemoryStream();
-			using (var writer = new Utf8JsonWriter(stream))
-			{
-				writer.WriteStartObject();
-				foreach (var pair in Values)
-				{
-					switch (pair.Value)
-					{
-						case bool b: writer.WriteBoolean(pair.Key, b); break;
-						case double d: writer.WriteNumber(pair.Key, d); break;
-						case string s: writer.WriteString(pair.Key, s); break;
-					}
-				}
-				writer.WriteEndObject();
-			}
-			File.WriteAllBytes(path, stream.ToArray());
-		}
-		catch { }
-	}
+    bool imported = ImportLegacyFile(Path.Combine(local, appName, "preferences.json"));
+    imported |= ImportLegacyFile(Path.Combine(local, appName, "awaex", "preferences.json"));
+    return imported;
+  }
 
-	static string GetFilePath()
-	{
-		if (_filePath is not null) return _filePath;
-		// Test runs point this at a temporary file so they never overwrite the user's real settings.
-		string? overridePath = null;
-		try { overridePath = Environment.GetEnvironmentVariable(FilePathEnvVar); } catch { }
-		if (!string.IsNullOrWhiteSpace(overridePath))
-		{
-			_filePath = overridePath!;
-			return _filePath;
-		}
-		string? baseDir = null;
-		try { baseDir = Platform?.Paths.Config; } catch { }
-		if (string.IsNullOrWhiteSpace(baseDir))
-		{
-			try { baseDir = Platform?.Paths.AppData; } catch { }
-		}
-		if (string.IsNullOrWhiteSpace(baseDir))
-		{
-			try { baseDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); } catch { }
-		}
-		if (string.IsNullOrWhiteSpace(baseDir)) baseDir = Path.GetTempPath();
-		_filePath = Path.Combine(baseDir, "awaex", FileName);
-		return _filePath;
-	}
+  static bool ImportLegacyFile(string path)
+  {
+    if (!File.Exists(path)) return false;
+    bool imported = false;
+    try
+    {
+      using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+      foreach (var prop in doc.RootElement.EnumerateObject())
+      {
+        if (prop.Value.ValueKind != JsonValueKind.String) continue;
+        var raw = prop.Value.GetString();
+        if (string.IsNullOrEmpty(raw)) continue;
+        var key = MapLegacyKey(prop.Name);
+        if (key is null || Values.ContainsKey(key)) continue;
+        Values[key] = ParseLegacyValue(raw);
+        imported = true;
+      }
+    }
+    catch { }
+    return imported;
+  }
+
+  static string? MapLegacyKey(string key) => key switch
+  {
+    "awaex.font_family" or "font_family" => "terminal.font_family",
+    "awaex.font_size" or "font_size" => "terminal.font_size_px",
+    "awaex.line_height" or "line_height" => "terminal.line_height",
+    "awaex.dark" or "dark" => "themes.dark",
+    "awaex.endpoint" or "endpoint" => "server.endpoint",
+    _ when key.StartsWith("awaex.setting.", StringComparison.Ordinal) =>
+      key["awaex.setting.".Length..],
+    _ => null,
+  };
+
+  static object ParseLegacyValue(string raw)
+  {
+    if (raw.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
+    if (raw.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
+    if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d;
+    return raw;
+  }
+
+  static void WriteFile()
+  {
+    try
+    {
+      var path = GetFilePath();
+      var dir = Path.GetDirectoryName(path);
+      if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+      var keys = new List<string>(Values.Keys);
+      keys.Sort(StringComparer.Ordinal);
+      var text = new StringBuilder();
+      text.Append("# awaex user settings (overrides default_config.ini)\n");
+      string section = string.Empty;
+      bool first = true;
+      foreach (var key in keys)
+      {
+        int dot = key.IndexOf('.');
+        var keySection = dot > 0 ? key[..dot] : string.Empty;
+        var keyName = dot > 0 ? key[(dot + 1)..] : key;
+        if (first || keySection != section)
+        {
+          if (!first) text.Append('\n');
+          text.Append('[').Append(keySection).Append("]\n");
+          section = keySection;
+          first = false;
+        }
+        text.Append(keyName).Append(" = ").Append(FormatValue(Values[key])).Append('\n');
+      }
+      File.WriteAllText(path, text.ToString(), new UTF8Encoding(false));
+    }
+    catch { }
+  }
+
+  static string FormatValue(object value) => value switch
+  {
+    bool b => b ? "true" : "false",
+    double d => d.ToString("R", CultureInfo.InvariantCulture),
+    string s => FormatString(s),
+    _ => string.Empty,
+  };
+
+  static string FormatString(string value)
+  {
+    if (value.Length == 0) return "\"\"";
+    bool needsQuotes =
+      value.Trim().Length != value.Length ||
+      value[0] == '"' ||
+      value.IndexOf('#') >= 0 ||
+      value.IndexOf('\n') >= 0 ||
+      value.IndexOf('\r') >= 0 ||
+      value.Equals("true", StringComparison.OrdinalIgnoreCase) ||
+      value.Equals("false", StringComparison.OrdinalIgnoreCase) ||
+      double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+    if (!needsQuotes) return value;
+    var sb = new StringBuilder(value.Length + 2);
+    sb.Append('"');
+    foreach (var c in value)
+    {
+      switch (c)
+      {
+        case '\\': sb.Append("\\\\"); break;
+        case '"': sb.Append("\\\""); break;
+        case '\n': sb.Append("\\n"); break;
+        case '\r': sb.Append("\\r"); break;
+        case '\t': sb.Append("\\t"); break;
+        default: sb.Append(c); break;
+      }
+    }
+    sb.Append('"');
+    return sb.ToString();
+  }
+
+  static Dictionary<string, object> LoadDefaults()
+  {
+    var defaults = new Dictionary<string, object>(StringComparer.Ordinal);
+    try
+    {
+      using var stream = typeof(SettingsStore).Assembly.GetManifestResourceStream(DefaultsResourceName)
+        ?? throw new InvalidOperationException($"Missing embedded settings defaults: {DefaultsResourceName}");
+      using var reader = new StreamReader(stream, Encoding.UTF8);
+      ParseIni(reader.ReadToEnd(), defaults);
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException)
+    {
+      throw new InvalidOperationException($"Failed to load embedded settings defaults: {DefaultsResourceName}", ex);
+    }
+    return defaults;
+  }
+
+  static void ParseIni(string text, Dictionary<string, object> target)
+  {
+    string section = string.Empty;
+    if (text.Length > 0 && text[0] == '\uFEFF') text = text[1..];
+    using var reader = new StringReader(text);
+    string? line;
+    while ((line = reader.ReadLine()) is not null)
+    {
+      var trimmed = line.Trim();
+      if (trimmed.Length == 0 || trimmed[0] == '#' || trimmed[0] == ';') continue;
+      if (trimmed[0] == '[')
+      {
+        int close = trimmed.IndexOf(']');
+        if (close > 0)
+        {
+          var name = trimmed[1..close].Trim();
+          section = name.Length == 0 || name == "*" ? string.Empty : name + ".";
+          continue;
+        }
+      }
+      int eq = trimmed.IndexOf('=');
+      if (eq <= 0) continue;
+      var key = trimmed[..eq].Trim();
+      if (key.Length == 0) continue;
+      var raw = trimmed[(eq + 1)..].Trim();
+      target[section + key] = ParseValue(raw);
+    }
+  }
+
+  static object ParseValue(string raw)
+  {
+    if (raw.Length > 0 && raw[0] == '"')
+    {
+      var (quoted, closed) = ParseQuoted(raw);
+      return closed ? quoted : quoted.TrimEnd();
+    }
+    if (raw.Length >= 2 && raw[0] == '\'' && raw[^1] == '\'') return raw[1..^1];
+
+    // Strip an inline comment: '#' at the start followed by whitespace, or preceded by whitespace.
+    // This keeps hex colors such as #60A5FA intact.
+    int comment = -1;
+    for (int i = 0; i < raw.Length; i++)
+    {
+      if (raw[i] != '#') continue;
+      bool atStart = i == 0 && (raw.Length == 1 || char.IsWhiteSpace(raw[1]));
+      bool afterSpace = i > 0 && char.IsWhiteSpace(raw[i - 1]);
+      if (atStart || afterSpace) { comment = i; break; }
+    }
+    if (comment >= 0) raw = raw[..comment].TrimEnd();
+    if (raw.Length == 0) return string.Empty;
+    if (raw.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
+    if (raw.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
+    if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d;
+    return raw;
+  }
+
+  static (string Value, bool Closed) ParseQuoted(string raw)
+  {
+    var sb = new StringBuilder(raw.Length);
+    for (int i = 1; i < raw.Length; i++)
+    {
+      char c = raw[i];
+      if (c == '\\' && i + 1 < raw.Length)
+      {
+        char next = raw[i + 1];
+        sb.Append(next switch
+        {
+          'n' => '\n',
+          'r' => '\r',
+          't' => '\t',
+          '"' => '"',
+          '\\' => '\\',
+          _ => next,
+        });
+        i++;
+        continue;
+      }
+      if (c == '"') return (sb.ToString(), true);
+      sb.Append(c);
+    }
+    return (sb.ToString(), false);
+  }
+
+  static string GetFilePath()
+  {
+    if (_filePath is not null) return _filePath;
+    // Test runs point this at a temporary file so they never overwrite the user's real settings.
+    string? overridePath = null;
+    try { overridePath = Environment.GetEnvironmentVariable(FilePathEnvVar); } catch { }
+    if (!string.IsNullOrWhiteSpace(overridePath))
+    {
+      _filePath = overridePath!;
+      return _filePath;
+    }
+    string? baseDir = null;
+    try { baseDir = Platform?.Paths.Config; } catch { }
+    if (string.IsNullOrWhiteSpace(baseDir))
+    {
+      try { baseDir = Platform?.Paths.AppData; } catch { }
+    }
+    if (string.IsNullOrWhiteSpace(baseDir))
+    {
+      try { baseDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); } catch { }
+    }
+    if (string.IsNullOrWhiteSpace(baseDir)) baseDir = Path.GetTempPath();
+    _filePath = Path.Combine(baseDir, "awaex", FileName);
+    return _filePath;
+  }
 }

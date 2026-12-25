@@ -1,0 +1,21 @@
+@* 设置页通用行：统一 Tailwind 工具类与动态设置所需的 hook class，避免各页面重复粘贴长类名。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="awaex-set-row flex items-center justify-between gap-[16px] min-h-[54px] py-[10px] px-[0] border-b border-[#7f7f7f]/18 last:border-b-0 @Class" @attributes="Rest">
+    @if (Label is not null)
+    {
+        <text class="text-sm awaex-set-label">@Label</text>
+    }
+    <div class="awaex-set-control flex items-center justify-end gap-[10px] flex-[0_1_auto] min-w-[0] max-w-full overflow-hidden @ControlClass">@Children</div>
+</div>
+
+@code {
+    public string? Label { get; set; }
+    public string? Class { get; set; }
+    public string? ControlClass { get; set; }
+    public NodeList? Children { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+}

@@ -1,0 +1,117 @@
+@* awaex 扩展标题栏：遵循 AwAUI WindowDecorations.ExtendClientArea 的自定义标题栏范式，
+   使用 data-window-region 保留原生拖动、双击最大化、系统菜单与 Win11 Snap Layouts。 *@
+
+@namespace awaex.Windowing
+
+<div class="@BarClass" style="@BarStyle" data-window-region="caption">
+    @if (Mode != "Hidden")
+    {
+        <div class="flex h-full shrink-0 items-center gap-[2px]" data-window-region="client">
+            <div class="inline-flex items-center justify-center shrink-0 cursor-default @(IsMacOS ? "w-[20px] h-[20px] mr-[2px]" : "w-[28px] h-[28px] mr-[4px]")" data-window-region="sysmenu" title="系统菜单">
+                <img src="@LogoSource" class="@(IsMacOS ? "w-[16px] h-[16px]" : "w-[20px] h-[20px]")" alt="awaex" />
+            </div>
+            @if (ShowAppMenu)
+            {
+                <Button Variant="ButtonVariant.Ghost" Size="@ToolButtonSize" @onclick="OnMenu" aria-label="菜单">
+                    <Icon Document="@MenuGlyph" Size="@ToolIconSize" />
+                </Button>
+            }
+            <Button Variant="ButtonVariant.Ghost" Size="@ToolButtonSize" @onclick="OnActivity" aria-label="Agent 活动">
+                <Icon Document="@EyeGlyph" Size="@ToolIconSize" />
+            </Button>
+            <Button Variant="ButtonVariant.Ghost" Size="@ToolButtonSize" Class="awaex-titlebar-palette" @onclick="OnPalette" aria-label="命令面板">
+                <Icon Document="@PaletteGlyph" Size="@ToolIconSize" />
+            </Button>
+        </div>
+        @if (Mode == "Expanded")
+        {
+            <div class="flex min-w-[0] flex-[0_1_auto] items-center overflow-hidden" data-window-region="client">
+                <text class="overflow-hidden text-xs text-ellipsis whitespace-nowrap text-foreground awaex-titlebar-title-text">@Title</text>
+            </div>
+        }
+    }
+    <div class="h-full flex-1"></div>
+    @if (ShowControls && !IsMacOS)
+    {
+        <WindowCaptionButtons Maximized="@Maximized" MinimizeButtonRef="@MinimizeButtonRef" MaximizeButtonRef="@MaximizeButtonRef" CloseButtonRef="@CloseButtonRef" OnMinimize="@OnMinimize" OnToggleMaximize="@OnToggleMaximize" OnClose="@OnClose" />
+    }
+</div>
+
+@code {
+    static readonly AwAUI.UI.ImageSource LogoSource = AppIcon.ImageSource;
+
+    static readonly SvgDocument MenuGlyph = SettingsIcons.Glyph(
+        "<path d=\"M4 7h16\"/><path d=\"M4 12h16\"/><path d=\"M4 17h16\"/>");
+    static readonly SvgDocument EyeGlyph = SettingsIcons.Glyph(
+        "<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z\"/>" +
+        "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/>");
+    // Same command glyph as the sidebar toolbar (⌘ four-loop mark).
+    static readonly SvgDocument PaletteGlyph = SettingsIcons.Glyph(
+        "<path d=\"M18 8a3 3 0 1 0-3-3v14a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V5a3 3 0 1 0-3 3Z\"/>");
+    public string Title { get; set; } = "awaex";
+
+    // 来自 interface.titlebar_mode；旧值 Hidden 仍兼容。
+    public string Mode { get; set; } = "Default";
+
+    // 来自 interface.show_window_controls。
+    public bool ShowControls { get; set; } = true;
+
+    // macOS 由原生应用菜单栏承担入口，隐藏应用内汉堡菜单。
+    public bool ShowAppMenu { get; set; } = true;
+
+    [Computed] bool IsMacOS => OperatingSystem.IsMacOS();
+    [Computed] ButtonSize ToolButtonSize => IsMacOS ? ButtonSize.IconXs : ButtonSize.Icon;
+    [Computed] string ToolIconSize => IsMacOS ? "14px" : "18px";
+
+    public bool Maximized { get; set; }
+
+    // 原生红绿灯与系统按钮的安全边距，来自 HostWindow.TitleBarInsets。
+    public Thickness Insets { get; set; }
+
+    // 暴露给宿主窗口做原生 HT* 命中测试，以启用 Win11 Snap Layouts。
+    public Ref<Element> MinimizeButtonRef { get; set; } = new();
+    public Ref<Element> MaximizeButtonRef { get; set; } = new();
+    public Ref<Element> CloseButtonRef { get; set; } = new();
+
+    public Action? OnMenu { get; set; }
+    public Action? OnActivity { get; set; }
+    public Action? OnPalette { get; set; }
+    public Action? OnMinimize { get; set; }
+    public Action? OnToggleMaximize { get; set; }
+    public Action? OnClose { get; set; }
+
+    string BarClass => "awaex-titlebar border-b border-border select-none min-w-[0] flex shrink-0 items-center gap-2 px-3 " + (IsMacOS
+        ? string.Empty
+        : Mode switch
+    {
+        "Compact" => "h-[32px]",
+            "Hidden" => "h-[8px] border-b-0",
+            "Expanded" => "h-[48px]",
+            _ => "h-[48px]",
+    });
+
+    // macOS 红绿灯位于顶部 Insets.Top 高的带内，标题栏直接取该高度并只向右让出 Insets.Left，
+    // 避免 padding-top 把内容挤到红绿灯下方；其他平台用 padding-top 避让系统拖拽边缘与按钮。
+    string BarStyle
+    {
+        get
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (IsMacOS)
+            {
+                double height = Math.Max(Insets.Top, 28);
+                double left = Insets.Left > 0 ? Insets.Left : 78;
+                return "height: " + height.ToString("0", inv) + "px; padding: 0 8px 0 " +
+                    left.ToString("0", inv) + "px;";
+            }
+            if (Mode == "Hidden") return "padding: 0;";
+            double top = Math.Max(Insets.Top, 4);
+            string style = "padding-top: " + top.ToString("0", inv) + "px;";
+            if (Insets.Left > 0)
+                style += " padding-left: " + (Insets.Left + 12).ToString("0", inv) + "px;";
+            if (Insets.Right > 0)
+                style += " padding-right: " + (Insets.Right + 12).ToString("0", inv) + "px;";
+            return style;
+        }
+    }
+}

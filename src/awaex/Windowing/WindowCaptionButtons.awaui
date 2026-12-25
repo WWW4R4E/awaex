@@ -1,0 +1,74 @@
+@* 窗口右上角的最小化 / 最大化 / 关闭三按钮，供主窗口标题栏和设置窗口共用。
+   data-window-region 保留原生命中测试（Win11 Snap Layouts）；宿主需要额外做 HT* 判定时可传入 Ref 取按钮元素。 *@
+
+@namespace awaex.Windowing
+
+<div class="ml-[8px] flex h-full shrink-0 items-center">
+    <div class="@SlotClass" @ref="MinimizeButtonRef" data-window-region="minimize">
+        <AwAUI.UI.Button Class="@ButtonClass" aria-label="最小化" @onclick="OnMinimize">
+            @if (UseWindowsGlyphs)
+            {
+                <text class="font-segoe text-xs leading-none">@GlyphMinimize</text>
+            }
+            else
+            {
+                <Icon Document="@LucideIcons.Minus" Size="14px" />
+            }
+        </AwAUI.UI.Button>
+    </div>
+    <div class="@SlotClass" @ref="MaximizeButtonRef" data-window-region="maximize">
+        <AwAUI.UI.Button Class="@ButtonClass" aria-label="最大化或还原" @onclick="OnToggleMaximize">
+            @if (UseWindowsGlyphs)
+            {
+                <text class="font-segoe text-xs leading-none">@(Maximized ? GlyphRestore : GlyphMaximize)</text>
+            }
+            else
+            {
+                <Icon Document="@(Maximized ? RestoreGlyph : MaximizeGlyph)" Size="14px" />
+            }
+        </AwAUI.UI.Button>
+    </div>
+    <div class="@(SlotClass + " awaex-caption-close hover:[&>.awaex-caption-btn]:bg-[var(--color-window-close)] hover:[&>.awaex-caption-btn]:text-[var(--color-window-close-foreground)]")" @ref="CloseButtonRef" data-window-region="close">
+        <AwAUI.UI.Button Class="@(ButtonClass + " awaex-caption-close")" aria-label="关闭" @onclick="OnClose">
+            @if (UseWindowsGlyphs)
+            {
+                <text class="font-segoe text-xs leading-none">@GlyphClose</text>
+            }
+            else
+            {
+                <Icon Document="@LucideIcons.X" Size="14px" />
+            }
+        </AwAUI.UI.Button>
+    </div>
+</div>
+
+@code {
+    static readonly SvgDocument MaximizeGlyph = SettingsIcons.Glyph(
+        "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/><path d=\"M16 3h3a2 2 0 0 1 2 2v3\"/>" +
+        "<path d=\"M8 21H5a2 2 0 0 1-2-2v-3\"/><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>");
+    static readonly SvgDocument RestoreGlyph = SettingsIcons.Glyph(
+        "<rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"2\"/>" +
+        "<path d=\"M7 21h10a4 4 0 0 0 4-4V7\"/>");
+
+    // Windows 11 Segoe Fluent Icons（Windows 10 的 Segoe MDL2 Assets 也有）。
+    const string GlyphMinimize = "\uE921";
+    const string GlyphMaximize = "\uE922";
+    const string GlyphRestore = "\uE923";
+    const string GlyphClose = "\uE8BB";
+
+    const string SlotClass = "inline-flex h-[36px] w-[46px] items-center justify-center hover:[&>.awaex-caption-btn]:bg-[rgba(127,_127,_127,_0.18)] awaex-caption-slot";
+    const string ButtonClass = "inline-flex h-[36px] w-[46px] cursor-default items-center justify-center rounded-[4px] border-0 bg-transparent text-foreground awaex-caption-btn";
+
+    public bool Maximized { get; set; }
+
+    // Windows 用原生 Segoe Fluent 字形，其他平台回退到 SVG。
+    public bool UseWindowsGlyphs { get; set; } = OperatingSystem.IsWindows();
+
+    public Ref<Element> MinimizeButtonRef { get; set; } = new();
+    public Ref<Element> MaximizeButtonRef { get; set; } = new();
+    public Ref<Element> CloseButtonRef { get; set; } = new();
+
+    public Action? OnMinimize { get; set; }
+    public Action? OnToggleMaximize { get; set; }
+    public Action? OnClose { get; set; }
+}

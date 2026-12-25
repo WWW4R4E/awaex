@@ -4,7 +4,6 @@
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
     "target": "ESNext",
-
     // Modules
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
@@ -13,12 +12,15 @@
     "moduleResolution": "bundler",
     "noEmit": true,
     "paths": {
-      "~/*": ["./src/*"]
+      "~/*": [
+        "./src/*"
+      ]
     },
-
     // Type Checking & Safety
     "strict": true,
     "skipLibCheck": true,
-    "types": ["vite/client"]
+    "types": [
+      "vite/client"
+    ]
   }
 }

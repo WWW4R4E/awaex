@@ -1,0 +1,18 @@
+@* 连接失败时在 pane 内显示的轻量提示，不遮挡其它 pane，也不会作为背景残留。 *@
+
+@namespace awaex.UI
+
+<div class="absolute top-[8px] right-[12px] left-[12px] z-[7] flex items-center gap-[8px] rounded-[6px] px-[10px] py-[6px] @PopupSurface.BarClass">
+    <text class="min-w-0 flex-1 text-xs text-foreground">连接失败：@Message</text>
+    <div class="shrink-0 cursor-pointer rounded-[4px] bg-primary px-[8px] py-[2px] text-xs font-medium text-primary-foreground hover:opacity-90" @onclick="OnRetryClick">重新连接</div>
+    <div class="shrink-0 cursor-pointer px-[4px] text-xs text-muted-foreground hover:text-foreground" @onclick="OnDismissClick" aria-label="关闭提示">×</div>
+</div>
+
+@code {
+    public string Message { get; set; } = string.Empty;
+    public Action? OnRetry { get; set; }
+    public Action? OnDismiss { get; set; }
+
+    void OnRetryClick() => OnRetry?.Invoke();
+    void OnDismissClick() => OnDismiss?.Invoke();
+}

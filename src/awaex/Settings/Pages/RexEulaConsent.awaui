@@ -1,10 +1,11 @@
 @* 下载 Rex 服务器前的 EULA 确认：欢迎页与设置页共用。 *@
-@namespace awaex.Pages
+
+@namespace awaex.Settings.Pages
 
 <div class="flex flex-wrap items-center gap-[6px]">
     <Checkbox Checked="@Accepted" CheckedChanged="OnChanged" />
     <text class="text-xs text-muted-foreground">@T("I have read and agree to the")</text>
-    <span class="text-xs text-primary cursor-pointer" @onclick="OnOpenEula">@T("Rex End User License Agreement")</span>
+    <span class="cursor-pointer text-xs text-primary" @onclick="OnOpenEula">@T("Rex End User License Agreement")</span>
 </div>
 
 @code {

@@ -3,9 +3,12 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using awaex.I18n;
-using awaex.Pages;
 using awaex.Settings;
+using awaex.UI;
+using awaex.Settings.Catalogs;
 using Xunit;
+using Awaex;
+using awaex.Commands;
 
 // SettingsStore / SettingsBridge / ShortcutStore / HostCatalog / AppServices factories are
 // process-wide statics; running test classes in parallel races them (e.g. ResetAll vs Record).
@@ -19,10 +22,10 @@ internal static class TestCultureSetup
 	[ModuleInitializer]
 	internal static void Initialize()
 	{
-		// Isolate the whole test process from the developer's real ~/.config/awaex/settings.json.
+		// Isolate the whole test process from the developer's real ~/.config/awaex/config.ini.
 		var testDir = Path.Combine(Path.GetTempPath(), "awaex-tests-" + Environment.ProcessId);
 		Directory.CreateDirectory(testDir);
-		Environment.SetEnvironmentVariable("AWAEX_SETTINGS_PATH", Path.Combine(testDir, "settings.json"));
+		Environment.SetEnvironmentVariable("AWAEX_SETTINGS_PATH", Path.Combine(testDir, "config.ini"));
 		AppDomain.CurrentDomain.ProcessExit += (_, _) =>
 		{
 			try { Directory.Delete(testDir, true); } catch { }

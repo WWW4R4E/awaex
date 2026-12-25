@@ -11,9 +11,33 @@
 2. **工具类优先**：布局用 `flex` / `grid` / `items-center` / `justify-between` / `gap-*`，间距用 `p-*` / `px-*` / `py-*` / `m-*`，尺寸用 `w-*` / `h-*` / `min-h-*` / `flex-1`，圆角与描边用 `rounded-*` / `border` / `border-*`，文字用 `text-*` / `font-*` / `truncate`。
 3. **颜色只用语义令牌**：`bg-background`、`text-foreground`、`bg-card`、`text-card-foreground`、`bg-popover`、`bg-primary`、`text-primary-foreground`、`bg-secondary`、`bg-muted`、`text-muted-foreground`、`bg-accent`、`bg-destructive`、`border-border`、`border-input`、`ring-ring`。不要硬编码色值，也不要在组件里写 `style="background: ..."` 复刻主题色。
 4. **内置元素 `class`，组件 `Class`**：`<div class="...">`、`<text class="...">`、`<span class="...">`；`<Card Class="...">`、`<Button Class="...">`。条件类名用静态类组合或 `ClassValue.Cx`，不要拼接插值 `style="..."`；只有运行时连续数值（坐标、尺寸、进度）才允许 `style`。
-5. **复用优先，禁止复制粘贴长类名**：多处出现相同样式组合时，抽成可复用 `.awaui` 组件或在组件内定义一次基类常量并透传 `Class`；调用方只传差异类。先查 `src/awaex/Pages/`、`src/awaex/Settings/Pages/` 下已有组件再动手写新 UI。
+5. **复用优先，禁止复制粘贴长类名**：多处出现相同样式组合时，抽成可复用 `.awaui` 组件或在组件内定义一次基类常量并透传 `Class`；调用方只传差异类。先查 `src/awaex/UI/`、`src/awaex/Settings/Pages/` 下已有组件再动手写新 UI。
 6. **保持 StyleSharing 友好**：重复列表行避免逐行 `style="..."`、`id`、`position: relative`、`opacity < 1`、`transform`；条件样式用静态类切换。需要条件类时用 `ClassValue.Cx` 而非运行时字符串拼接。
 7. **合成与滚动**：非叶子容器优先 `rgba(...)` 而非 `opacity < 1`（避免离屏 `PushLayer`）；动画前声明 `will-change: transform`；避免在重型滚动视图上滥用 `backdrop-filter` 和 `position: sticky`；指针拖拽调用 `element.SetPointerCapture(e.PointerId)`。
+8. **缩放单位（px / rem）**：`CommonSettings.Apply` 把根字号写成 `calc(16px * var(--awaex-ui-scale, 1))`（界面缩放 × Boomer 模式），而 Tailwind 的间距与字号都是 rem（`--spacing: 0.25rem`），所以 **rem 类写法已经自带一次缩放**。
+   - **禁止给 rem 再乘缩放**：`calc(0.75rem * var(--awaex-ui-scale, 1))` 会缩放两次（应用菜单曾因此调到 2 倍时实际放大 4 倍）。需要手动缩放的值一律以 px 为基数：`calc(12px * var(--awaex-ui-scale, 1))`；`app.css` 里的缩放规则已是这种写法。
+   - **同一个组件只能选一种基准**：要么文字和容器都用 rem 类（`text-sm` + `h-9`），要么都用 px 并各自乘缩放系数。混用会导致缩放时文字变大而容器不变。
+   - **用 px 的情况只有两种**：发丝线（`h-[1px]`）和系统标准尺寸（标题栏按钮 `46×36` 等）。
+   - **存量代码不回头批量转换**：`.awaui` 里有大量写死 px 的尺寸，逐个改风险大于收益；在缩放 0.75 / 1.5 下发现错位的组件时，整体统一该组件即可。
+
+## 横切规则 vs 组件样式（已踩坑，务必按此划分）
+
+判断标准只有一条：**这条规则要命中的元素，是在一个组件里渲染，还是分散在多条渲染路径里。**
+
+- **组件自身的静态样式**（菜单、查找条、欢迎页、标题栏按钮、ColorPicker 部件）：写在该 `.awaui` 的工具类上，用 `[&_input]:`、`[&>*]:`、`[&+.x]:`、`hover:[&>.x]:`、`[&_[part=swatch]]:` 等变体表达后代关系。一切浮在内容之上的表面都从 `PopupSurface` 取材质，不要在组件里手写底色、模糊、阴影：菜单（应用菜单、右键菜单）用 `@PopupSurface.MenuClass`，对话框 / 命令面板等浮层用 `@PopupSurface.SurfaceClass`，查找条、错误横幅这类贴内容的窄条用 `@PopupSurface.BarClass`（圆角自定）。菜单与浮层是两套独立配色，禁止写 `var(--awaex-popover-bg, var(--awaex-menu-bg, …))` 这类互相兜底。
+  浮层底色的链路只有三跳：`CommonSettings.Apply` 按设置的透明度算出 `rgba()` 写到根节点变量（`--awaex-menu-bg` / `--awaex-popover-bg`，曲线见 `CommonSettings.SurfaceCurve`）→ `PopupSurface` 用 `bg-[var(--…)]` 读它 → 各组件取 `PopupSurface` 预设。不要为这两个变量另造 `@theme` 令牌或在别处直接读它们。
+- **横切规则**（根节点上的设置要命中全部同类元素）：**保留在 `app.css`，用 `[data-awaex-*]` 后代选择器**，不要改写成 `in-data-[...]:` 变体类。包括：
+  - `CommonSettings.Apply` 写在根上的设置：UI 缩放字号、分屏内边距 / 暗化 / 高亮 / 浮动角标 / 查找条位置、侧栏字号、光标轨迹、Boomer 圆角、主题背景。
+  - 设置页共享控件 `.awaex-set-*`（行聚焦、控件宽度、步进器、操作区），这些 hook 被十几个页面分发渲染。
+  - 侧栏图标色 `[data-awaex-tab-icon-color]`。
+
+原因：后代选择器是"一处命中全部"，新增渲染路径自动生效；改成变体类后，每条渲染路径（含 C# 拼接的 class，如 `MainPage.PaneClass()`）都得记得带类，漏一处就是一个设置项静默失效——分屏内边距就这样丢过一次。
+
+`app.css` 里只允许出现：`@import` / `@theme inline` / 根布局、`@keyframes`、上述横切规则、内置控件弹出层 `.aw-color-picker-content`。新增横切规则前先确认它确实跨多个组件或渲染路径，否则写成组件工具类。
+
+核对样式是否真的生效：编译后用 UTF-16 在 `src/awaex/bin/Debug/net11.0/awaex.dll` 内搜索选择器片段，工具类与 `app.css` 规则都内嵌在程序集里；`awaui check` 只报它认定为工具类的失败项。
+
+AwAUI.Tailwind 变体的实际能力（供写组件样式时参考）：`in-data-[x=y]:`、`in-[[data-a='A_B']_.c:not(.d)]:`、`[&::after]:`、`[&_input]:`、`[&>*]:` 均可正确生成；`in-*` 后面不能再叠任意变体。DeepWiki（`AwAUI/AwAUI`）对变体能力的描述偏保守，以生成结果为准。
 
 ## AwAUI.Tailwind 编译器要点（已验证）
 
@@ -24,15 +48,15 @@
 
 ## 语义 hook class（零 CSS 规则）
 
-`app.css` 中保留的 `[data-awaex-*]` 动态规则、`ThemePalette` 主题调色板、搜索索引（`SettingsSearchCatalog`）与查找测试依赖少量语义标记类，如 `awaex-set-row`、`awaex-set-label`、`awaex-set-section-title`、`awaex-set-value`、`awaex-terminal-pane-focused`、`awaex-topbar-tab`。它们**没有对应的静态 CSS 规则**，只作为属性/结构锚点与 Tailwind 工具类共存；重构时不要删除这些标记，也不要在 `app.css` 为它们重新添加静态样式。
+`app.css` 中保留的 `[data-awaex-*]` 横切规则、`ThemePalette` 主题调色板、搜索索引（`SettingsSearchCatalog`）与查找测试仍依赖少量语义标记类，如 `awaex-set-row`、`awaex-set-label`、`awaex-set-section-title`、`awaex-set-value`、`awaex-terminal-pane-focused`、`awaex-topbar-tab`。它们**没有对应的静态 CSS 规则**，只作为属性/结构锚点与 Tailwind 工具类共存；重构时不要删除这些标记，也不要在 `app.css` 为它们重新添加静态样式。
 
 ## 可复用组件约定
 
 - 已提供 Tailwind 组合组件，优先使用而不是复制长类名：
-  - `src/awaex/Settings/Pages/SettingsRow.awaui`：`Label` + `Children` + `Class`/`ControlClass` + `@attributes` 透传 `data-setting-id` 等属性。
-  - `src/awaex/Settings/Pages/SettingsSection.awaui`：`Title` + `Children` + `Footer`。
-  - `src/awaex/Settings/Pages/SettingsValue.awaui`：只读数值/路径文本。
-- 新组件放在 `src/awaex/` 下对应功能目录（如 `Pages/`、`Settings/Pages/`），命名与既有 `.awaui` 文件一致；自身组合 Tailwind 工具类表达基础外观，暴露 `Class` 参数与 `[CaptureUnmatchedAttributes] AttributeDictionary? Rest` 供调用方追加/透传差异样式。
+  - `src/awaex/Settings/Pages/_Shared/SettingsRow.awaui`：`Label` + `Children` + `Class`/`ControlClass` + `@attributes` 透传 `data-setting-id` 等属性。
+  - `src/awaex/Settings/Pages/_Shared/SettingsSection.awaui`：`Title` + `Children` + `Footer`。
+  - `src/awaex/Settings/Pages/_Shared/SettingsValue.awaui`：只读数值/路径文本。
+- 新组件放在 `src/awaex/` 下对应功能目录（如 `UI/`、`Windowing/`、`Settings/Pages/`），命名与既有 `.awaui` 文件一致；自身组合 Tailwind 工具类表达基础外观，暴露 `Class` 参数与 `[CaptureUnmatchedAttributes] AttributeDictionary? Rest` 供调用方追加/透传差异样式。
 - 组件只做展示与交互，业务状态由父级通过参数与回调传入；保持 `{ get; set; }` 可变属性，避免 `{ get; init; }` 触发整棵子树卸载重建（见 `awaui-performance.md`）。
 - 新增主题令牌时，先确认现有 `@theme inline` 与运行时主题变量（`ThemePalette`）是否已经覆盖，不重复造色。
 
@@ -42,4 +66,6 @@
 - [ ] 复用了已有组件与语义令牌
 - [ ] 重复样式已抽成组件，没有跨文件复制长串工具类
 - [ ] `class` / `Class` 大小写正确，条件样式不用插值 `style`
+- [ ] 没有出现 `rem * var(--awaex-ui-scale)`；新组件的尺寸 / 间距 / 字号用 rem 类
+- [ ] 设置页刷新终端选项用 `SettingsBridge.ApplyTerminalOptionsFromSettings()`，不手写 `ApplyTerminalOptions?.Invoke(ReadTerminalOptions())`
 - [ ] `awaui check src/awaex` 无样式诊断错误
