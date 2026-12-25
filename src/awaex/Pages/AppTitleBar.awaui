@@ -3,21 +3,24 @@
 
 @namespace awaex.Pages
 
-<div class="@BarClass" style="@PaddingStyle" data-window-region="caption">
+<div class="@BarClass" style="@BarStyle" data-window-region="caption">
     @if (Mode != "Hidden")
     {
         <div class="flex items-center gap-[2px] shrink-0 h-full" data-window-region="client">
-            <div class="inline-flex items-center justify-center w-[28px] h-[28px] mr-[4px] cursor-default" data-window-region="sysmenu" title="系统菜单">
-                <img src="@LogoSource" class="w-[20px] h-[20px]" alt="awaex" />
+            <div class="inline-flex items-center justify-center shrink-0 cursor-default @(IsMacOS ? "w-[20px] h-[20px] mr-[2px]" : "w-[28px] h-[28px] mr-[4px]")" data-window-region="sysmenu" title="系统菜单">
+                <img src="@LogoSource" class="@(IsMacOS ? "w-[16px] h-[16px]" : "w-[20px] h-[20px]")" alt="awaex" />
             </div>
-            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnMenu" aria-label="菜单">
-                <Icon Document="@MenuGlyph" Size="18px" />
+            @if (ShowAppMenu)
+            {
+                <Button Variant="ButtonVariant.Ghost" Size="@ToolButtonSize" @onclick="OnMenu" aria-label="菜单">
+                    <Icon Document="@MenuGlyph" Size="@ToolIconSize" />
+                </Button>
+            }
+            <Button Variant="ButtonVariant.Ghost" Size="@ToolButtonSize" @onclick="OnActivity" aria-label="Agent 活动">
+                <Icon Document="@EyeGlyph" Size="@ToolIconSize" />
             </Button>
-            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnActivity" aria-label="Agent 活动">
-                <Icon Document="@EyeGlyph" Size="18px" />
-            </Button>
-            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="awaex-titlebar-palette" @onclick="OnPalette" aria-label="命令面板">
-                <Icon Document="@PaletteGlyph" Size="18px" />
+            <Button Variant="ButtonVariant.Ghost" Size="@ToolButtonSize" Class="awaex-titlebar-palette" @onclick="OnPalette" aria-label="命令面板">
+                <Icon Document="@PaletteGlyph" Size="@ToolIconSize" />
             </Button>
         </div>
         @if (Mode == "Expanded")
@@ -28,7 +31,7 @@
         }
     }
     <div class="flex-1 h-full"></div>
-    @if (ShowControls && !OperatingSystem.IsMacOS())
+    @if (ShowControls && !IsMacOS)
     {
         <div class="flex items-center shrink-0 h-full ml-[8px]">
             <div class="awaex-caption-slot inline-flex items-center justify-center w-[46px] h-[36px]" @ref="MinimizeButtonRef" data-window-region="minimize">
@@ -104,6 +107,13 @@
     /// <summary>Show OS caption buttons (from interface.show_window_controls).</summary>
     public bool ShowControls { get; set; } = true;
 
+    /// <summary>Hide the in-app hamburger menu on macOS, where the native application menu bar owns it.</summary>
+    public bool ShowAppMenu { get; set; } = true;
+
+    [Computed] bool IsMacOS => OperatingSystem.IsMacOS();
+    [Computed] ButtonSize ToolButtonSize => IsMacOS ? ButtonSize.IconXs : ButtonSize.Icon;
+    [Computed] string ToolIconSize => IsMacOS ? "14px" : "18px";
+
     public bool Maximized { get; set; }
 
     /// <summary>Windows uses native Segoe Fluent Icons caption glyphs; other platforms use SVG.</summary>
@@ -124,29 +134,40 @@
     public Action? OnToggleMaximize { get; set; }
     public Action? OnClose { get; set; }
 
-    string BarClass => "awaex-titlebar border-b border-border select-none min-w-[0] flex shrink-0 items-center gap-2 px-3 " + (Mode switch
-    {
-        "Compact" => "h-[32px]",
-            "Hidden" => "h-[8px] border-b-0",
-            "Expanded" => "h-[48px]",
-            _ => "h-[48px]",
-    });
+    string BarClass => "awaex-titlebar border-b border-border select-none min-w-[0] flex shrink-0 items-center gap-2 px-3 " + (IsMacOS
+        ? string.Empty
+        : Mode switch
+        {
+            "Compact" => "h-[32px]",
+                "Hidden" => "h-[8px] border-b-0",
+                "Expanded" => "h-[48px]",
+                _ => "h-[48px]",
+        });
 
     /// <summary>
-    /// TitleBarInsets keeps macOS traffic lights / HarmonyOS buttons clear;
-    /// a small top padding keeps the caption buttons clear of the Win11 top resize edge.
+    /// macOS 原生红绿灯位于窗口顶部 <see cref="Insets.Top"/> 高的标题栏带内；把标题栏行高设为该高度，
+    /// 内容在同一行垂直居中、只向右让出 <see cref="Insets.Left"/>，避免 padding-top 把内容挤到红绿灯下方。
+    /// 其余平台仍用 padding-top 避让 Win11 顶部拖拽边缘与 HarmonyOS 系统按钮。
     /// </summary>
-    string PaddingStyle
+    string BarStyle
     {
         get
         {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (IsMacOS)
+            {
+                double height = Math.Max(Insets.Top, 28);
+                double left = Insets.Left > 0 ? Insets.Left : 78;
+                return "height: " + height.ToString("0", inv) + "px; padding: 0 8px 0 " +
+                    left.ToString("0", inv) + "px;";
+            }
             if (Mode == "Hidden") return "padding: 0;";
             double top = Math.Max(Insets.Top, 4);
-            string style = "padding-top: " + top.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+            string style = "padding-top: " + top.ToString("0", inv) + "px;";
             if (Insets.Left > 0)
-                style += " padding-left: " + (Insets.Left + 12).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+                style += " padding-left: " + (Insets.Left + 12).ToString("0", inv) + "px;";
             if (Insets.Right > 0)
-                style += " padding-right: " + (Insets.Right + 12).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+                style += " padding-right: " + (Insets.Right + 12).ToString("0", inv) + "px;";
             return style;
         }
     }

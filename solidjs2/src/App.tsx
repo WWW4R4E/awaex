@@ -159,7 +159,7 @@ export default function App() {
         <section class="mb-10 max-w-2xl">
           <div class="mb-3 flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground">
             <span class="awaex-accent-dot" />
-            AwAUI 0.3.16 · Tailwind CSS v4 · .NET 11
+            AwAUI 0.3.20 · Tailwind CSS v4 · .NET 11
           </div>
           <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">
             连接 Rex，回到你的终端。

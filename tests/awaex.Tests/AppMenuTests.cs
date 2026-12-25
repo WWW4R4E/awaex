@@ -328,4 +328,39 @@ public sealed class AppMenuTests
 		}
 		finally { }
 	}
+
+	[Fact]
+	public void Native_menu_bar_maps_all_app_menu_groups_and_live_state()
+	{
+		var state = new NativeMenuState(
+			[new RexWindowInfo("window:1", "alpha", "block:1", Title: "zsh ~")],
+			[new RexSessionEntryInfo("session:1", "work")],
+			"window:1", "session:1",
+			id => id == "tab.new" ? "Cmd+T" : "", UpdateAvailable: false);
+
+		var menu = NativeAppMenuBar.BuildMenu(state);
+		var titles = menu.Items.Where(i => i.Submenu is not null).Select(i => i.Text).ToArray();
+		foreach (var group in AppMenuCatalog.GroupKeys)
+			Assert.Contains(group, titles);
+		Assert.Contains("File", titles);
+		Assert.Contains("Help", titles);
+
+		NativeMenuItem? Find(NativeMenu m, Func<NativeMenuItem, bool> p)
+		{
+			foreach (var item in m.Items)
+			{
+				if (p(item)) return item;
+				if (item.Submenu is { } sub && Find(sub, p) is { } hit) return hit;
+			}
+			return null;
+		}
+
+		Assert.Equal(NativeMenuItemRole.About, Find(menu, i => i.Text == "About awaex")?.Role);
+		Assert.Equal(NativeMenuItemRole.Preferences, Find(menu, i => i.Text == "Settings …")?.Role);
+		Assert.Equal(NativeMenuItemRole.Quit, Find(menu, i => i.Text == "Quit awaex")?.Role);
+		Assert.Equal("Meta+T", Find(menu, i => i.Text == "New Tab")?.Gesture);
+		Assert.True(Find(menu, i => i.Text == "zsh ~")?.IsChecked);
+		Assert.True(Find(menu, i => i.Text == "work")?.IsChecked);
+		Assert.Equal("Meta+Shift+N", NativeAppMenuBar.MacGesture("Cmd+Shift+N"));
+	}
 }

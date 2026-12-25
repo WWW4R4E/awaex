@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace awaex.Settings;
 
 /// <summary>
-/// GPU driver choices that are actually wired to the AwAUI 0.3.16 desktop host.
+/// GPU driver choices that are actually wired to the AwAUI 0.3.20 desktop host.
 ///
 /// <para>
 /// AwAUI selects the native GPU backend per platform (D3D11 on Windows, Metal on macOS,

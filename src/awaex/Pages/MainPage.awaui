@@ -8,7 +8,7 @@
 }
 <div class="@RootClass" @onwheel="OnWheel">
     @* ── 扩展标题栏：原生拖动/吸附/Snap Layouts + OS 窗口按钮 ── *@
-    <AppTitleBar Title="@WindowTitleText" Mode="@TitlebarMode" ShowControls="@ShowWindowControls" Maximized="@Maximized" Insets="@TitleBarInsets" OnMenu="ToggleAppMenu" OnActivity="ToggleActivity" OnPalette="OpenPalette" MinimizeButtonRef="@_minimizeButton" MaximizeButtonRef="@_maximizeButton" CloseButtonRef="@_closeButton" OnMinimize="OnCaptionMinimize" OnToggleMaximize="OnCaptionToggleMaximize" OnClose="OnCaptionClose" />
+    <AppTitleBar Title="@WindowTitleText" Mode="@TitlebarMode" ShowControls="@ShowWindowControls" ShowAppMenu="@(!OperatingSystem.IsMacOS())" Maximized="@Maximized" Insets="@TitleBarInsets" OnMenu="ToggleAppMenu" OnActivity="ToggleActivity" OnPalette="OpenPalette" MinimizeButtonRef="@_minimizeButton" MaximizeButtonRef="@_maximizeButton" CloseButtonRef="@_closeButton" OnMinimize="OnCaptionMinimize" OnToggleMaximize="OnCaptionToggleMaximize" OnClose="OnCaptionClose" />
     <div class="flex min-h-0 flex-1 awaex-layout-row">
         @* ── 左主区：折叠侧栏时的 tab 条 + 全屏终端 ── *@
         <div class="flex min-w-0 flex-1 flex-col">
@@ -738,6 +738,9 @@
         _trayService = TrayService.GetOrCreate(Platform, HostWindow, OpenSettings);
         _trayService.Refresh();
 
+        // macOS top-level application menu bar (app-level singleton); null on other platforms.
+        AttachNativeMenuBar();
+
         // GitHub Releases update checks, notifications, downloads and installer launch.
         _updateCoordinator = new UpdateCoordinator(Platform, PostToUi);
         UpdateBridge.CheckForUpdates = manual => _updateCoordinator!.CheckAsync(manual);
@@ -848,6 +851,7 @@
             SettingsBridge.Unregister(_bridgeHandlers);
             _bridgeHandlers = null;
         }
+        DetachNativeMenuBar();
         _trayService?.Release(HostWindow);
         _trayService = null;
         _updateCoordinator?.Dispose();
@@ -910,6 +914,7 @@
 
         // Load ~/.config/awaex/init.lua through client.set_script once the service is up.
         if (becameConnected) _ = ReloadClientLuaAsync();
+        RefreshNativeMenu();
     }
 
     [Computed] bool ShowPaneError => ConnectionState == RexConnectionState.Error &&
@@ -971,7 +976,11 @@
 
     void OnControllerTitleChanged(string title) => SessionTitle = title;
 
-    void OnControllerSessionListChanged(IReadOnlyList<RexSessionEntryInfo> sessions) => Sessions = sessions;
+    void OnControllerSessionListChanged(IReadOnlyList<RexSessionEntryInfo> sessions)
+    {
+        Sessions = sessions;
+        RefreshNativeMenu();
+    }
 
     void OnControllerHostListChanged(IReadOnlyList<RexHostInfo> hosts) { } // HostCatalog already publishes
 
@@ -1064,15 +1073,18 @@
         catch { /* Title is best-effort on headless / unsupported hosts. */ }
     }
 
-    void OnControllerViewChanged(RexSessionInfo info) =>
-        Reactive.Batch(() =>
+    void OnControllerViewChanged(RexSessionInfo info)
     {
-        WorkspaceLabel = string.IsNullOrEmpty(info.Label) ? "Rex 会话" : info.Label!;
-        Windows = info.Windows;
-        if (info.Sessions is not null) Sessions = info.Sessions;
-        if (!string.IsNullOrEmpty(info.SessionId)) CurrentSessionId = info.SessionId!;
-        ActiveWindowId = info.ActiveWindowId ?? string.Empty;
-    });
+        Reactive.Batch(() =>
+        {
+            WorkspaceLabel = string.IsNullOrEmpty(info.Label) ? "Rex 会话" : info.Label!;
+            Windows = info.Windows;
+            if (info.Sessions is not null) Sessions = info.Sessions;
+            if (!string.IsNullOrEmpty(info.SessionId)) CurrentSessionId = info.SessionId!;
+            ActiveWindowId = info.ActiveWindowId ?? string.Empty;
+        });
+        RefreshNativeMenu();
+    }
 
     void OnControllerGridChanged(int cols, int rows, double cellWidthPx, double cellHeightPx) =>
         Reactive.Batch(() =>
@@ -2805,7 +2817,11 @@
         _ = _controller?.SendTextAsync(text);
     }
 
-    void OnServiceLanguageChanged(string id) => Language = id;
+    void OnServiceLanguageChanged(string id)
+    {
+        Language = id;
+        RefreshNativeMenu();
+    }
 
     string T(string source)
     {

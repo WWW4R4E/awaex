@@ -101,9 +101,3 @@ dotnet publish src/awaex.Desktop/awaex.Desktop.csproj -c Release -r win-x64 \
 ```
 
 macOS 产物为 ad-hoc 签名，首次打开需右键 → 打开放行。打包脚本位于 `packaging/`，图标由 `scripts/generate-icons.py` 从根目录 `icon.png` 生成。
-
-
-## 已知问题
-linux wayland下框架存在bug,会出现渲染部分撕裂问题，建议暂时走软件渲染
-
-mac没经过测试无法保障功能正常
