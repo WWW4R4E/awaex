@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "projects": { "desktop": { "path": "src/awaex.Desktop/awaex.Desktop.csproj" } },
+  "product": {
+    "id": "com.awaex.client",
+    "name": "awaex",
+    "version": "0.0.5",
+    "publisher": "WWW4R4E",
+    "icon": "icon.png",
+    "licenseId": "MIT"
+  },
+  "publish": { "configuration": "Release", "mode": "nativeAot" },
+  "components": [],
+  "targets": [
+    { "format": "setupExe", "rid": "win-x64", "appId": "com.awaex.client.setup", "scope": "currentUser", "allowDirectoryChange": true, "tasks": { "desktopShortcut": "unselected" } },
+    { "format": "portableZip", "rid": "win-x64", "include": [] },
+    { "format": "tarGz", "rid": "linux-x64", "include": [] },
+    { "format": "appImage", "rid": "linux-x64", "include": [] },
+    { "format": "deb", "rid": "linux-x64", "include": [], "packageName": "awaex", "revision": 1, "maintainer": "WWW4R4E <noreply@github.com>", "description": "Rex cross-platform terminal client" },
+    { "format": "dmg", "rid": "osx-arm64", "include": [] },
+    { "format": "macZip", "rid": "osx-arm64", "include": [] }
+  ]
+}

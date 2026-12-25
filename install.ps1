@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Install or uninstall awaex from a GitHub Release NSIS setup.
+    Install or uninstall awaex from a GitHub Release Inno Setup installer.
 .EXAMPLE
     irm https://raw.githubusercontent.com/WWW4R4E/awaex/main/install.ps1 | iex
 .EXAMPLE
@@ -20,15 +20,14 @@ $ErrorActionPreference = 'Stop'
 if ($Uninstall) {
     $installDir = (Get-ItemProperty -Path 'HKCU:\Software\awaex' -Name InstallDir -ErrorAction SilentlyContinue).InstallDir
     if (-not $installDir) { $installDir = Join-Path $env:LOCALAPPDATA 'Programs\awaex' }
-    $uninstaller = Join-Path $installDir 'Uninstall.exe'
+    $uninstaller = Join-Path $installDir 'unins000.exe'
     if (Test-Path -LiteralPath $uninstaller) {
-        Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait
+        Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/NORESTART' -Wait
     } else {
         Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\awaex') -Recurse -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath (Join-Path $env:USERPROFILE 'Desktop\awaex.lnk') -Force -ErrorAction SilentlyContinue
-        Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\awaex' -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -Path 'HKCU:\Software\awaex' -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\com.awaex.client.setup_is1' -Recurse -Force -ErrorAction SilentlyContinue
     }
     Write-Host 'awaex uninstalled.'
     return
@@ -47,7 +46,8 @@ $api = if ($Tag) {
 Write-Host "Querying GitHub release: $api"
 $release = Invoke-RestMethod -Uri $api -Headers $headers
 $tag = if ($Tag) { $Tag } else { $release.tag_name }
-$assetName = "awaex-$tag-win-x64-setup.exe"
+$ver = ($tag -replace '^v', '')
+$assetName = "awaex-$ver-win-x64-Setup.exe"
 $asset = $release.assets | Where-Object { $_.name -eq $assetName } | Select-Object -First 1
 if (-not $asset) {
     throw "Release $tag does not contain $assetName"
@@ -78,7 +78,7 @@ try {
         }
     }
 
-    $argsList = if ($Interactive) { @() } else { @('/S') }
+    $argsList = if ($Interactive) { @() } else { @('/VERYSILENT', '/NORESTART') }
     Write-Host "Running $assetName ..."
     $proc = Start-Process -FilePath $setup -ArgumentList $argsList -Wait -PassThru
     if ($proc.ExitCode -ne 0) {

@@ -32,11 +32,12 @@ for cmd in curl; do
 done
 
 BIN_DIR="$HOME/.local/bin"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
 
 linux_paths() {
   LIB_DIR="$HOME/.local/lib/awaex"
-  APP_DIR="$HOME/.local/share/applications"
-  ICON_DIR="$HOME/.local/share/icons/hicolor/512x512/apps"
+  APP_DIR="$DATA_DIR/applications"
+  ICON_DIR="$DATA_DIR/icons/hicolor/512x512/apps"
 }
 
 macos_app_dir() {
@@ -70,7 +71,7 @@ fi
 
 case "$(uname -s)" in
   Linux)  OS='linux';  ARCH='x64';   ASSET_SUFFIX='linux-x64.tar.gz' ;;
-  Darwin) OS='macos';  ARCH='arm64'; ASSET_SUFFIX='osx-arm64-app.zip' ;;
+  Darwin) OS='macos';  ARCH='arm64'; ASSET_SUFFIX='osx-arm64.zip' ;;
   *) echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
 esac
 
@@ -83,7 +84,7 @@ esac
 
 case "$OS" in
   Linux) command -v tar >/dev/null 2>&1 || { echo "Missing required command: tar" >&2; exit 1; } ;;
-  macOS) command -v unzip >/dev/null 2>&1 || { echo "Missing required command: unzip" >&2; exit 1; } ;;
+  macos) command -v unzip >/dev/null 2>&1 || { echo "Missing required command: unzip" >&2; exit 1; } ;;
 esac
 
 API="https://api.github.com/repos/$REPO/releases/$( [ -n "$TAG" ] && echo "tags/$TAG" || echo 'latest' )"
@@ -94,7 +95,7 @@ JSON_LINES="$(printf '%s\n' "$JSON" | tr ',' '\n')"
 TAG="$(printf '%s\n' "$JSON_LINES" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
 [ -n "$TAG" ] || { echo "Failed to resolve release tag" >&2; exit 1; }
 
-ASSET_NAME="awaex-$TAG-$ASSET_SUFFIX"
+ASSET_NAME="awaex-${TAG#v}-$ASSET_SUFFIX"
 ASSET_URL="$(printf '%s\n' "$JSON_LINES" | sed -n 's/.*"browser_download_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | grep -F "/$ASSET_NAME" | head -n 1)"
 [ -n "$ASSET_URL" ] || { echo "Release $TAG does not contain $ASSET_NAME" >&2; exit 1; }
 
@@ -150,7 +151,7 @@ Name=awaex
 Comment=Rex cross-platform terminal client
 Exec="$BIN_DIR/awaex"
 Icon=awaex
-Categories=TerminalEmulator;Utility;
+Categories=System;TerminalEmulator;
 Terminal=false
 EOF
 
@@ -160,7 +161,9 @@ EOF
       echo 'Warning: could not download icon.png, desktop entry will use a fallback icon.' >&2
     fi
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APP_DIR" 2>/dev/null || true
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$DATA_DIR/icons/hicolor" 2>/dev/null || true
     echo "Installed awaex $TAG to $LIB_DIR"
+    echo "Desktop entry: $APP_DIR/awaex.desktop"
     ;;
 
   macOS)
@@ -172,9 +175,11 @@ EOF
     # Release .app is ad-hoc signed; drop quarantine so Gatekeeper does not block it.
     xattr -dr com.apple.quarantine "$APP_DEST" 2>/dev/null || true
 
+    # Launch through the .app bundle (Launch Services), not the raw Mach-O binary,
+    # so macOS associates the process with the app's Dock icon and bundle identity.
     cat > "$BIN_DIR/awaex" <<EOF
 #!/bin/sh
-exec "$APP_DEST/Contents/MacOS/awaex.Desktop" "\$@"
+exec /usr/bin/open -a "$APP_DEST" --args "\$@"
 EOF
     chmod +x "$BIN_DIR/awaex"
     echo "Installed awaex $TAG to $APP_DEST"

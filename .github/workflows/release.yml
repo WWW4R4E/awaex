@@ -49,269 +49,234 @@ jobs:
   desktop-windows:
     name: Desktop → win-x64
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '11.0.x'
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
-      - name: Publish (NativeAOT)
+      - name: Install local Kapsel CLI
+        shell: bash
+        run: dotnet tool install Kapsel.Cli --tool-path .tools --source .github/kapsel --version 0.1.5
+
+      - name: Sync recipe version with tag
+        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
+          set -euo pipefail
           ver="${GITHUB_REF_NAME#v}"
           ver="${ver%%[-+]*}"
-          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
-          dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
-            -c Release -r win-x64 --self-contained true -p:PublishAot=true -p:Version="$ver" \
-            -o publish/win-x64
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.5"; fi
+          export KAPSEL_VERSION="$ver"
+          py="$(command -v python3 || command -v python)"
+          "$py" -c 'import json, os; p = "kapsel.json"; d = json.load(open(p, encoding="utf-8")); d["product"]["version"] = os.environ["KAPSEL_VERSION"]; json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)'
 
-      - name: Package portable zip
+      - name: Prepare verified Inno Setup
         shell: pwsh
-        run: |
-          $tag = $env:GITHUB_REF_NAME -replace '/', '-'
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $files = Get-ChildItem -Path publish/win-x64 -File | Where-Object { $_.Extension -ne '.pdb' }
-          Compress-Archive -Path $files.FullName -DestinationPath "dist/awaex-$tag-win-x64.zip"
+        run: ./packaging/windows/prepare-inno.ps1
 
-      - name: Install NSIS
-        shell: pwsh
-        run: |
-          choco install nsis -y --no-progress
+      - name: Kapsel check
+        shell: bash
+        run: ./.tools/kapsel check --config kapsel.json --target win-x64:setupExe --target win-x64:portableZip --executor local --ci
 
-      - name: Build NSIS setup.exe
-        shell: pwsh
-        run: |
-          $tag = $env:GITHUB_REF_NAME -replace '/', '-'
-          $core = ($tag -replace '^v', '') -split '[-+]'
-          $nums = ($core[0].Split('.') + @('0', '0', '0', '0'))[0..3]
-          $version = $nums -join '.'
-          $root = $env:GITHUB_WORKSPACE
-          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" "/DTAG=$tag" "/DVERSION=$version" "/DOUTFILE=$root\dist\awaex-$tag-win-x64-setup.exe" "/DAWAEX_ROOT=$root" packaging/windows/awaex.nsi
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Kapsel build
+        shell: bash
+        run: ./.tools/kapsel build --config kapsel.json --target win-x64:setupExe --target win-x64:portableZip --executor local --ci --output kapsel-output --json
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: awaex-win-x64
-          path: dist/*
-          if-no-files-found: error
+          name: desktop-win-x64-setupExe
+          path: kapsel-output/*/*/win-x64/setupExe/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-win-x64-portableZip
+          path: kapsel-output/*/*/win-x64/portableZip/
+          if-no-files-found: ignore
 
   desktop-linux:
     name: Desktop → linux-x64
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: '1'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '11.0.x'
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
-      - name: Install NativeAOT & packaging prerequisites
-        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev libicu-dev squashfs-tools
+      - name: Install local Kapsel CLI
+        run: dotnet tool install Kapsel.Cli --tool-path .tools --source .github/kapsel --version 0.1.5
 
-      - name: Publish (NativeAOT)
-        shell: bash
-        run: |
-          ver="${GITHUB_REF_NAME#v}"
-          ver="${ver%%[-+]*}"
-          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
-          dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
-            -c Release -r linux-x64 --self-contained true -p:PublishAot=true -p:Version="$ver" \
-            -o publish/linux-x64
-
-      - name: Package portable tar.gz
-        shell: bash
-        run: |
-          tag="${GITHUB_REF_NAME//\//-}"
-          mkdir -p dist
-          tar -czf "dist/awaex-$tag-linux-x64.tar.gz" --exclude='*.pdb' --exclude='*.dbg' -C publish/linux-x64 .
-
-      - name: Build AppImage
+      - name: Sync recipe version with tag
+        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME//\//-}"
-          appdir="build/AppDir"
-          mkdir -p "$appdir/usr/bin" "$appdir/usr/lib" \
-                   "$appdir/usr/share/applications" \
-                   "$appdir/usr/share/icons/hicolor/512x512/apps"
-          install -m 755 publish/linux-x64/awaex.Desktop "$appdir/usr/bin/awaex.Desktop"
-          install -m 644 publish/linux-x64/libghostty-vt.so "$appdir/usr/lib/libghostty-vt.so"
-          install -m 755 packaging/linux/AppRun "$appdir/AppRun"
-          install -m 644 packaging/linux/awaex-appimage.desktop "$appdir/awaex.desktop"
-          install -m 644 packaging/linux/awaex-appimage.desktop "$appdir/usr/share/applications/awaex.desktop"
-          install -m 644 icon.png "$appdir/awaex.png"
-          install -m 644 icon.png "$appdir/usr/share/icons/hicolor/512x512/apps/awaex.png"
-          ln -sf awaex.png "$appdir/.DirIcon"
-          curl -fsSL -o build/appimagetool \
+          ver="${GITHUB_REF_NAME#v}"
+          ver="${ver%%[-+]*}"
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.5"; fi
+          export KAPSEL_VERSION="$ver"
+          py="$(command -v python3 || command -v python)"
+          "$py" -c 'import json, os; p = "kapsel.json"; d = json.load(open(p, encoding="utf-8")); d["product"]["version"] = os.environ["KAPSEL_VERSION"]; json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)'
+
+      - name: Prepare Linux packaging tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev libicu-dev squashfs-tools
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
             https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x build/appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 build/appimagetool "$appdir" "dist/awaex-$tag-linux-x64.AppImage"
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      - name: Build .deb
-        shell: bash
-        run: |
-          set -euo pipefail
-          tag="${GITHUB_REF_NAME//\//-}"
-          ver="${GITHUB_REF_NAME#v}"
-          ver="${ver%%[-+]*}"
-          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
-          deb="build/deb"
-          mkdir -p "$deb/DEBIAN" "$deb/usr/lib/awaex" "$deb/usr/bin" \
-                   "$deb/usr/share/applications" "$deb/usr/share/icons/hicolor/512x512/apps"
-          install -m 755 publish/linux-x64/awaex.Desktop "$deb/usr/lib/awaex/awaex.Desktop"
-          install -m 644 publish/linux-x64/libghostty-vt.so "$deb/usr/lib/awaex/libghostty-vt.so"
-          install -m 755 packaging/linux/awaex-wrapper.sh "$deb/usr/bin/awaex"
-          install -m 644 packaging/linux/awaex.desktop "$deb/usr/share/applications/awaex.desktop"
-          install -m 644 icon.png "$deb/usr/share/icons/hicolor/512x512/apps/awaex.png"
-          cat > "$deb/DEBIAN/control" <<EOF
-          Package: awaex
-          Version: $ver
-          Section: utils
-          Priority: optional
-          Architecture: amd64
-          Maintainer: WWW4R4E <noreply@github.com>
-          Description: Rex cross-platform terminal client
-           NativeAOT AwAUI client for Rex Server.
-          EOF
-          dpkg-deb --build --root-owner-group "$deb" "dist/awaex-$tag-linux-x64.deb"
+      - name: Kapsel check
+        run: ./.tools/kapsel check --config kapsel.json --target linux-x64:tarGz --target linux-x64:appImage --target linux-x64:deb --executor local --ci
 
-      - uses: actions/upload-artifact@v7
+      - name: Kapsel build
+        run: ./.tools/kapsel build --config kapsel.json --target linux-x64:tarGz --target linux-x64:appImage --target linux-x64:deb --executor local --ci --output kapsel-output --json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: awaex-linux-x64
-          path: dist/*
-          if-no-files-found: error
+          name: desktop-linux-x64-tarGz
+          path: kapsel-output/*/*/linux-x64/tarGz/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-linux-x64-appImage
+          path: kapsel-output/*/*/linux-x64/appImage/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-linux-x64-deb
+          path: kapsel-output/*/*/linux-x64/deb/
+          if-no-files-found: ignore
 
   desktop-macos:
     name: Desktop → osx-arm64
     runs-on: macos-latest
-    # macOS runners can sit queued for a long time. Treat this build as optional:
-    # the release job does not depend on it, and it can be disabled entirely by
-    # setting the repository variable SKIP_MACOS=true.
-    continue-on-error: true
     timeout-minutes: 60
-    if: ${{ vars.SKIP_MACOS != 'true' }}
-    permissions:
-      contents: write
+    # Serialize macOS builds so concurrent tag pushes don't compete for the scarce arm64 runner.
+    concurrency:
+      group: release-desktop-macos
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '11.0.x'
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
-      - name: Publish (NativeAOT)
-        shell: bash
-        run: |
-          ver="${GITHUB_REF_NAME#v}"
-          ver="${ver%%[-+]*}"
-          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
-          dotnet publish src/awaex.Desktop/awaex.Desktop.csproj \
-            -c Release -r osx-arm64 --self-contained true -p:PublishAot=true -p:Version="$ver" \
-            -o publish/osx-arm64
+      - name: Install local Kapsel CLI
+        run: dotnet tool install Kapsel.Cli --tool-path .tools --source .github/kapsel --version 0.1.5
 
-      - name: Package portable tar.gz
-        shell: bash
-        run: |
-          tag="${GITHUB_REF_NAME//\//-}"
-          mkdir -p dist
-          tar -czf "dist/awaex-$tag-osx-arm64.tar.gz" --exclude='*.pdb' -C publish/osx-arm64 .
-
-      - name: Build .app, .dmg and .pkg
-        shell: bash
-        run: |
-          set -euo pipefail
-          tag="${GITHUB_REF_NAME//\//-}"
-          ver="${GITHUB_REF_NAME#v}"
-          ver="${ver%%[-+]*}"
-          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.0"; fi
-          app="build/awaex.app"
-          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-          install -m 755 publish/osx-arm64/awaex.Desktop "$app/Contents/MacOS/awaex.Desktop"
-          install -m 644 publish/osx-arm64/libghostty-vt.dylib "$app/Contents/MacOS/libghostty-vt.dylib"
-          install -m 644 src/awaex.Desktop/app.icns "$app/Contents/Resources/app.icns"
-          sed "s/__VERSION__/$ver/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
-          codesign --force --deep --sign - "$app"
-          hdiutil create -volname awaex -srcfolder "$app" -ov -format UDZO "dist/awaex-$tag-osx-arm64.dmg"
-          pkgbuild --component "$app" --identifier com.awaex.client --version "$ver" \
-            --install-location /Applications "dist/awaex-$tag-osx-arm64.pkg"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/awaex-$tag-osx-arm64-app.zip"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: awaex-osx-arm64
-          path: dist/*
-          if-no-files-found: error
-
-      - name: Attach macOS assets to release
+      - name: Sync recipe version with tag
         if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
+        shell: bash
         run: |
           set -euo pipefail
-          # Wait for the release job (Win/Linux assets) so the two jobs never
-          # upload to the same release concurrently. macOS stays independent of
-          # the release job, so slow macOS runners never block publishing.
-          state=""
-          for i in $(seq 1 120); do
-            state=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
-              --jq '.jobs[] | select(.name == "GitHub Release (gh CLI)") | .status + ":" + (.conclusion // "")')
-            case "$state" in
-              completed:success) break ;;
-              completed:*) echo "Release job ended with $state; skipping macOS upload"; exit 0 ;;
-            esac
-            sleep 15
-          done
-          if [ "$state" != "completed:success" ]; then
-            echo "Release job did not finish in time; skipping macOS asset upload."
-            exit 0
-          fi
-          cd dist
-          sha256sum awaex-* > /tmp/macos-sums.txt
-          mkdir -p /tmp/sums
-          gh release download "$TAG" -R "$REPO" -p SHA256SUMS.txt --dir /tmp/sums || true
-          { cat /tmp/sums/SHA256SUMS.txt 2>/dev/null || true; cat /tmp/macos-sums.txt; } \
-            | awk '!seen[$2]++' | sort -k2 > SHA256SUMS.txt
-          gh release upload "$TAG" ./* --clobber -R "$REPO"
+          ver="${GITHUB_REF_NAME#v}"
+          ver="${ver%%[-+]*}"
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.5"; fi
+          export KAPSEL_VERSION="$ver"
+          py="$(command -v python3 || command -v python)"
+          "$py" -c 'import json, os; p = "kapsel.json"; d = json.load(open(p, encoding="utf-8")); d["product"]["version"] = os.environ["KAPSEL_VERSION"]; json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)'
+
+      - name: Kapsel check
+        run: ./.tools/kapsel check --config kapsel.json --target osx-arm64:dmg --target osx-arm64:macZip --executor local --ci
+
+      - name: Kapsel build
+        run: ./.tools/kapsel build --config kapsel.json --target osx-arm64:dmg --target osx-arm64:macZip --executor local --ci --output kapsel-output --json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-osx-arm64-dmg
+          path: kapsel-output/*/*/osx-arm64/dmg/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-osx-arm64-macZip
+          path: kapsel-output/*/*/osx-arm64/macZip/
+          if-no-files-found: ignore
 
   release:
-    name: GitHub Release (gh CLI)
-    # Independent of desktop-macos so slow macOS runners never block Win/Linux release.
-    # macOS assets are attached by desktop-macos after this job succeeds.
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.desktop-windows.result == 'success' && needs.desktop-linux.result == 'success' }}
-    needs: [desktop-windows, desktop-linux]
+    name: GitHub Release
+    needs: [desktop-windows, desktop-linux, desktop-macos]
+    # Publish whatever was built: one failed OS/target must not block the rest of the release.
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/') &&
+      (needs.desktop-windows.result == 'success' ||
+       needs.desktop-linux.result == 'success' ||
+       needs.desktop-macos.result == 'success')
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-release-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v4
         with:
-          pattern: awaex-*-x64
-          merge-multiple: true
+          pattern: desktop-*
           path: dist
 
-      - name: Create release with GitHub CLI
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-          REPO: ${{ github.repository }}
+      - name: Report missing targets
+        shell: bash
         run: |
-          cd dist
-          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' \
-            | sort | xargs sha256sum > SHA256SUMS.txt
-          # Idempotent with a short retry for transient GitHub upload errors.
-          for attempt in 1 2 3; do
-            if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
-              if gh release upload "$TAG" ./* --clobber -R "$REPO"; then
-                exit 0
-              fi
-            elif gh release create "$TAG" ./* --title "$TAG" --generate-notes -R "$REPO"; then
-              exit 0
+          for target in win-x64:setupExe win-x64:portableZip linux-x64:tarGz linux-x64:appImage linux-x64:deb osx-arm64:dmg osx-arm64:macZip; do
+            slug="${target//:/-}"
+            if [ ! -f "dist/desktop-$slug/delivery.tar.gz" ]; then
+              echo "::warning::Missing release asset for $target"
             fi
-            echo "Release upload attempt $attempt failed; retrying in 10s"
-            sleep 10
           done
-          exit 1
+
+      - name: Flatten release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          for target in dist/*; do
+            [ -d "$target" ] || continue
+            if [ -f "$target/delivery.tar.gz" ]; then
+              tar -xzf "$target/delivery.tar.gz" -C "$target"
+            fi
+            while IFS= read -r -d '' file; do
+              base="$(basename "$file")"
+              if [ -e "release/$base" ]; then
+                echo "::error::Duplicate release asset name: $base"
+                exit 1
+              fi
+              mv "$file" "release/$base"
+            done < <(find "$target" -type f ! -name 'manifest.json' ! -name 'delivery.tar.gz' -print0)
+          done
+          (cd release && find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt)
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: release/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

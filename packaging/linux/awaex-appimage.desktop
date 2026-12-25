@@ -4,5 +4,5 @@ Name=awaex
 Comment=Rex cross-platform terminal client
 Exec=awaex.Desktop
 Icon=awaex
-Categories=TerminalEmulator;Utility;
+Categories=System;TerminalEmulator;
 Terminal=false

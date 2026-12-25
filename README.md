@@ -39,9 +39,9 @@ Windows (x64), in PowerShell:
 irm https://raw.githubusercontent.com/WWW4R4E/awaex/main/install.ps1 | iex
 ```
 
-默认安装最新 Release，并用 `SHA256SUMS.txt` 校验；指定版本可加 `--tag v0.x.y`（sh）或 `-Tag v0.x.y`（PowerShell），也可把脚本保存到本地后执行。Windows 加 `-Interactive` 可显示 NSIS 安装界面。
+默认安装最新 Release，并用 `SHA256SUMS.txt` 校验；指定版本可加 `--tag v0.x.y`（sh）或 `-Tag v0.x.y`（PowerShell），也可把脚本保存到本地后执行。Windows 加 `-Interactive` 可显示 Inno Setup 安装界面。
 
-- Linux：下载 `linux-x64.tar.gz`，解压到 `~/.local/lib/awaex`，生成 `~/.local/bin/awaex` 启动器、`~/.local/share/applications/awaex.desktop` 菜单项与图标；
+- Linux：下载 `linux-x64.tar.gz`，解压到 `~/.local/lib/awaex`，生成 `~/.local/bin/awaex` 启动器、`${XDG_DATA_HOME:-~/.local/share}/applications/awaex.desktop` 菜单项与图标；
 - macOS：下载 `osx-arm64-app.zip`，把 `awaex.app` 装到 `/Applications`（不可写时 `~/Applications`），清除隔离属性并生成 `~/.local/bin/awaex` 启动器；
 - Windows：下载并运行 `win-x64-setup.exe`，装到 `%LOCALAPPDATA%\Programs\awaex`（无需管理员权限）。
 
@@ -121,109 +121,24 @@ dotnet test awaex.slnx
 
 ## 部署
 
-推送 `v*` 标签会触发 `.github/workflows/release.yml`，用 NativeAOT 自包含发布三个 RID，并将安装包与 `SHA256SUMS.txt` 上传到 GitHub Release；同时把 `solidjs2` 前端构建部署到 GitHub Pages。手动在 Actions 里运行 `workflow_dispatch` 只做构建检查，不会创建 Release。
+打包统一由 [Kapsel](https://github.com/AwAUI/Kapsel) 根据根目录 `kapsel.json` 完成，CLI 从本地源 `.github/kapsel/` 安装。推送 `v*` 标签会触发 `.github/workflows/release.yml`，按 Windows / Linux / macOS 各一台 runner 用 NativeAOT 构建目标，并将已成功构建的安装包与 `SHA256SUMS.txt` 上传到 GitHub Release（单个平台失败不会阻塞其他产物发布）；同时把 `solidjs2` 前端构建部署到 GitHub Pages。手动在 Actions 里运行 `workflow_dispatch` 只做构建检查，不会创建 Release。
 
-| 平台        | Release 资产（`awaex-<tag>-...`）                                         |
-| ----------- | ------------------------------------------------------------------------- |
-| Windows x64 | `win-x64.zip`、`win-x64-setup.exe`（NSIS 安装器）                         |
-| Linux x64   | `linux-x64.tar.gz`、`linux-x64.AppImage`、`linux-x64.deb`                 |
-| macOS arm64 | `osx-arm64.tar.gz`、`osx-arm64.dmg`、`osx-arm64.pkg`、`osx-arm64-app.zip` |
+| 平台        | Release 资产（`awaex-<version>-...`）                     |
+| ----------- | --------------------------------------------------------- |
+| Windows x64 | `win-x64.zip`、`win-x64-Setup.exe`（Inno Setup 安装器）   |
+| Linux x64   | `linux-x64.tar.gz`、`linux-x64.AppImage`、`linux-x64.deb` |
+| macOS arm64 | `osx-arm64.dmg`、`osx-arm64.zip`                          |
 
-### 本地发布
+### 本地打包
 
-以下命令与 CI 保持一致：先 NativeAOT 发布到 `publish/<rid>`，随即删掉 `.pdb` / `.dbg` 调试文件，再把运行所需文件打包为最终产物输出到 `dist/`。以 `TAG=v0.0.6` 为例，`-p:Version` 会写入 `AppVersion.Current`。发布需要目标平台的 NativeAOT 工具链（Linux / Debian 系需 `clang zlib1g-dev libicu-dev squashfs-tools` 与 `dpkg`（提供 `dpkg-deb`），macOS 需 Xcode 命令行工具，Windows 生成安装器需 NSIS）。
-
-#### Windows x64（PowerShell）
-
-```powershell
-$tag = 'v0.0.6'
-$ver = $tag -replace '^v', ''
-$nums = ($ver.Split('.') + @('0','0','0','0'))[0..3]
-$four = $nums -join '.'
-$root = (Get-Location).Path
-
-dotnet publish src/awaex.Desktop/awaex.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishAot=true -p:Version="$ver" -o publish/win-x64
-Get-ChildItem publish/win-x64 -Recurse -File | Where-Object { $_.Extension -in @('.pdb', '.dbg') } | Remove-Item -Force
-New-Item -ItemType Directory -Force dist | Out-Null
-Compress-Archive (Get-ChildItem publish/win-x64 -File).FullName "dist/awaex-$tag-win-x64.zip"
-& "${env:ProgramFiles(x86)}\NSIS\makensis.exe" "/DTAG=$tag" "/DVERSION=$four" "/DOUTFILE=$root\dist\awaex-$tag-win-x64-setup.exe" "/DAWAEX_ROOT=$root" packaging/windows/awaex.nsi
-```
-
-#### Linux x64（bash）
+安装 .NET 10 运行时与 .NET 11 SDK，然后从本地源安装 Kapsel CLI：
 
 ```bash
-tag=v0.0.6
-ver=${tag#v}
-dotnet publish src/awaex.Desktop/awaex.Desktop.csproj -c Release -r linux-x64 \
-  --self-contained true -p:PublishAot=true -p:Version="$ver" -o publish/linux-x64
-rm -f publish/linux-x64/*.pdb publish/linux-x64/*.dbg
-mkdir -p dist
-
-# 便携压缩包
-tar -czf "dist/awaex-$tag-linux-x64.tar.gz" -C publish/linux-x64 .
-
-# AppImage：把 awaex.Desktop 与 libghostty-vt.so 一起打成镜像
-appdir=build/AppDir
-mkdir -p "$appdir/usr/bin" "$appdir/usr/lib" \
-         "$appdir/usr/share/applications" \
-         "$appdir/usr/share/icons/hicolor/512x512/apps"
-install -m 755 publish/linux-x64/awaex.Desktop "$appdir/usr/bin/awaex.Desktop"
-install -m 644 publish/linux-x64/libghostty-vt.so "$appdir/usr/lib/libghostty-vt.so"
-install -m 755 packaging/linux/AppRun "$appdir/AppRun"
-install -m 644 packaging/linux/awaex-appimage.desktop "$appdir/awaex.desktop"
-install -m 644 packaging/linux/awaex-appimage.desktop "$appdir/usr/share/applications/awaex.desktop"
-install -m 644 icon.png "$appdir/awaex.png"
-install -m 644 icon.png "$appdir/usr/share/icons/hicolor/512x512/apps/awaex.png"
-ln -sf awaex.png "$appdir/.DirIcon"
-curl -fsSL -o build/appimagetool \
-  https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
-chmod +x build/appimagetool
-ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 build/appimagetool "$appdir" "dist/awaex-$tag-linux-x64.AppImage"
-
-# .deb
-deb=build/deb
-mkdir -p "$deb/DEBIAN" "$deb/usr/lib/awaex" "$deb/usr/bin" \
-         "$deb/usr/share/applications" "$deb/usr/share/icons/hicolor/512x512/apps"
-install -m 755 publish/linux-x64/awaex.Desktop "$deb/usr/lib/awaex/awaex.Desktop"
-install -m 644 publish/linux-x64/libghostty-vt.so "$deb/usr/lib/awaex/libghostty-vt.so"
-install -m 755 packaging/linux/awaex-wrapper.sh "$deb/usr/bin/awaex"
-install -m 644 packaging/linux/awaex.desktop "$deb/usr/share/applications/awaex.desktop"
-install -m 644 icon.png "$deb/usr/share/icons/hicolor/512x512/apps/awaex.png"
-cat > "$deb/DEBIAN/control" <<EOF
-Package: awaex
-Version: $ver
-Section: utils
-Priority: optional
-Architecture: amd64
-Maintainer: WWW4R4E <noreply@github.com>
-Description: Rex cross-platform terminal client
- NativeAOT AwAUI client for Rex Server.
-EOF
-dpkg-deb --build --root-owner-group "$deb" "dist/awaex-$tag-linux-x64.deb"
+dotnet tool install Kapsel.Cli --tool-path .tools --source .github/kapsel --version 0.1.5
+./.tools/kapsel doctor --config kapsel.json --all
+./.tools/kapsel build --config kapsel.json --target linux-x64:tarGz --output artifacts
 ```
 
-#### macOS arm64（bash）
+完整目标列表见 `kapsel.json` 或 `./.tools/kapsel plan --config kapsel.json`。NativeAOT 需在对应系统的构建机上执行：Linux / Debian 系需 `clang zlib1g-dev libicu-dev squashfs-tools`、`dpkg-deb` 与 `appimagetool`；macOS 需 Xcode 命令行工具；Windows 安装器需 Inno Setup 6.3+ 与 MSVC / Windows SDK。
 
-```bash
-tag=v0.0.6
-ver=${tag#v}
-dotnet publish src/awaex.Desktop/awaex.Desktop.csproj -c Release -r osx-arm64 \
-  --self-contained true -p:PublishAot=true -p:Version="$ver" -o publish/osx-arm64
-rm -f publish/osx-arm64/*.pdb publish/osx-arm64/*.dbg
-mkdir -p dist
-tar -czf "dist/awaex-$tag-osx-arm64.tar.gz" -C publish/osx-arm64 .
-
-app=build/awaex.app
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-install -m 755 publish/osx-arm64/awaex.Desktop "$app/Contents/MacOS/awaex.Desktop"
-install -m 644 publish/osx-arm64/libghostty-vt.dylib "$app/Contents/MacOS/libghostty-vt.dylib"
-install -m 644 src/awaex.Desktop/app.icns "$app/Contents/Resources/app.icns"
-sed "s/__VERSION__/$ver/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
-codesign --force --deep --sign - "$app"
-hdiutil create -volname awaex -srcfolder "$app" -ov -format UDZO "dist/awaex-$tag-osx-arm64.dmg"
-pkgbuild --component "$app" --identifier com.awaex.client --version "$ver" \
-  --install-location /Applications "dist/awaex-$tag-osx-arm64.pkg"
-ditto -c -k --sequesterRsrc --keepParent "$app" "dist/awaex-$tag-osx-arm64-app.zip"
-```
-
-macOS 产物为 ad-hoc 签名，首次打开需右键 → 打开放行。打包脚本位于 `packaging/`，图标由 `scripts/generate-icons.py` 从根目录 `icon.png` 生成。
+macOS 产物为 ad-hoc 签名，首次打开需右键 → 打开放行。应用图标由 `scripts/generate-icons.py` 从根目录 `icon.png` 生成。
