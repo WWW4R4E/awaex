@@ -3,167 +3,130 @@
 <div class="flex flex-col gap-6">
     @if (SettingsVisibility.IsVisible("server.rex-server"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <text class="text-[15px] font-bold awaex-set-section-title">@T("Rex Server")</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-                @if (SettingsVisibility.IsVisible("server.rex-server.status"))
-                {
-                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="server.rex-server.status">
+        <SettingsSection Title="@T("Rex Server")">
+            @if (SettingsVisibility.IsVisible("server.rex-server.status"))
+            {
+                <SettingsStackedRow data-setting-id="server.rex-server.status" ControlClass="flex-[0_0_auto]!">
+                    <Leading>
                         <div class="flex min-w-0 flex-1 flex-col gap-1">
                             <div class="flex items-center gap-2">
                                 <span class="@StatusDotClass"></span>
                                 <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.rex-server.status")</text>
                             </div>
-                            <text class="text-xs text-muted-foreground awaex-set-hint">@StatusHint</text>
+                            <SettingsHint>@StatusHint</SettingsHint>
                         </div>
-                        <div class="flex max-w-full min-w-[0] flex-[0_0_auto]! flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnRestart">@T("Restart Server")</Button>
-                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStop">@T("Stop Server")</Button>
-                        </div>
-                    </div>
-                }
-                @if (SettingsVisibility.IsVisible("server.rex-server.system_service"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("server.rex-server.system_service")" data-setting-id="server.rex-server.system_service">
-                        <Switch Checked="@SystemService" CheckedChanged="OnSystemServiceChanged" />
-                    </SettingsRow>
-                }
-            </div>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@Hint</text>
-        </div>
+                    </Leading>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnRestart">@T("Restart Server")</Button>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStop">@T("Stop Server")</Button>
+                </SettingsStackedRow>
+            }
+            @if (SettingsVisibility.IsVisible("server.rex-server.system_service"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("server.rex-server.system_service")" data-setting-id="server.rex-server.system_service">
+                    <Switch Checked="@SystemService" CheckedChanged="OnSystemServiceChanged" />
+                </SettingsRow>
+            }
+            <Footer>
+                <SettingsHint>@Hint</SettingsHint>
+            </Footer>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("server.tailscale"))
     {
         <SettingsSection Title="@T("Tailscale")">
             @if (SettingsVisibility.IsVisible("server.tailscale.sign_in"))
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="server.tailscale.sign_in">
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="text-sm awaex-set-label">@TailscaleTitle</text>
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@TailscaleHint</text>
-                    </div>
-                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                        @if (TailscaleSignedIn)
-                        {
-                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OnTailscaleSignOut">@T("Sign Out")</Button>
-                        }
-                        else
-                        {
-                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnTailscaleSignIn">@T("Sign In…")</Button>
-                        }
-                    </div>
-                </div>
+                <SettingsStackedRow Label="@TailscaleTitle" data-setting-id="server.tailscale.sign_in">
+                    <Hint>
+                        <SettingsHint>@TailscaleHint</SettingsHint>
+                    </Hint>
+                    @if (TailscaleSignedIn)
+                    {
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OnTailscaleSignOut">@T("Sign Out")</Button>
+                    }
+                    else
+                    {
+                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnTailscaleSignIn">@T("Sign In…")</Button>
+                    }
+                </SettingsStackedRow>
             }
         </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("server.server-version"))
     {
         <SettingsSection Title="@T("Server Version")">
-            <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] awaex-set-row" data-setting-id="server.server-version.runtime_mode">
-                <div class="flex min-w-0 flex-col gap-1">
-                    <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.server-version.runtime_mode")</text>
-                    <text class="text-xs text-muted-foreground awaex-set-hint">@T("Choose between a pinned Rex build downloaded by awaex and your own Rex installation.")</text>
-                </div>
-                <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                    <Select Value="@RuntimeMode" ValueChanged="OnRuntimeModeChanged">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
-                            <SelectValue Placeholder="@T("Use my own Rex")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="@ServerCatalog.RuntimeManaged">@T("Downloaded by awaex")</SelectItem>
-                            <SelectItem Value="@ServerCatalog.RuntimeBringYourOwn">@T("Use my own Rex")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
+            <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.runtime_mode")" data-setting-id="server.server-version.runtime_mode">
+                <Hint><SettingsHint>@T("Choose between a pinned Rex build downloaded by awaex and your own Rex installation.")</SettingsHint></Hint>
+                <Select Value="@RuntimeMode" ValueChanged="OnRuntimeModeChanged">
+                    <SelectTrigger Class="w-47.5 awaex-set-select">
+                        <SelectValue Placeholder="@T("Use my own Rex")" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem Value="@ServerCatalog.RuntimeManaged">@T("Downloaded by awaex")</SelectItem>
+                        <SelectItem Value="@ServerCatalog.RuntimeBringYourOwn">@T("Use my own Rex")</SelectItem>
+                    </SelectContent>
+                </Select>
+            </SettingsStackedRow>
             @if (IsManagedRuntime && !IsManagedInstalled)
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] awaex-set-row" data-setting-id="server.server-version.download">
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.server-version.download")</text>
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@DownloadHint</text>
-                        <RexEulaConsent />
-                    </div>
-                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnDownloadManaged">@T("Download")</Button>
-                    </div>
-                </div>
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.download")" data-setting-id="server.server-version.download">
+                    <Hint>
+                        <SettingsHint>@DownloadHint</SettingsHint>
+                        <div class="pt-1"><RexEulaConsent /></div>
+                    </Hint>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnDownloadManaged">@T("Download")</Button>
+                </SettingsStackedRow>
             }
             @if (IsManagedRuntime && IsManagedInstalled && RexUpdateAvailable)
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] awaex-set-row" data-setting-id="server.server-version.update">
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.server-version.update")</text>
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@RexUpdateHint</text>
-                    </div>
-                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnUpdateManaged">@T("Download")</Button>
-                    </div>
-                </div>
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.update")" data-setting-id="server.server-version.update">
+                    <Hint><SettingsHint>@RexUpdateHint</SettingsHint></Hint>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnUpdateManaged">@T("Download")</Button>
+                </SettingsStackedRow>
             }
             @if (SettingsVisibility.IsVisible("server.server-version.installed"))
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="server.server-version.installed">
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.server-version.installed")</text>
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@InstalledHint</text>
-                    </div>
-                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                        <SettingsValue Value="@InstalledVersion" Class="font-mono" />
-                    </div>
-                </div>
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.installed")" data-setting-id="server.server-version.installed">
+                    <Hint><SettingsHint>@InstalledHint</SettingsHint></Hint>
+                    <SettingsValue Value="@InstalledVersion" Class="font-mono" />
+                </SettingsStackedRow>
             }
             @if (SettingsVisibility.IsVisible("server.server-version.compatibility"))
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="server.server-version.compatibility">
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.server-version.compatibility")</text>
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@CompatibilityHint</text>
-                    </div>
-                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                        @if (IsCompatible == true)
-                        {
-                            <Icon Document="@LucideIcons.Check" Size="16px" />
-                        }
-                    </div>
-                </div>
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.compatibility")" data-setting-id="server.server-version.compatibility">
+                    <Hint><SettingsHint>@CompatibilityHint</SettingsHint></Hint>
+                    @if (IsCompatible == true)
+                    {
+                        <Icon Document="@LucideIcons.Check" Size="1rem" />
+                    }
+                </SettingsStackedRow>
             }
             @if (SettingsVisibility.IsVisible("server.server-version.executable_path"))
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="server.server-version.executable_path">
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.server-version.executable_path")</text>
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@T("The rex executable used for the local server and SSH hosts. Leave empty to use the default rex for this mode.")</text>
-                    </div>
-                    <div class="flex flex max-w-[420px]! max-w-full min-w-[0] flex-[1_1_320px] items-center items-center justify-end gap-[10px] overflow-hidden awaex-set-control awaex-set-path-control">
-                        <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@BundledPath" Class="w-[190px] min-w-0 flex-1 font-mono text-xs awaex-set-select" />
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="shrink-0" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
-                            <Icon Document="@LucideIcons.Folder" Size="16px" />
-                        </Button>
-                    </div>
-                </div>
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.executable_path")" data-setting-id="server.server-version.executable_path" ControlClass="max-w-105! flex-[1_1_20rem] awaex-set-path-control">
+                    <Hint><SettingsHint>@T("The rex executable used for the local server and SSH hosts. Leave empty to use the default rex for this mode.")</SettingsHint></Hint>
+                    <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@BundledPath" Class="w-47.5 min-w-0 flex-1 font-mono text-xs awaex-set-select" />
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="shrink-0" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
+                        <Icon Document="@LucideIcons.Folder" Size="1rem" />
+                    </Button>
+                </SettingsStackedRow>
             }
             @if (SettingsVisibility.IsVisible("server.server-version.channel"))
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="server.server-version.channel">
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.server-version.channel")</text>
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@ChannelHint</text>
-                    </div>
-                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                        <Select Value="@Channel" ValueChanged="OnChannelChanged">
-                            <SelectTrigger Class="w-[190px] awaex-set-select">
-                                <SelectValue Placeholder="@T(ServerCatalog.ChannelBundled)" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem Value="Bundled">@T("Bundled")</SelectItem>
-                                <SelectItem Value="Stable">@T("Stable")</SelectItem>
-                                <SelectItem Value="Preview">@T("Preview")</SelectItem>
-                                <SelectItem Value="Snapshot">@T("Snapshot")</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.channel")" data-setting-id="server.server-version.channel">
+                    <Hint><SettingsHint>@ChannelHint</SettingsHint></Hint>
+                    <Select Value="@Channel" ValueChanged="OnChannelChanged">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue Placeholder="@T(ServerCatalog.ChannelBundled)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Bundled">@T("Bundled")</SelectItem>
+                            <SelectItem Value="Stable">@T("Stable")</SelectItem>
+                            <SelectItem Value="Preview">@T("Preview")</SelectItem>
+                            <SelectItem Value="Snapshot">@T("Snapshot")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsStackedRow>
             }
         </SettingsSection>
     }
@@ -230,18 +193,13 @@
 
     [Computed] bool IsConnected => ServerCatalog.Connection == Awaex.RexConnectionState.Connected;
 
+    // 形状与颜色都来自主界面同款实现，设置页不再维护第二份状态色表。
     [Computed] string StatusDotClass
     {
         get
         {
             _ = Revision;
-            return ServerCatalog.Connection switch
-            {
-                Awaex.RexConnectionState.Connected => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#22c55e]",
-                    Awaex.RexConnectionState.Connecting or Awaex.RexConnectionState.Reconnecting => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#f59e0b]",
-                    Awaex.RexConnectionState.Error => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#ef4444]",
-                    _ => "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#9ca3af]",
-            };
+            return ProgramStatusCatalog.ConnectionDotClass(ServerCatalog.Connection);
         }
     }
 

@@ -17,8 +17,10 @@
 8. **缩放单位（px / rem）**：`CommonSettings.Apply` 把根字号写成 `calc(16px * var(--awaex-ui-scale, 1))`（界面缩放 × Boomer 模式），而 Tailwind 的间距与字号都是 rem（`--spacing: 0.25rem`），所以 **rem 类写法已经自带一次缩放**。
    - **禁止给 rem 再乘缩放**：`calc(0.75rem * var(--awaex-ui-scale, 1))` 会缩放两次（应用菜单曾因此调到 2 倍时实际放大 4 倍）。需要手动缩放的值一律以 px 为基数：`calc(12px * var(--awaex-ui-scale, 1))`；`app.css` 里的缩放规则已是这种写法。
    - **同一个组件只能选一种基准**：要么文字和容器都用 rem 类（`text-sm` + `h-9`），要么都用 px 并各自乘缩放系数。混用会导致缩放时文字变大而容器不变。
-   - **用 px 的情况只有两种**：发丝线（`h-[1px]`）和系统标准尺寸（标题栏按钮 `46×36` 等）。
-   - **存量代码不回头批量转换**：`.awaui` 里有大量写死 px 的尺寸，逐个改风险大于收益；在缩放 0.75 / 1.5 下发现错位的组件时，整体统一该组件即可。
+   - **用 px 的情况只有两种**：发丝线（`1px` / `2px`）和系统标准尺寸（标题栏按钮 `46×36` 等）。
+   - **禁止任意值 px 代替刻度类**：`w-[26px]`、`p-[8px]` 这类写法不随界面缩放，除发丝线（`1px` / `2px`）与系统标准尺寸外一律写刻度类（`w-12`、`p-2`）；刻度上没有的数值取就近的半档（`10px` → `2.5`，`14px` → `3.5`）。`text-[11px]` 同理换 `text-xs`，`rounded-[Npx]` 换 `rounded-xs/sm/md/lg/xl`（2/4/6/8/12px），圆角等非刻度值若视觉必需可保留任意值并写明原因。
+   - **改到哪个组件就统一哪个组件**：不单独做全量替换，但每次修改组件时把该组件内的任意值 px 类一并换成刻度类，同一组件内文字与容器要么都随缩放、要么都不随。整件组件的选择（要么改完要么不改）比半换好，避免文字已缩放而容器仍写死。
+   - **常用换算**：`4px→1`、`6px→1.5`、`8px→2`、`10px→2.5`、`12px→3`、`14px→3.5`、`16px→4`、`18px→4.5`、`20px→5`、`24px→6`（任意值 `Npx / 4` 即刻度数；没有整数档就写半档，如 `10px→2.5`、`26px→6.5`、`54px→13.5`）。
 
 ## 横切规则 vs 组件样式（已踩坑，务必按此划分）
 
@@ -33,7 +35,7 @@
 
 原因：后代选择器是"一处命中全部"，新增渲染路径自动生效；改成变体类后，每条渲染路径（含 C# 拼接的 class，如 `MainPage.PaneClass()`）都得记得带类，漏一处就是一个设置项静默失效——分屏内边距就这样丢过一次。
 
-`app.css` 里只允许出现：`@import` / `@theme inline` / 根布局、`@keyframes`、上述横切规则、内置控件弹出层 `.aw-color-picker-content`。新增横切规则前先确认它确实跨多个组件或渲染路径，否则写成组件工具类。
+`app.css` 里只允许出现：`@import` / `@theme inline`（含 `status-*`、`overlay` 等语义令牌）/ 根布局、`@keyframes`、上述横切规则（含 `.awaex-set-*` 度量与缩放）、内置控件弹出层 `.aw-color-picker-content`。新增横切规则前先确认它确实跨多个组件或渲染路径，否则写成组件工具类。
 
 核对样式是否真的生效：编译后用 UTF-16 在 `src/awaex/bin/Debug/net11.0/awaex.dll` 内搜索选择器片段，工具类与 `app.css` 规则都内嵌在程序集里；`awaui check` 只报它认定为工具类的失败项。
 
@@ -48,7 +50,7 @@ AwAUI.Tailwind 变体的实际能力（供写组件样式时参考）：`in-data
 
 ## 语义 hook class（零 CSS 规则）
 
-`app.css` 中保留的 `[data-awaex-*]` 横切规则、`ThemePalette` 主题调色板、搜索索引（`SettingsSearchCatalog`）与查找测试仍依赖少量语义标记类，如 `awaex-set-row`、`awaex-set-label`、`awaex-set-section-title`、`awaex-set-value`、`awaex-terminal-pane-focused`、`awaex-topbar-tab`。它们**没有对应的静态 CSS 规则**，只作为属性/结构锚点与 Tailwind 工具类共存；重构时不要删除这些标记，也不要在 `app.css` 为它们重新添加静态样式。
+`app.css` 中保留的 `[data-awaex-*]` 横切规则、`ThemePalette` 主题调色板、搜索索引（`SettingsSearchCatalog`）与查找测试仍依赖少量语义标记类，如 `awaex-set-row`、`awaex-set-label`、`awaex-set-section-title`、`awaex-set-value`、`awaex-terminal-pane-focused`、`awaex-topbar-tab`。这些类同时是横切规则的锚点（如 `.awaex-set-*` 的度量与字号规则），重构时不要删除，也不要在组件里再额外添加同名静态样式；没有 CSS 规则的纯锚点类不要给它补样式。状态圆点用语义令牌（`bg-status-done/error/working/idle`，由 `ThemePalette.Apply` 写入 `--status-*` 跟随主题），不要手写十六进制。
 
 ## 可复用组件约定
 
@@ -56,6 +58,12 @@ AwAUI.Tailwind 变体的实际能力（供写组件样式时参考）：`in-data
   - `src/awaex/Settings/Pages/_Shared/SettingsRow.awaui`：`Label` + `Children` + `Class`/`ControlClass` + `@attributes` 透传 `data-setting-id` 等属性。
   - `src/awaex/Settings/Pages/_Shared/SettingsSection.awaui`：`Title` + `Children` + `Footer`。
   - `src/awaex/Settings/Pages/_Shared/SettingsValue.awaui`：只读数值/路径文本。
+  - `src/awaex/Settings/Pages/SettingsStackedRow.awaui`：标签 + 说明行（`Label`/`Hint`/`Leading`/`Children`/`LabelClass`/`LeadingClass`/`ControlClass`）。
+  - `src/awaex/Settings/Pages/SettingsGroup.awaui`：只有标题不套分组框的二级分区。
+  - `src/awaex/Settings/Pages/SettingsHint.awaui` / `SettingsActions.awaui`：弱化提示与按钮操作区。
+  - `src/awaex/Settings/Pages/SettingsAction.awaui`：行内文字操作（Revert / Unbind / Reset）。
+  - `src/awaex/Settings/Pages/SettingsStepper.awaui`：离散数值步进器（`UpId`/`DownId`/`OnStepUp`/`OnStepDown`）。
+  - `src/awaex/Settings/Pages/SettingsChoiceCard.awaui` / `SettingsCardStrip.awaui` / `SettingsSwatch.awaui` / `ThemePreviewCard.awaui`：可选卡片、横向卡片条、色块预览、主题缩略图。
 - 新组件放在 `src/awaex/` 下对应功能目录（如 `UI/`、`Windowing/`、`Settings/Pages/`），命名与既有 `.awaui` 文件一致；自身组合 Tailwind 工具类表达基础外观，暴露 `Class` 参数与 `[CaptureUnmatchedAttributes] AttributeDictionary? Rest` 供调用方追加/透传差异样式。
 - 组件只做展示与交互，业务状态由父级通过参数与回调传入；保持 `{ get; set; }` 可变属性，避免 `{ get; init; }` 触发整棵子树卸载重建（见 `awaui-performance.md`）。
 - 新增主题令牌时，先确认现有 `@theme inline` 与运行时主题变量（`ThemePalette`）是否已经覆盖，不重复造色。

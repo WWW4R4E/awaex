@@ -6,45 +6,25 @@
 @{
     var language = Language;
 }
-<div class="flex flex-col w-120 max-w-[calc(100%_-_48px)] p-3 @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-    <Command ShouldFilter="true" VimBindings="false" Filter="(value, search) => Matches(CommandCatalog.Find(value), value, search, language) ? 1 : -1" Class="h-auto min-h-60 gap-1 bg-transparent">
-        <CommandInput Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search commands…")" Ref="_searchInput" Class="mb-2" />
-        <CommandList>
-            @foreach (var id in CommandIds)
-            {
-                @* Value 传 id：Command 用它做过滤，不参与显示。 *@
-                <CommandItem @key="id" Value="@id" Class="@RowClass" OnSelect="_ => Run(id)">
-                    <div class="flex flex-1 flex-col">
-                        <text class="truncate text-sm">@TitleFor(id)</text>
-                        <text class="text-xs text-muted-foreground">@GroupFor(id)</text>
-                    </div>
-                    <KbdGroup>
-                        @foreach (var part in ChordParts(id))
-                        {
-                            <Kbd @key="id + part">@part</Kbd>
-                        }
-                    </KbdGroup>
-                </CommandItem>
-            }
-            <CommandEmpty Class="p-[16px] text-left text-[13px] text-muted-foreground">@TFormat("No commands match “{0}”", Query)</CommandEmpty>
-        </CommandList>
-    </Command>
-    <div class="flex items-center gap-2 border-t border-border px-[4px] pt-[6px] pb-[0] text-[11px] text-muted-foreground">
-        <KbdGroup>
-            <Kbd>↑</Kbd>
-            <Kbd>↓</Kbd>
-        </KbdGroup>
-        <text>@T("Navigate")</text>
-        <KbdGroup>
-            <Kbd>↵</Kbd>
-        </KbdGroup>
-        <text>@T("Run")</text>
-        <KbdGroup>
-            <Kbd>Esc</Kbd>
-        </KbdGroup>
-        <text>@T("Close")</text>
-    </div>
-</div>
+<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search commands…")" PanelClass="w-120 max-w-[calc(100%_-_48px)]" CommandClass="h-auto min-h-60 gap-1 bg-transparent" Filter="(value, search) => Matches(CommandCatalog.Find(value), value, search, language) ? 1 : -1" OnClose="@OnClose">
+    @foreach (var id in CommandIds)
+    {
+        @* Value 传 id：Command 用它做过滤，不参与显示。 *@
+        <CommandItem @key="id" Value="@id" Class="@RowClass" OnSelect="_ => Run(id)">
+            <div class="flex flex-1 flex-col">
+                <text class="truncate text-sm">@TitleFor(id)</text>
+                <text class="text-xs text-muted-foreground">@GroupFor(id)</text>
+            </div>
+            <KbdGroup>
+                @foreach (var part in ChordParts(id))
+                {
+                    <Kbd @key="id + part">@part</Kbd>
+                }
+            </KbdGroup>
+        </CommandItem>
+    }
+    <CommandEmpty Class="p-4 text-left text-sm text-muted-foreground">@TFormat("No commands match “{0}”", Query)</CommandEmpty>
+</CommandPicker>
 
 @code {
     // 由 MainPage 传入的候选命令 id，顺序即显示顺序。
@@ -63,11 +43,11 @@
     readonly Ref<Element> _searchInput = new();
 
     // 高亮行与悬停行沿用浮层材质，覆盖 CommandItem 默认的 accent 选中态。
-    const string RowClass = "min-h-[44px] cursor-pointer gap-[10px] rounded-[8px] px-[10px] py-[6px] hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-foreground/12 data-[selected=true]:text-popover-foreground";
+    const string RowClass = "min-h-11 cursor-pointer gap-2.5 rounded-lg px-2.5 py-1.5 hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-foreground/12 data-[selected=true]:text-popover-foreground";
 
     string T(string source)
     {
-        _ = Language; // keep the palette reactive to language changes
+        _ = Language;
         return LanguageService.Translate(source, Language);
     }
 
@@ -128,36 +108,29 @@
         OnClose?.Invoke();
     }
 
-    // protected override void OnMount()
-    // {
-    //     base.OnMount();
-    //     LanguageService.Changed += OnServiceLanguageChanged;
-    //     // Root-level capture keeps the palette keyboard-first regardless of element focus.
-    //     if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
-    //     // 上下键 / Enter 现在由 CommandInput 处理，所以打开时必须把焦点放进搜索框。
-    //     Root?.RequestAfterLayout(() => _searchInput.Current?.Focus());
-    // }
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
+        Root?.RequestAfterLayout(() => _searchInput.Current?.Focus());
+    }
 
-    // protected override void OnUnmount()
-    // {
-    //     LanguageService.Changed -= OnServiceLanguageChanged;
-    //     if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
-    //     base.OnUnmount();
-    // }
-
-    void OnServiceLanguageChanged(string id) => Language = id;
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
+        base.OnUnmount();
+    }
 
     // 已处理的按键一律吞掉，避免继续传给终端或全局快捷键。
     void OnKey(KeyEvent e)
     {
         switch (e.PhysicalKey)
         {
-            // 上下键与 Enter 不在这里处理：留给 CommandInput，否则预览阶段截断后组件收不到。
             case PhysicalKey.Escape:
-            e.PreventDefault();
-            e.StopPropagation();
-            OnClose?.Invoke();
-            break;
+                e.PreventDefault();
+                e.StopPropagation();
+                OnClose?.Invoke();
+                break;
         }
     }
 }

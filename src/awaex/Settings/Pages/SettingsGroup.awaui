@@ -1,0 +1,20 @@
+@* 设置页二级分区：只有标题 + 子块，不套分组框。用于一个标题下并列多张卡片（如 Plugins 的 Installed）。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="flex flex-col gap-2.5 @Class" @attributes="Rest">
+    @if (Title is not null)
+    {
+        <text class="text-base font-bold awaex-set-section-title">@Title</text>
+    }
+    @Children
+</div>
+
+@code {
+    public string? Title { get; set; }
+    public string? Class { get; set; }
+    public NodeList? Children { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+}

@@ -7,32 +7,32 @@
     <div class="flex w-56 shrink-0 flex-col gap-1 border-r border-border p-3">
         <div class="flex items-center gap-1 pb-3">
             <div class="relative min-w-[0] flex-1">
-                <div class="pointer-events-none absolute top-1/2 left-[10px] [transform:translateY(-50%)] text-muted-foreground">
-                    <Icon Document="@LucideIcons.Search" Size="14px" />
+                <div class="pointer-events-none absolute top-1/2 left-2.5 [transform:translateY(-50%)] text-muted-foreground">
+                    <Icon Document="@LucideIcons.Search" Size="0.875rem" />
                 </div>
-                <Input Value="@SettingsSearch" ValueChanged="OnSettingsSearchChanged" Placeholder="@L("settings.window.search")" Class="h-9 w-full rounded-full! pl-[30px]! awaex-settings-search" />
+                <Input Value="@SettingsSearch" ValueChanged="OnSettingsSearchChanged" Placeholder="@L("settings.window.search")" Class="rounded-full! pl-7.5! awaex-settings-search" />
             </div>
             @if (SettingsSearch.Length != 0)
             {
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="ClearSearch" aria-label="清除搜索">
-                    <Icon Document="@LucideIcons.X" Size="14px" />
+                    <Icon Document="@LucideIcons.X" Size="0.875rem" />
                 </Button>
             }
         </div>
         @foreach (var cat in VisibleCategories)
         {
             <div @key="cat.Id" class="@CategoryClass(cat.Id)" data-settings-category="@cat.Id" @onclick="() => SelectCategory(cat.Id)">
-                <div class="flex h-[20px] w-[20px] shrink-0 items-center justify-center text-foreground">
-                    <Icon Document="@cat.Icon" Size="14px" />
+                <div class="flex h-5 w-5 shrink-0 items-center justify-center text-foreground">
+                    <Icon Document="@cat.Icon" Size="0.875rem" />
                 </div>
                 <text class="truncate">@CategoryText(cat.Id)</text>
                 @if (cat.Id == "server")
                 {
-                    <text class="ml-auto text-[11px] text-[#4ade80]!">@ServerNavStatus</text>
+                    <text class="ml-auto text-xs text-status-done">@ServerNavStatus</text>
                 }
                 else if (!string.IsNullOrEmpty(cat.Status))
                 {
-                    <text class="ml-auto text-[11px] text-[#4ade80]!">@cat.Status</text>
+                    <text class="ml-auto text-xs text-status-done">@cat.Status</text>
                 }
             </div>
         }
@@ -42,10 +42,10 @@
         <div class="flex h-14 min-w-[0] shrink-0 items-center gap-2 border-b border-border px-4 select-none awaex-titlebar" style="@TitleBarPaddingStyle" data-window-region="caption">
             <div class="flex items-center gap-2" data-window-region="client">
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnSettingsBack" aria-label="后退">
-                    <Icon Document="@LucideIcons.ChevronLeft" Size="16px" />
+                    <Icon Document="@LucideIcons.ChevronLeft" Size="1rem" />
                 </Button>
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnSettingsForward" aria-label="前进">
-                    <Icon Document="@LucideIcons.ChevronRight" Size="16px" />
+                    <Icon Document="@LucideIcons.ChevronRight" Size="1rem" />
                 </Button>
             </div>
             <text class="ml-2 truncate font-semibold" data-window-region="client">@ActiveCategoryLabel</text>
@@ -56,97 +56,87 @@
             }
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto px-8 pt-6" @ref="_contentScroll">
-            <div class="flex w-full max-w-[980px] flex-col gap-[26px] px-[8px] pt-[8px] pb-[48px]">
-                <div class="mb-[10px] flex flex-col gap-[8px] awaex-set-head">
-                    <text class="text-[30px] font-bold tracking-[-0.02em] awaex-set-title">@ActiveCategoryLabel</text>
-                    <text class="font-mono text-[13px] leading-[1.6] text-muted-foreground awaex-set-subtitle">@ActiveCategoryDescription</text>
+            <div class="flex w-full max-w-245 flex-col gap-6.5 px-2 pt-2 pb-12">
+                <div class="mb-2.5 flex flex-col gap-2 awaex-set-head">
+                    <text class="text-3xl font-bold tracking-[-0.02em] awaex-set-title">@ActiveCategoryLabel</text>
+                    <text class="font-mono text-sm leading-[1.6] text-muted-foreground awaex-set-subtitle">@ActiveCategoryDescription</text>
                 </div>
-                @if (!IsSearching && FocusLabel.Length != 0)
-                {
-                    <text class="text-xs text-muted-foreground awaex-set-hint">@LFormat("settings.window.focused", Tr(FocusLabel))</text>
-                }
                 @if (IsSearching)
                 {
-                    <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions">
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@LFormat("settings.window.searchResults", SearchResults.Count, SettingsSearch.Trim())</text>
+                    <SettingsActions>
+                        <SettingsHint>@LFormat("settings.window.searchResults", SearchResults.Count, SettingsSearch.Trim())</SettingsHint>
                         <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="ClearSearch">@L("settings.window.clearSearch")</Button>
-                    </div>
+                    </SettingsActions>
                     @if (SearchResults.Count == 0)
                     {
-                        <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-                            <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row">
-                                <text class="text-sm awaex-set-label">@L("settings.window.noSettings")</text>
-                                <text class="min-w-[0] overflow-hidden text-right text-[13px] text-ellipsis whitespace-nowrap text-muted-foreground tabular-nums awaex-set-value">@L("settings.window.noSettingsHint")</text>
-                            </div>
-                        </div>
+                        <SettingsSection>
+                            <SettingsRow Label="@L("settings.window.noSettings")">
+                                <SettingsValue Value="@L("settings.window.noSettingsHint")" />
+                            </SettingsRow>
+                        </SettingsSection>
                     }
-                    else
+                }
+                else if (FocusLabel.Length != 0)
+                {
+                    <SettingsHint>@LFormat("settings.window.focused", Tr(FocusLabel))</SettingsHint>
+                }
+                @* 搜索时直接渲染命中的设置页，布局后按命中 id 隐藏其余行，控件与事件沿用各页实现，改完搜索词也不清空。 *@
+                <div class="flex flex-col gap-6.5" @ref="_pagesRoot">
+                    @foreach (var cat in ActivePageCategories)
                     {
-                        <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-                            @foreach (var hit in SearchResults)
-                            {
-                                <div @key="ResultKey(hit)" class="flex min-h-[54px] cursor-pointer items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" @onclick="() => OpenResult(hit)">
-                                    <div class="flex min-w-0 flex-col gap-1">
-                                        <text class="text-sm awaex-set-label">@Tr(hit.Label)</text>
-                                        <text class="text-xs text-muted-foreground awaex-set-hint">@CategoryLabel(hit.CategoryId) · @Tr(hit.Section)</text>
-                                    </div>
-                                    <Icon Document="@LucideIcons.ChevronRight" Size="14px" />
-                                </div>
-                            }
-                        </div>
+                        @if (cat == "language")
+                        {
+                            <LanguageSettings @key="cat" />
+                        }
+                        else if (cat == "general")
+                        {
+                            <GeneralSettings @key="cat" />
+                        }
+                        else if (cat == "interface")
+                        {
+                            <InterfaceWindowSettings @key="@(cat + ":window")" />
+                            <InterfacePaneSettings @key="@(cat + ":pane")" />
+                            <InterfaceAppSettings @key="@(cat + ":app")" />
+                        }
+                        else if (cat == "themes")
+                        {
+                            <ThemesSettings @key="cat" />
+                        }
+                        else if (cat == "terminal")
+                        {
+                            <TerminalTypographySettings @key="@(cat + ":typography")" />
+                            <TerminalBehaviorSettings @key="@(cat + ":behavior")" />
+                        }
+                        else if (cat == "shells")
+                        {
+                            <ShellsSettings @key="cat" />
+                        }
+                        else if (cat == "shortcuts")
+                        {
+                            <ShortcutsSettings @key="cat" />
+                        }
+                        else if (cat == "notifications")
+                        {
+                            <NotificationsSettings @key="cat" />
+                        }
+                        else if (cat == "plugins")
+                        {
+                            <PluginsSettings @key="cat" />
+                        }
+                        else if (cat == "server")
+                        {
+                            <ServerSettings @key="cat" />
+                        }
+                        else if (cat == "remote-hosts")
+                        {
+                            <RemoteHostsSettings @key="cat" />
+                        }
+                        else if (cat == "developer")
+                        {
+                            <DeveloperSettings @key="cat" />
+                        }
                     }
-                }
-                else if (IsCategory("language"))
-                {
-                    <LanguageSettings />
-                }
-                else if (IsCategory("general"))
-                {
-                    <GeneralSettings />
-                }
-                else if (IsCategory("interface"))
-                {
-                    <InterfaceWindowSettings />
-                    <InterfacePaneSettings />
-                    <InterfaceAppSettings />
-                }
-                else if (IsCategory("themes"))
-                {
-                    <ThemesSettings />
-                }
-                else if (IsCategory("terminal"))
-                {
-                    <TerminalTypographySettings />
-                    <TerminalBehaviorSettings />
-                }
-                else if (IsCategory("shells"))
-                {
-                    <ShellsSettings />
-                }
-                else if (IsCategory("shortcuts"))
-                {
-                    <ShortcutsSettings />
-                }
-                else if (IsCategory("notifications"))
-                {
-                    <NotificationsSettings />
-                }
-                else if (IsCategory("plugins"))
-                {
-                    <PluginsSettings />
-                }
-                else if (IsCategory("server"))
-                {
-                    <ServerSettings />
-                }
-                else if (IsCategory("remote-hosts"))
-                {
-                    <RemoteHostsSettings />
-                }
-                else if (IsCategory("developer"))
-                {
-                    <DeveloperSettings />
-                }
+                </div>
             </div>
         </div>
     </div>
@@ -154,6 +144,8 @@
 
 @code {
     readonly Ref<Element> _contentScroll = new();
+    readonly Ref<Element> _pagesRoot = new();
+    readonly HashSet<Element> _searchHiddenRows = new();
     Element? _focusedSettingElement;
     string _pendingSettingId = string.Empty;
     int _focusRetries;
@@ -168,8 +160,9 @@
     [State] Thickness _titleBarInsets;
     [State] int _serverStatusRevision;
 
-    [Computed] string RootClass => "flex h-full w-full text-foreground" +
-        (TransparentRoot ? string.Empty : " bg-background");
+    [Computed] string RootClass => TransparentRoot
+        ? "flex h-full w-full text-foreground"
+        : "flex h-full w-full text-foreground bg-background";
 
     string TitleBarPaddingStyle
     {
@@ -187,6 +180,19 @@
 
     [Computed] IReadOnlyList<SettingSearchEntry> SearchResults =>
         FilterSearchResults(SettingsSearchCatalog.Search(SettingsSearch));
+
+    // 搜索时渲染命中分类的真实设置页；非搜索时只渲染当前分类。
+    [Computed] IReadOnlyList<string> ActivePageCategories
+    {
+        get
+        {
+            if (!IsSearching) return IsCategory(SettingsCategory) ? [SettingsCategory] : [];
+            var categories = new List<string>();
+            foreach (var hit in SearchResults)
+                if (!categories.Contains(hit.CategoryId)) categories.Add(hit.CategoryId);
+            return categories;
+        }
+    }
 
     [Computed] IReadOnlyList<SettingCategory> VisibleCategories => FilterCategories(SearchResults);
 
@@ -224,6 +230,7 @@
         SettingsStore.Platform = Platform;
         if (Root is not null)
         {
+            Root.LayoutCompleted += OnLayoutCompleted;
             // Register this window's root so live common settings (theme, CSS vars, reduced
             // motion) reach the settings window too; MainPage owns SettingsBridge.ApplyCommon.
             CommonSettings.Register(Root);
@@ -243,6 +250,7 @@
     {
         LanguageService.Changed -= OnServiceLanguageChanged;
         ServerCatalog.Changed -= OnServerCatalogChanged;
+        if (Root is not null) Root.LayoutCompleted -= OnLayoutCompleted;
         CommonSettings.Unregister(Root);
         if (HostWindow is not null)
         {
@@ -254,6 +262,45 @@
         WindowManager?.MainWindow?.Activate();
         SettingsStore.Platform = null;
         base.OnUnmount();
+    }
+
+    // 搜索模式下每次布局后重新应用行过滤：页面控件改动后行会重建，覆写需要重新设置；
+    // 退出搜索时把仍在场的覆写还原。
+    void OnLayoutCompleted(UIRoot root)
+    {
+        if (!Reactive.Untrack(() => IsSearching))
+        {
+            if (_searchHiddenRows.Count == 0) return;
+            foreach (var element in _searchHiddenRows) element.SetStyleOverride("display", null);
+            _searchHiddenRows.Clear();
+            return;
+        }
+        var container = _pagesRoot.Current;
+        if (container is null) return;
+        var hitIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var hit in Reactive.Untrack(() => SearchResults)) hitIds.Add(hit.Id);
+        foreach (var child in container.ElementChildren)
+            ApplySearchRowFilter(child, hitIds, false);
+    }
+
+    // 返回子树中是否包含命中行；keep 表示已位于命中行内部（行里的文字与控件要整体保留）。
+    bool ApplySearchRowFilter(Element element, HashSet<string> hitIds, bool keep)
+    {
+        string? id = element.GetAttribute("data-setting-id");
+        bool isHit = id is not null && hitIds.Contains(id);
+        bool keepSelf = keep || isHit || element.Classes.Contains("awaex-set-section-title");
+        bool containsHit = isHit;
+        foreach (var child in element.ElementChildren)
+            containsHit |= ApplySearchRowFilter(child, hitIds, keepSelf);
+        if (keepSelf || containsHit)
+        {
+            if (_searchHiddenRows.Remove(element)) element.SetStyleOverride("display", null);
+        }
+        else if (_searchHiddenRows.Add(element) || element.GetStyleOverride("display") != "none")
+        {
+            element.SetStyleOverride("display", "none");
+        }
+        return containsHit;
     }
 
     void OnHostWindowStateChanged(Window w) => Maximized = w.WindowState == WindowState.Maximized;
@@ -330,9 +377,12 @@
 
     static string ResultKey(SettingSearchEntry e) => e.CategoryId + "/" + e.Section + "/" + e.Label;
 
+    const string NavRowBase = "awaex-settings-nav-row flex items-center gap-2.5 h-8.5 py-[0] px-2 rounded-md cursor-pointer";
+
+    // 选中态用三元切完整类名：同组类（bg-*、h-*）不按 class 属性顺序决胜，追加写法会看样式表顺序。
     string CategoryClass(string id) => id == SettingsCategory
-        ? "awaex-settings-nav-row-active awaex-settings-nav-row flex items-center gap-[10px] h-[34px] py-[0] px-[8px] rounded-[6px] cursor-pointer bg-[#7f7f7f]/22 text-foreground"
-        : "awaex-settings-nav-row flex items-center gap-[10px] h-[34px] py-[0] px-[8px] rounded-[6px] cursor-pointer";
+        ? "awaex-settings-nav-row-active " + NavRowBase + " bg-overlay/22 text-foreground"
+        : NavRowBase;
 
     bool IsCategory(string id) => SettingsIcons.IsCategoryVisible(id) && SettingsCategory == id;
 

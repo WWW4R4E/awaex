@@ -1,0 +1,13 @@
+@* 分组下方的操作区（按钮 + 可选提示）：按钮可换行，app.css 的 .awaex-set-actions 规则在此生效。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="awaex-set-actions flex w-full min-w-[0] flex-wrap items-center gap-2 @Class" @attributes="Rest">@Children</div>
+
+@code {
+    public string? Class { get; set; }
+    public NodeList? Children { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+}

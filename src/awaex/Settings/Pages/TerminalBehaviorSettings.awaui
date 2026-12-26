@@ -52,18 +52,21 @@
     @if (SettingsVisibility.IsVisible("terminal.selection-colors"))
     {
         <SettingsSection Title="@T("Selection Colors")">
-            <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="terminal.selection-colors">
-                <div class="flex w-full items-center gap-[6px] rounded-[6px] bg-[#0c0c0c] px-[12px] py-[8px] font-mono text-[13px] text-[#e6e6e6] awaex-selection-preview">
-                    <text>@T("On branch")</text>
-                    <span class="rounded-[2px] px-[4px] py-[1px]" style="@SelectionSampleStyle">feature/tabs</span>
-                </div>
-            </div>
+            <SettingsStackedRow data-setting-id="terminal.selection-colors" ControlClass="hidden!">
+                <Leading>
+                    @* 终端选区预览模拟终端本身的黑底浅字，不是应用主题，所以保留固定色而不套语义令牌。 *@
+                    <div class="flex w-full items-center gap-1.5 rounded-md bg-[#0c0c0c] px-3 py-2 font-mono text-sm text-[#e6e6e6] awaex-selection-preview">
+                        <text>@T("On branch")</text>
+                        <span class="rounded-xs px-1 py-0.5" style="@SelectionSampleStyle">feature/tabs</span>
+                    </div>
+                </Leading>
+            </SettingsStackedRow>
             @if (SettingsVisibility.IsVisible("terminal.selection-colors.selection_foreground"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.selection-colors.selection_foreground")" data-setting-id="terminal.selection-colors.selection_foreground">
-                    <span class="inline-block h-[14px] w-[14px] shrink-0 rounded-[3px]" style="@("background: " + CommonSettings.SelectionColorCss(SelectionForeground, true))"></span>
+                    <SettingsSwatch style="@("background: " + CommonSettings.SelectionColorCss(SelectionForeground, true))" />
                     <Select Value="@SelectionForegroundChoice" ValueChanged="OnSelectionForegroundChoiceChanged">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Theme")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -77,16 +80,16 @@
                     </Select>
                     @if (SelectionForegroundCustom)
                     {
-                        <Input Value="@CustomForegroundHex" ValueChanged="OnCustomForegroundHexChanged" Placeholder="#FFFFFF" Class="w-[108px] text-[12px] font-[var(--awaex-hex-input-font-family,monospace)] awaex-set-hex" aria-label="Custom selection foreground color" />
+                        <Input Value="@CustomForegroundHex" ValueChanged="OnCustomForegroundHexChanged" Placeholder="#FFFFFF" Class="w-27 text-xs font-[var(--awaex-hex-input-font-family,monospace)] awaex-set-hex" aria-label="Custom selection foreground color" />
                     }
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("terminal.selection-colors.selection_background"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.selection-colors.selection_background")" data-setting-id="terminal.selection-colors.selection_background">
-                    <span class="inline-block h-[14px] w-[14px] shrink-0 rounded-[3px]" style="@("background: " + CommonSettings.SelectionColorCss(SelectionBackground, false))"></span>
+                    <SettingsSwatch style="@("background: " + CommonSettings.SelectionColorCss(SelectionBackground, false))" />
                     <Select Value="@SelectionBackgroundChoice" ValueChanged="OnSelectionBackgroundChoiceChanged">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Theme")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -100,7 +103,7 @@
                     </Select>
                     @if (SelectionBackgroundCustom)
                     {
-                        <Input Value="@CustomBackgroundHex" ValueChanged="OnCustomBackgroundHexChanged" Placeholder="#60A5FA" Class="w-[108px] text-[12px] font-[var(--awaex-hex-input-font-family,monospace)] awaex-set-hex" aria-label="Custom selection background color" />
+                        <Input Value="@CustomBackgroundHex" ValueChanged="OnCustomBackgroundHexChanged" Placeholder="#60A5FA" Class="w-27 text-xs font-[var(--awaex-hex-input-font-family,monospace)] awaex-set-hex" aria-label="Custom selection background color" />
                     }
                 </SettingsRow>
             }
@@ -113,7 +116,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.uploads.files_to_upload_at_once")" data-setting-id="terminal.uploads.files_to_upload_at_once">
                     <SettingsValue Value="@FilesToUploadAtOnce.ToString("0")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="1" Max="16" Step="1" Value="@FilesToUploadAtOnce" ValueChanged="SetFilesToUploadAtOnce" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="1" Max="16" Step="1" Value="@FilesToUploadAtOnce" ValueChanged="SetFilesToUploadAtOnce" />
                 </SettingsRow>
             }
         </SettingsSection>
@@ -125,7 +128,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.compose-input.send_with")" data-setting-id="terminal.compose-input.send_with">
                     <Select Value="@SendWith" ValueChanged="SetSendWith">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Ctrl+Enter")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -157,21 +160,20 @@
     }
     @if (SettingsVisibility.IsVisible("terminal.new-sessions"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <text class="text-[15px] font-bold awaex-set-section-title">@T("New Sessions")</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-                @if (SettingsVisibility.IsVisible("terminal.new-sessions.default_folder"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("terminal.new-sessions.default_folder")" data-setting-id="terminal.new-sessions.default_folder">
-                        <SettingsValue Value="@DefaultFolder" Class="font-mono" />
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="Choose default folder" @onclick="OnChooseFolder">
-                            <Icon Document="@LucideIcons.Folder" Size="16px" />
-                        </Button>
-                    </SettingsRow>
-                }
-            </div>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@FolderHint</text>
-        </div>
+        <SettingsSection Title="@T("New Sessions")">
+            @if (SettingsVisibility.IsVisible("terminal.new-sessions.default_folder"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("terminal.new-sessions.default_folder")" data-setting-id="terminal.new-sessions.default_folder">
+                    <SettingsValue Value="@DefaultFolder" Class="font-mono" />
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="Choose default folder" @onclick="OnChooseFolder">
+                        <Icon Document="@LucideIcons.Folder" Size="1rem" />
+                    </Button>
+                </SettingsRow>
+            }
+            <Footer>
+                <SettingsHint>@FolderHint</SettingsHint>
+            </Footer>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("terminal.advanced"))
     {
@@ -180,7 +182,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.icon_fallback_font")" data-setting-id="terminal.advanced.icon_fallback_font">
                     <Select Value="@IconFallbackFont" ValueChanged="SetIconFallbackFont">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Default")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -194,13 +196,13 @@
             @if (SettingsVisibility.IsVisible("terminal.advanced.fallback_fonts"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.fallback_fonts")" data-setting-id="terminal.advanced.fallback_fonts">
-                    <SettingsEditableValue Value="@FallbackFonts" DefaultValue="@SystemFontCatalog.DefaultFallbackFonts" Class="font-mono" InputClass="w-[280px] font-mono" AriaLabel="@T("Fallback fonts")" OnCommit="SetFallbackFonts" />
+                    <SettingsEditableValue Value="@FallbackFonts" DefaultValue="@SystemFontCatalog.DefaultFallbackFonts" Class="font-mono" InputClass="w-70 font-mono" AriaLabel="@T("Fallback fonts")" OnCommit="SetFallbackFonts" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("terminal.advanced.character_spacing"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.character_spacing")" data-setting-id="terminal.advanced.character_spacing">
-                    <SettingsEditableValue Value="@SettingsStore.Format(CharacterSpacing, "0.##")" DefaultValue="0" InputClass="w-[110px]" AriaLabel="@T("Character spacing")" OnCommit="SetCharacterSpacing" />
+                    <SettingsEditableValue Value="@SettingsStore.Format(CharacterSpacing, "0.##")" DefaultValue="0" InputClass="w-27.5" AriaLabel="@T("Character spacing")" OnCommit="SetCharacterSpacing" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("terminal.advanced.ligatures"))
@@ -212,7 +214,7 @@
             @if (SettingsVisibility.IsVisible("terminal.advanced.font_features"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.font_features")" data-setting-id="terminal.advanced.font_features">
-                    <SettingsEditableValue Value="@FontFeatures" DefaultValue="@DefaultFontFeatures" Class="font-mono" InputClass="w-[280px] font-mono" AriaLabel="@T("Font features")" OnCommit="SetFontFeatures" />
+                    <SettingsEditableValue Value="@FontFeatures" DefaultValue="@DefaultFontFeatures" Class="font-mono" InputClass="w-70 font-mono" AriaLabel="@T("Font features")" OnCommit="SetFontFeatures" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("terminal.advanced.use_cleartype"))
@@ -225,14 +227,14 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.cleartype_gamma")" data-setting-id="terminal.advanced.cleartype_gamma">
                     <SettingsValue Value="@SettingsStore.Format(ClearTypeGamma, "0.#")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="4" Step="0.1" Value="@ClearTypeGamma" ValueChanged="SetClearTypeGamma" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="4" Step="0.1" Value="@ClearTypeGamma" ValueChanged="SetClearTypeGamma" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("terminal.advanced.cleartype_contrast"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.cleartype_contrast")" data-setting-id="terminal.advanced.cleartype_contrast">
                     <SettingsValue Value="@SettingsStore.Format(ClearTypeContrast, "0.##")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="2" Step="0.05" Value="@ClearTypeContrast" ValueChanged="SetClearTypeContrast" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="2" Step="0.05" Value="@ClearTypeContrast" ValueChanged="SetClearTypeContrast" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("terminal.advanced.use_transparent_terminal_background"))

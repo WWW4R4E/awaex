@@ -9,7 +9,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("themes.appearance.appearance")" data-setting-id="themes.appearance.appearance">
                     <Select Value="@Appearance" ValueChanged="SetAppearance">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Auto")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -22,24 +22,24 @@
             }
             @if (SettingsVisibility.IsVisible("themes.appearance.use_system_accent_color"))
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="themes.appearance.use_system_accent_color">
-                    <div class="flex items-center gap-2">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("themes.appearance.use_system_accent_color")</text>
-                        <span class="@AccentPreviewClass" style="@AccentPreviewStyle"></span>
-                    </div>
-                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                        <Switch Checked="@UseSystemAccentColor" CheckedChanged="SetUseSystemAccentColor" />
-                    </div>
-                </div>
+                <SettingsStackedRow data-setting-id="themes.appearance.use_system_accent_color">
+                    <Leading>
+                        <div class="flex items-center gap-2">
+                            <text class="text-sm awaex-set-label">@SettingsLabels.Label("themes.appearance.use_system_accent_color")</text>
+                            <SettingsSwatch Class="@AccentPreviewClass" style="@AccentPreviewStyle" />
+                        </div>
+                    </Leading>
+                    <Switch Checked="@UseSystemAccentColor" CheckedChanged="SetUseSystemAccentColor" />
+                </SettingsStackedRow>
             }
             @if (!UseSystemAccentColor && SettingsVisibility.IsVisible("themes.appearance.accent_color"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("themes.appearance.accent_color_dark")" data-setting-id="themes.appearance.accent_color_dark">
-                    <div class="cursor-pointer rounded-[4px] px-[4px] py-[2px] text-xs text-muted-foreground hover:bg-[#7f7f7f]/14 hover:text-foreground" @onclick="() => ResetCustomAccent(true)" title="@T("Reset to Auto")">@DarkAccentLabel</div>
+                    <div class="@AccentResetClass" @onclick="() => ResetCustomAccent(true)" title="@T("Reset to Auto")">@DarkAccentLabel</div>
                     <AccentColorSwatch Color="@DarkAccentColor" OnHexChanged="hex => OnPickerColorChanged(true, hex)" AriaLabel="@DarkAccentTitle" />
                 </SettingsRow>
                 <SettingsRow Label="@SettingsLabels.Label("themes.appearance.accent_color_light")" data-setting-id="themes.appearance.accent_color_light">
-                    <div class="cursor-pointer rounded-[4px] px-[4px] py-[2px] text-xs text-muted-foreground hover:bg-[#7f7f7f]/14 hover:text-foreground" @onclick="() => ResetCustomAccent(false)" title="@T("Reset to Auto")">@LightAccentLabel</div>
+                    <div class="@AccentResetClass" @onclick="() => ResetCustomAccent(false)" title="@T("Reset to Auto")">@LightAccentLabel</div>
                     <AccentColorSwatch Color="@LightAccentColor" OnHexChanged="hex => OnPickerColorChanged(false, hex)" AriaLabel="@LightAccentTitle" />
                 </SettingsRow>
             }
@@ -59,7 +59,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("themes.appearance.window_backdrop")" data-setting-id="themes.appearance.window_backdrop">
                     <Select Value="@WindowBackdrop" ValueChanged="SetWindowBackdrop">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Acrylic")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -75,7 +75,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("themes.appearance.background_opacity")" data-setting-id="themes.appearance.background_opacity">
                     <SettingsValue Value="@SettingsStore.Format(BackgroundOpacity, "0.00")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@BackgroundOpacity" ValueChanged="SetBackgroundOpacity" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@BackgroundOpacity" ValueChanged="SetBackgroundOpacity" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("themes.appearance.tint_with_theme"))
@@ -89,100 +89,54 @@
     @* ── Light Mode ── *@
     @if (SettingsVisibility.IsVisible("themes.light-mode"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <div class="flex items-center justify-between">
-                <text class="text-[15px] font-bold awaex-set-section-title">@T("Light Mode")</text>
-                @if (SettingsVisibility.IsVisible("themes.light-mode.open") || SettingsVisibility.IsVisible("themes.light-mode.add"))
-                {
-                    <div class="flex items-center gap-1">
-                        @if (SettingsVisibility.IsVisible("themes.light-mode.open"))
-                        {
-                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnLightOpen" aria-label="Open light themes">
-                                <Icon Document="@ExternalGlyph" Size="14px" />
-                            </Button>
-                        }
-                        @if (SettingsVisibility.IsVisible("themes.light-mode.add"))
-                        {
-                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnLightAdd" aria-label="Add light theme">
-                                <Icon Document="@LucideIcons.Plus" Size="14px" />
-                            </Button>
-                        }
-                    </div>
-                }
-            </div>
-            <div class="flex gap-[12px] overflow-x-auto px-[4px] pt-[4px] pb-[10px]">
-                @foreach (var theme in ThemePalette.LightCards)
-                {
-                    <div @key="theme.Id" class="flex shrink-0 flex-col gap-2" @onclick="() => SelectTheme(theme.Id)">
-                        <div class="@ThemeCardClass(theme)" style="@theme.CardStyle">
-                            <div class="flex items-center justify-between">
-                                <text class="text-lg font-semibold">@T("Aa")</text>
-                                <div class="flex items-center gap-1">
-                                    <span class="rounded-md px-2 py-1 font-mono text-xs" style="@theme.ChipStyle">~/</span>
-                                    <span class="inline-block h-[14px] w-[14px] shrink-0 rounded-[3px]" style="@theme.AccentStyle"></span>
-                                </div>
-                            </div>
-                            <div class="flex gap-[5px]">
-                                @foreach (var dot in theme.Swatches)
-                                {
-                                    <span @key="dot" class="h-[10px] w-[10px] rounded-full" style="@("background-color: " + dot + ";")"></span>
-                                }
-                            </div>
-                        </div>
-                        <text class="text-xs whitespace-nowrap text-muted-foreground awaex-set-theme-name">@T(theme.Name)</text>
-                    </div>
-                }
-            </div>
-        </div>
+        <SettingsCardStrip Title="@T("Light Mode")">
+            <Actions>
+                <div class="flex items-center gap-1">
+                    @if (SettingsVisibility.IsVisible("themes.light-mode.open"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnLightOpen" aria-label="Open light themes">
+                            <Icon Document="@ExternalGlyph" Size="0.875rem" />
+                        </Button>
+                    }
+                    @if (SettingsVisibility.IsVisible("themes.light-mode.add"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnLightAdd" aria-label="Add light theme">
+                            <Icon Document="@LucideIcons.Plus" Size="0.875rem" />
+                        </Button>
+                    }
+                </div>
+            </Actions>
+            @foreach (var theme in ThemePalette.LightCards)
+            {
+                <ThemePreviewCard @key="theme.Id" Theme="@theme" Selected="@(LightTheme == theme.Id)" Name="@T(theme.Name)" Sample="@T("Aa")" OnSelect="SelectTheme" />
+            }
+        </SettingsCardStrip>
     }
     @* ── Dark Mode ── *@
     @if (SettingsVisibility.IsVisible("themes.dark-mode-active"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <div class="flex items-center justify-between">
-                <text class="text-[15px] font-bold awaex-set-section-title">@T("Dark Mode")</text>
-                @if (SettingsVisibility.IsVisible("themes.dark-mode-active.open") || SettingsVisibility.IsVisible("themes.dark-mode-active.add"))
-                {
-                    <div class="flex items-center gap-1">
-                        @if (SettingsVisibility.IsVisible("themes.dark-mode-active.open"))
-                        {
-                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnDarkOpen" aria-label="Open dark themes">
-                                <Icon Document="@ExternalGlyph" Size="14px" />
-                            </Button>
-                        }
-                        @if (SettingsVisibility.IsVisible("themes.dark-mode-active.add"))
-                        {
-                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnDarkAdd" aria-label="Add dark theme">
-                                <Icon Document="@LucideIcons.Plus" Size="14px" />
-                            </Button>
-                        }
-                    </div>
-                }
-            </div>
-            <div class="flex gap-[12px] overflow-x-auto px-[4px] pt-[4px] pb-[10px]">
-                @foreach (var theme in ThemePalette.DarkCards)
-                {
-                    <div @key="theme.Id" class="flex shrink-0 flex-col gap-2" @onclick="() => SelectTheme(theme.Id)">
-                        <div class="@ThemeCardClass(theme)" style="@theme.CardStyle">
-                            <div class="flex items-center justify-between">
-                                <text class="text-lg font-semibold">@T("Aa")</text>
-                                <div class="flex items-center gap-1">
-                                    <span class="rounded-md px-2 py-1 font-mono text-xs" style="@theme.ChipStyle">~/</span>
-                                    <span class="inline-block h-[14px] w-[14px] shrink-0 rounded-[3px]" style="@theme.AccentStyle"></span>
-                                </div>
-                            </div>
-                            <div class="flex gap-[5px]">
-                                @foreach (var dot in theme.Swatches)
-                                {
-                                    <span @key="dot" class="h-[10px] w-[10px] rounded-full" style="@("background-color: " + dot + ";")"></span>
-                                }
-                            </div>
-                        </div>
-                        <text class="text-xs whitespace-nowrap text-muted-foreground awaex-set-theme-name">@T(theme.Name)</text>
-                    </div>
-                }
-            </div>
-        </div>
+        <SettingsCardStrip Title="@T("Dark Mode")">
+            <Actions>
+                <div class="flex items-center gap-1">
+                    @if (SettingsVisibility.IsVisible("themes.dark-mode-active.open"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnDarkOpen" aria-label="Open dark themes">
+                            <Icon Document="@ExternalGlyph" Size="0.875rem" />
+                        </Button>
+                    }
+                    @if (SettingsVisibility.IsVisible("themes.dark-mode-active.add"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnDarkAdd" aria-label="Add dark theme">
+                            <Icon Document="@LucideIcons.Plus" Size="0.875rem" />
+                        </Button>
+                    }
+                </div>
+            </Actions>
+            @foreach (var theme in ThemePalette.DarkCards)
+            {
+                <ThemePreviewCard @key="theme.Id" Theme="@theme" Selected="@(DarkTheme == theme.Id)" Name="@T(theme.Name)" Sample="@T("Aa")" OnSelect="SelectTheme" />
+            }
+        </SettingsCardStrip>
     }
 </div>
 
@@ -207,13 +161,7 @@
     [State] int _themeRevision;
     PlatformSettings? _platformSettings;
 
-    string ThemeCardClass(ThemeCard theme)
-    {
-        string baseClass = "flex flex-col gap-[8px] w-[140px] shrink-0 p-[12px] box-border rounded-[6px] cursor-pointer";
-        return (theme.IsDark ? DarkTheme : LightTheme) == theme.Id
-            ? baseClass + " outline outline-[2px] outline-primary"
-            : baseClass;
-    }
+    const string AccentResetClass = "cursor-pointer rounded px-1 py-0.5 text-xs text-muted-foreground hover:bg-overlay/14 hover:text-foreground";
 
     void SetAppearance(string value)
     {
@@ -228,9 +176,7 @@
         get
         {
             _ = ThemeRevision;
-            return ThemePalette.SystemAccentCss() is not null
-                ? "inline-block w-[14px] h-[14px] rounded-[3px] shrink-0"
-                : "inline-block w-[14px] h-[14px] rounded-[3px] shrink-0 bg-[#9ca3af]";
+            return ThemePalette.SystemAccentCss() is not null ? string.Empty : "bg-muted-foreground/50";
         }
     }
 

@@ -1,0 +1,69 @@
+@namespace awaex.UI
+@using awaex.I18n
+
+@* 命令面板 / 会话切换 / 标签切换共用的选择器浮层：外壳材质、搜索框、Command 过滤、快捷提示行与 Esc 关闭都由这里负责。 *@
+<div class="flex flex-col p-3 @PanelClass @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    @* 自定义 Filter 命中返回恒定正分，得分相同即保持原顺序，不按相关度重排。 *@
+    <Command ShouldFilter="true" VimBindings="false" Filter="@Filter" Class="@CommandClass">
+        <CommandInput Value="@Value" ValueChanged="OnValueChanged" Placeholder="@Placeholder" Ref="_searchInput" Class="mb-2" />
+        <CommandList Class="@ListClass">@Children</CommandList>
+    </Command>
+    <div class="flex items-center gap-2 border-t border-border px-1 pt-1.5 pb-0 text-xs text-muted-foreground">
+        <KbdGroup>
+            <Kbd>↑</Kbd>
+            <Kbd>↓</Kbd>
+        </KbdGroup>
+        <text>@T("Navigate")</text>
+        <KbdGroup>
+            <Kbd>↵</Kbd>
+        </KbdGroup>
+        <text>@T("Run")</text>
+        <KbdGroup>
+            <Kbd>Esc</Kbd>
+        </KbdGroup>
+        <text>@T("Close")</text>
+    </div>
+</div>
+
+@code {
+    public string Value { get; set; } = string.Empty;
+    public Action<string>? ValueChanged { get; set; }
+    public string Placeholder { get; set; } = string.Empty;
+    public Func<string, string, double>? Filter { get; set; }
+    public string PanelClass { get; set; } = "w-105 max-w-[calc(100%_-_32px)]";
+    public string ListClass { get; set; } = "flex flex-col gap-0.5";
+    public string CommandClass { get; set; } = "h-auto gap-1 bg-transparent";
+    public Action? OnClose { get; set; }
+    public NodeList? Children { get; set; }
+
+    [State] string _language = LanguageService.Current;
+
+    readonly Ref<Element> _searchInput = new();
+
+    string T(string source) => LanguageService.Translate(source, Language);
+
+    void OnValueChanged(string? value) => ValueChanged?.Invoke(value ?? string.Empty);
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
+        Root?.RequestAfterLayout(() => _searchInput.Current?.Focus());
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
+        base.OnUnmount();
+    }
+
+    // 上下键 / Enter 留给 CommandInput 自己处理，这里只接管 Esc 关闭浮层。
+    void OnKey(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape
+            && !string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase)) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        OnClose?.Invoke();
+    }
+}

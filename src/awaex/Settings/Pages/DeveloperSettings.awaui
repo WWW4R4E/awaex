@@ -6,44 +6,43 @@
 <div class="flex flex-col gap-6">
     @if (SettingsVisibility.IsVisible("developer.diagnostics"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <text class="text-[15px] font-bold awaex-set-section-title">@T("Diagnostics")</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-                @if (SettingsVisibility.IsVisible("developer.diagnostics.log_level"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("developer.diagnostics.log_level")" data-setting-id="developer.diagnostics.log_level">
-                        <Select Value="@LogLevel" ValueChanged="SetLogLevel">
-                            <SelectTrigger Class="w-[190px] awaex-set-select">
-                                <SelectValue Placeholder="@T("选择")" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem Value="error">@T("Error")</SelectItem>
-                                <SelectItem Value="info">@T("Info")</SelectItem>
-                                <SelectItem Value="debug">@T("Debug")</SelectItem>
-                                <SelectItem Value="trace">@T("Trace")</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("developer.diagnostics.api_revision"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("developer.diagnostics.api_revision")" data-setting-id="developer.diagnostics.api_revision">
-                        <SettingsValue Value="@T("31")" Class="font-mono" />
-                    </SettingsRow>
-                }
-                @if (SettingsVisibility.IsVisible("developer.diagnostics.endpoint"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("developer.diagnostics.endpoint")" data-setting-id="developer.diagnostics.endpoint">
-                        <SettingsValue Value="@SettingsBridge.GetStatusText?.Invoke()" Class="font-mono" />
-                    </SettingsRow>
-                }
-            </div>
-            <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions">
-                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="CopyDebugInfo">@T("Copy Debug Info")</Button>
-                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OpenLogs">@T("Open logs folder…")</Button>
-            </div>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@Hint</text>
-        </div>
+        <SettingsSection Title="@T("Diagnostics")">
+            @if (SettingsVisibility.IsVisible("developer.diagnostics.log_level"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("developer.diagnostics.log_level")" data-setting-id="developer.diagnostics.log_level">
+                    <Select Value="@LogLevel" ValueChanged="SetLogLevel">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue Placeholder="@T("选择")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="error">@T("Error")</SelectItem>
+                            <SelectItem Value="info">@T("Info")</SelectItem>
+                            <SelectItem Value="debug">@T("Debug")</SelectItem>
+                            <SelectItem Value="trace">@T("Trace")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("developer.diagnostics.api_revision"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("developer.diagnostics.api_revision")" data-setting-id="developer.diagnostics.api_revision">
+                    <SettingsValue Value="@T("31")" Class="font-mono" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("developer.diagnostics.endpoint"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("developer.diagnostics.endpoint")" data-setting-id="developer.diagnostics.endpoint">
+                    <SettingsValue Value="@SettingsBridge.GetStatusText?.Invoke()" Class="font-mono" />
+                </SettingsRow>
+            }
+            <Footer>
+                <SettingsActions>
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="CopyDebugInfo">@T("Copy Debug Info")</Button>
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OpenLogs">@T("Open logs folder…")</Button>
+                </SettingsActions>
+                <SettingsHint>@Hint</SettingsHint>
+            </Footer>
+        </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("developer.protocol"))
     {
@@ -87,27 +86,26 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("developer.performance.frame_budget_ms")" data-setting-id="developer.performance.frame_budget_ms">
                     <SettingsValue Value="@SettingsStore.Format(FrameBudget, "0")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="4" Max="33" Step="1" Value="@FrameBudget" ValueChanged="SetFrameBudget" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="4" Max="33" Step="1" Value="@FrameBudget" ValueChanged="SetFrameBudget" />
                 </SettingsRow>
             }
         </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("developer.experimental"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <text class="text-[15px] font-bold awaex-set-section-title">@T("Experimental")</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-                @if (SettingsVisibility.IsVisible("developer.experimental.devtools_panel_f12"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("developer.experimental.devtools_panel_f12")" data-setting-id="developer.experimental.devtools_panel_f12">
-                        <Switch Checked="@DevTools" CheckedChanged="SetDevTools" />
-                    </SettingsRow>
-                }
-            </div>
-            <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions">
-                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ResetHints">@T("Reset local state")</Button>
-            </div>
-        </div>
+        <SettingsSection Title="@T("Experimental")">
+            @if (SettingsVisibility.IsVisible("developer.experimental.devtools_panel_f12"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("developer.experimental.devtools_panel_f12")" data-setting-id="developer.experimental.devtools_panel_f12">
+                    <Switch Checked="@DevTools" CheckedChanged="SetDevTools" />
+                </SettingsRow>
+            }
+            <Footer>
+                <SettingsActions>
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ResetHints">@T("Reset local state")</Button>
+                </SettingsActions>
+            </Footer>
+        </SettingsSection>
     }
 </div>
 

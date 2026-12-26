@@ -4,12 +4,12 @@
 
 <div class="flex h-10 items-center gap-1 rounded-4xl px-2.5 @PopupSurface.BarClass awaex-findbar" id="awaex-findbar">
     <Input Id="awaex-find-input" Class="h-7 min-w-30 bg-transparent p-1" Value="@Query" ValueChanged="HandleQueryChanged" AutoFocus="true" />
-    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="@RegexClass" @onclick="HandleRegex" aria-label="Regular expression">
-        <text class="text-[11px] leading-none font-semibold">.*</text>
-    </Button>
-    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="@CaseClass" @onclick="HandleCaseSensitive" aria-label="Match case">
-        <text class="text-[11px] leading-none font-semibold">Aa</text>
-    </Button>
+    <Toggle Pressed="@Regex" Variant="ToggleVariant.Default" Size="ToggleSize.Sm" Class="@RegexClass" @onclick="HandleRegex" aria-label="Regular expression">
+        <text class="text-xs leading-none font-semibold">.*</text>
+    </Toggle>
+    <Toggle Pressed="@CaseSensitive" Variant="ToggleVariant.Default" Size="ToggleSize.Sm" Class="@CaseClass" @onclick="HandleCaseSensitive" aria-label="Match case">
+        <text class="text-xs leading-none font-semibold">Aa</text>
+    </Toggle>
     <text class="shrink-0 text-xs text-muted-foreground tabular-nums">@Counter</text>
     <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="HandlePrevious" aria-label="Previous match">
         <Icon Document="@ChevronUpGlyph" Size="14px" />
@@ -42,13 +42,12 @@
         ? string.Empty
         : Total <= 0 ? "No results" : $"{Selected + 1}/{Total}";
 
-    string RegexClass => Regex
-        ? "awaex-findbar-toggle-active shrink-0 min-w-[22px] py-[0] px-[4px] text-muted-foreground text-accent-foreground! bg-accent "
-        : "shrink-0 min-w-[22px] py-[0] px-[4px] text-muted-foreground";
+    // 选中态的 accent 底色由 Toggle 的 Pressed 提供；这里只把 Sm 尺寸压回 24px 图标按钮，悬停沿用 Ghost 配色。
+    const string ToggleClass = "h-6 min-w-6 px-0 text-muted-foreground hover:bg-accent hover:text-accent-foreground";
 
-    string CaseClass => CaseSensitive
-        ? "awaex-findbar-toggle-active shrink-0 min-w-[22px] py-[0] px-[4px] text-muted-foreground text-accent-foreground! bg-accent "
-        : "shrink-0 min-w-[22px] py-[0] px-[4px] text-muted-foreground";
+    string RegexClass => Regex ? ToggleClass + " awaex-findbar-toggle-active" : ToggleClass;
+
+    string CaseClass => CaseSensitive ? ToggleClass + " awaex-findbar-toggle-active" : ToggleClass;
 
     void HandleQueryChanged(string value) => QueryChanged?.Invoke(value ?? string.Empty);
     void HandleNext() => Next?.Invoke();

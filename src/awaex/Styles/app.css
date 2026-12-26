@@ -31,6 +31,15 @@
   --color-window-close: #c42b1c;
   --color-window-close-foreground: #ffffff;
   --color-preview-line: #94a3b8;
+  /* 连接 / 程序状态点：代码里只写 bg-status-* 语义类。ThemePalette.Apply 按主题写入 --status-*，
+     没写（或该主题挑不到合适的颜色）时由这里的 var() 回落到默认色。 */
+  --color-status-error:   var(--status-error,   #ef4444);
+  --color-status-working: var(--status-working, #f59e0b);
+  --color-status-done:    var(--status-done,    #22c55e);
+  --color-status-idle:    var(--status-idle,    #9ca3af);
+  /* 设置页卡片底、分隔线、悬停底色的中性灰基底；透明度在工具类上给（bg-overlay/9）。
+     它是半透明叠加而不是实色，所以不能用 card / muted / accent 这些不透明令牌代替。 */
+  --color-overlay: #7f7f7f;
 }
 
 root,
@@ -71,12 +80,11 @@ body {
 }
 
 /* ── Settings pages: shared page / section / group / row primitives ──
-   All category components use these classes so the 9 settings pages stay
-   visually consistent with the reference client (dark cards + separated rows). */
+   这些 hook 被所有分类页分发渲染，样式在 app.css 一处命中（字号、聚焦）。 */
 
 .awaex-set-row[data-settings-focus="true"] {
-  margin: 4px 0;
-  padding: 10px 12px;
+  margin: calc(4px * var(--awaex-ui-scale, 1)) 0;
+  padding: calc(10px * var(--awaex-ui-scale, 1)) calc(12px * var(--awaex-ui-scale, 1));
   border-radius: 6px;
   background: rgba(127, 127, 127, 0.16);
   box-shadow: inset 2px 0 0 var(--ring), inset 0 0 0 1px var(--ring);
@@ -127,7 +135,7 @@ body {
 }
 
 .awaex-set-actions>.awaex-set-select {
-  flex: 1 1 280px;
+  flex: 1 1 calc(280px * var(--awaex-ui-scale, 1));
   width: auto;
 }
 
@@ -200,7 +208,6 @@ body {
 }
 
 /* Sidebar text size (interface.sidebar_text_size). */
-[data-awaex-settings="true"] .awaex-sidebar-row,
 [data-awaex-settings="true"] .awaex-session-window,
 [data-awaex-settings="true"] .awaex-session-header {
   font-size: var(--awaex-sidebar-text-size, 12px);
@@ -266,8 +273,6 @@ body {
   top: 6px;
   bottom: auto;
 }
-
-
 
 /* Adaptive palette: active pane edges follow the theme's primary accent. */
 [data-awaex-theme-adaptive="true"] .awaex-terminal-pane-focused,

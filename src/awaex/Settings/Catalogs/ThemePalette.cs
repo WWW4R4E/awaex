@@ -41,6 +41,20 @@ public static class ThemePalette
   public const string VarTintRgb = "--awaex-theme-tint-rgb";
   // 主题卡片自身的强调色，不受自定义/系统强调色覆盖影响。
   public const string VarThemeDefaultAccent = "--awaex-theme-default-accent";
+  // 连接 / 程序状态色：app.css 的 --color-status-* 读它们，没写时由那边的 var() 回落默认色。
+  public const string VarStatusError = "--status-error";
+  public const string VarStatusWorking = "--status-working";
+  public const string VarStatusDone = "--status-done";
+  public const string VarStatusIdle = "--status-idle";
+
+  // 状态色的目标色相：error 红、working 琥珀、done 绿。
+  public const double HueStatusError = 0;
+  public const double HueStatusWorking = 40;
+  public const double HueStatusDone = 130;
+  const double MaxStatusHueDistance = 40;
+  // HSV 饱和度下限；不用 HSL 是因为它会把偏白的暖灰也算成高饱和。
+  const double MinStatusSaturation = 0.25;
+  const double MinStatusContrast = 3.0;
 
   public const string KeyAppearance = "themes.appearance";
   public const string KeyLightTheme = "themes.light_theme";
@@ -267,6 +281,13 @@ public static class ThemePalette
       el.SetStyleOverride("--sidebar-ring", accent);
       el.SetStyleOverride("--chart-1", accent);
 
+      // 状态色跟随主题：idle 就是弱化前景色；其余按色相从 16 色里挑，挑不到不写、回落默认色。
+      el.SetStyleOverride(VarStatusIdle, card.MutedForeground);
+      var scheme = SchemeOf(card.Id);
+      ApplyStatusColor(el, VarStatusError, scheme?.Colors, card.Background, HueStatusError);
+      ApplyStatusColor(el, VarStatusWorking, scheme?.Colors, card.Background, HueStatusWorking);
+      ApplyStatusColor(el, VarStatusDone, scheme?.Colors, card.Background, HueStatusDone);
+
       el.SetAttributeOverride(AttrThemeId, card.Id);
       el.SetAttributeOverride(AttrTint, Bool(tint));
       el.SetAttributeOverride(AttrAdaptive, Bool(adaptive));
@@ -277,6 +298,75 @@ public static class ThemePalette
     }
     catch { }
   }
+
+  // 从主题 16 色里挑与目标色相最接近、且在背景上看得清的一色，挑不到返回 null。
+  // 不按 base16 槽位取：各家主题的槽位含义并不统一（Tokyo Night 的 Base08 是淡紫、红色在 Base0F；
+  // Rosé Pine 的 Base08 是粉色、Base0B 是暗青），按色相挑才稳。
+  public static string? PickStatusColor(IReadOnlyList<string> colors, string background, double targetHue)
+  {
+    if (!CommonSettings.TryParseHexRgb(background, out var bg)) return null;
+    double backgroundLuminance = RelativeLuminance(bg);
+    string? best = null;
+    double bestHue = double.MaxValue, bestContrast = -1;
+    foreach (var color in colors)
+    {
+      if (!CommonSettings.TryParseHexRgb(color, out var rgb)) continue;
+      var (hue, saturation) = Hsv(rgb);
+      double distance = HueDistance(hue, targetHue);
+      if (distance > MaxStatusHueDistance || saturation < MinStatusSaturation) continue;
+      double contrast = ContrastRatio(RelativeLuminance(rgb), backgroundLuminance);
+      if (contrast < MinStatusContrast) continue;
+      if (distance < bestHue - 1e-9 || (Math.Abs(distance - bestHue) <= 1e-9 && contrast > bestContrast))
+      {
+        best = string.Create(CultureInfo.InvariantCulture, $"#{rgb.R:X2}{rgb.G:X2}{rgb.B:X2}");
+        bestHue = distance;
+        bestContrast = contrast;
+      }
+    }
+    return best;
+  }
+
+  // 挑不到要显式清掉内联变量，否则切主题后上一个主题的取值会残留。
+  static void ApplyStatusColor(Element el, string variable, IReadOnlyList<string>? colors, string background, double targetHue)
+    => el.SetStyleOverride(variable, colors is null ? null : PickStatusColor(colors, background, targetHue));
+
+  static Base16Scheme? SchemeOf(string id)
+  {
+    foreach (var scheme in Base16Schemes.All)
+      if (scheme.Id == id) return scheme;
+    return null;
+  }
+
+  static (double Hue, double Saturation) Hsv((byte R, byte G, byte B) rgb)
+  {
+    double r = rgb.R / 255.0, g = rgb.G / 255.0, b = rgb.B / 255.0;
+    double max = Math.Max(r, Math.Max(g, b));
+    double delta = max - Math.Min(r, Math.Min(g, b));
+    if (delta <= 0) return (0, 0);
+    double hue = max == r ? 60 * (((g - b) / delta) % 6)
+      : max == g ? 60 * ((b - r) / delta + 2)
+      : 60 * ((r - g) / delta + 4);
+    if (hue < 0) hue += 360;
+    return (hue, delta / max);
+  }
+
+  static double HueDistance(double a, double b)
+  {
+    double distance = Math.Abs(a - b) % 360;
+    return distance > 180 ? 360 - distance : distance;
+  }
+
+  // WCAG 相对亮度与对比度；通道先做 sRGB 线性化，不能直接拿 0..255 加权。
+  static double RelativeLuminance((byte R, byte G, byte B) rgb)
+    => 0.2126 * Linear(rgb.R) + 0.7152 * Linear(rgb.G) + 0.0722 * Linear(rgb.B);
+
+  static double Linear(byte channel)
+  {
+    double c = channel / 255.0;
+    return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+  }
+
+  static double ContrastRatio(double a, double b) => (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
 
   // 平台上报的系统强调色 CSS 值，不可用时返回 null；
   // 预览与实际应用到的 --primary 共用此处结果。

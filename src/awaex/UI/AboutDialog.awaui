@@ -1,16 +1,15 @@
 @namespace awaex.UI
 @using awaex.I18n
 
-<div class="relative flex w-full max-w-[380px] flex-col items-center gap-2 p-6 text-center @PopupSurface.SurfaceClass" @onclick="PopupSurface.StopClick">
+<div class="relative flex w-full max-w-95 flex-col items-center gap-2 p-6 text-center @PopupSurface.SurfaceClass" @onclick="PopupSurface.StopClick">
     <img src="@AppIcon.ImageSource" class="size-16 object-contain" alt="awaex" />
-    <text class="text-[22px] leading-tight font-semibold">awaex</text>
-    <text class="text-[13px] text-muted-foreground">@VersionText</text>
-    <text class="w-full truncate text-[11px] text-muted-foreground" title="@AppInstallInfo.Location">@AppInstallInfo.Location</text>
+    <text class="text-2xl leading-tight font-semibold">awaex</text>
+    <text class="text-sm text-muted-foreground">@VersionText</text>
+    <text class="w-full truncate text-xs text-muted-foreground" title="@AppInstallInfo.Location">@AppInstallInfo.Location</text>
     <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Class="mt-2" @onclick="OnCheckUpdatesClick"><text class="leading-none">@T("Check for Updates")</text></Button>
 </div>
 
 @code {
-    public Action? OnClose { get; set; }
     public Action? OnCheckUpdates { get; set; }
 
     [State] string _language = LanguageService.Current;
@@ -36,6 +35,4 @@
     }
 
     void OnCheckUpdatesClick() => OnCheckUpdates?.Invoke();
-
-    void OnServiceLanguageChanged(string id) => Language = id;
 }

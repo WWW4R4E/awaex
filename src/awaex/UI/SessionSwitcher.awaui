@@ -1,42 +1,36 @@
 @namespace awaex.UI
 @using awaex.Commands
 
-@* 会话切换弹层：上下键 / Enter 由 Command 接管，数字键与 Escape 走 Root 级 PreviewKeyDown，由 MainPage 的定位遮罩容器承载。 *@
+@* 会话切换弹层：外壳、搜索、上下键 / Enter / Escape 交给 CommandPicker，数字键直选走 Root 级 PreviewKeyDown。 *@
 @{
     var visible = Filter(Query);
 }
-<div class="flex flex-col w-[420px] max-w-[calc(100%_-_32px)] max-h-[70%] overflow-hidden mr-[12px] p-[12px] @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-    @* 自定义 Filter 命中返回恒定正分，得分相同即保持原顺序，不按相关度重排。 *@
-    <Command ShouldFilter="true" VimBindings="false" Filter="RowFilter" Class="h-auto min-h-0 gap-[8px] bg-transparent [&_[data-slot=command-input-wrapper]]:border-b-0 [&_[data-slot=command-input-wrapper]]:px-[0]">
-        <CommandInput Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Filter or create…" Ref="_searchInput" Class="box-border h-[38px] w-full rounded-[6px] border border-foreground/14 bg-background/45 px-[12px] py-[0] text-sm focus:border-foreground/28 focus:outline-none" />
-        <CommandList Class="flex max-h-none min-h-0 flex-1 flex-col gap-[2px]">
-            @foreach (var s in visible)
+<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Filter or create…" PanelClass="w-105 max-w-[calc(100%_-_32px)]" Filter="RowFilter" OnClose="@OnClose">
+    @foreach (var s in visible)
+    {
+        @* Value 用换行拼接 Label 与 Id，过滤时逐行匹配。 *@
+        <CommandItem @key="s.Id" Value="@(s.Label + "\n" + s.Id)" Class="@RowClass" OnSelect="_ => Select(s.Id)">
+            <text class="min-w-0 flex-1 truncate">@(s.Label ?? string.Empty)</text>
+            @if (IsCurrent(s.Id))
             {
-                @* Value 用换行拼接 Label 与 Id，过滤时逐行匹配。 *@
-                <CommandItem @key="s.Id" Value="@(s.Label + "\n" + s.Id)" Class="@RowClass" OnSelect="_ => Select(s.Id)">
-                    <text class="min-w-0 flex-1 truncate">@(s.Label ?? string.Empty)</text>
-                    @if (IsCurrent(s.Id))
-                    {
-                        <Icon Document="@LucideIcons.Check" Size="16px" Class="shrink-0 text-muted-foreground" />
-                    }
-                </CommandItem>
+                <Icon Document="@LucideIcons.Check" Size="16px" Class="shrink-0 text-muted-foreground" />
             }
-            @if (visible.Count == 0)
-            {
-                <text class="block px-[12px] py-[14px] text-[13px] text-muted-foreground">@EmptyTextOf(Query)</text>
-            }
-            <CommandSeparator Class="mx-[4px] my-[6px] h-px bg-foreground/12" />
-            @* 末尾固定的 "New Session" 行：ForceMount 让它在任何过滤词下都保留。 *@
-            <CommandItem @key="@("awaex-switcher-new")" ForceMount="true" Class="@RowClass" OnSelect="_ => NewSession()">
-                <text class="min-w-0 flex-1 truncate">@NewSessionTitleOf(visible.Count, Query)</text>
-                @if (NewSessionShortcut.Length > 0)
-                {
-                    <text class="shrink-0 rounded-[5px] border border-foreground/10 bg-foreground/10 px-[7px] py-[3px] text-[11px] leading-[1.2] whitespace-nowrap text-muted-foreground">@NewSessionShortcut</text>
-                }
-            </CommandItem>
-        </CommandList>
-    </Command>
-</div>
+        </CommandItem>
+    }
+    @if (visible.Count == 0)
+    {
+        <text class="block px-3 py-3.5 text-sm text-muted-foreground">@EmptyTextOf(Query)</text>
+    }
+    <CommandSeparator Class="mx-1 my-1.5 h-px bg-foreground/12" />
+    @* 末尾固定的 "New Session" 行：ForceMount 让它在任何过滤词下都保留。 *@
+    <CommandItem @key="@("awaex-switcher-new")" ForceMount="true" Class="@RowClass" OnSelect="_ => NewSession()">
+        <text class="min-w-0 flex-1 truncate">@NewSessionTitleOf(visible.Count, Query)</text>
+        @if (NewSessionShortcut.Length > 0)
+        {
+            <Kbd>@NewSessionShortcut</Kbd>
+        }
+    </CommandItem>
+</CommandPicker>
 
 @code {
     public IReadOnlyList<RexSessionEntryInfo> Sessions { get; set; } = [];
@@ -51,12 +45,10 @@
 
     [State] string _query = string.Empty;
 
-    readonly Ref<Element> _searchInput = new();
-
     [Computed] string NewSessionShortcut => ShortcutOf("session.new");
 
-    // Command 行沿用原行高与悬停态；选中行只加粗，覆盖 CommandItem 默认的 accent 选中态。
-    const string RowClass = "min-h-[40px] cursor-pointer gap-[10px] rounded-[6px] px-[12px] py-[8px] hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-transparent data-[selected=true]:font-semibold data-[selected=true]:text-popover-foreground";
+    // 与命令面板同一套行高亮：悬停 / 键盘选中的行都用同一底色，覆盖 CommandItem 默认的 accent 选中态。
+    const string RowClass = "min-h-10 cursor-pointer gap-2.5 rounded-md px-3 py-2 hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-foreground/12 data-[selected=true]:font-semibold data-[selected=true]:text-popover-foreground";
 
     // 作为 Command.Filter 使用：文本是 "Label\nId"，命中返回恒定正分，否则 -1（保持原顺序）。
     static double RowFilter(string text, string search)
@@ -127,7 +119,7 @@
         => (id?.Length ?? 0) > 0
         && string.Equals(id ?? string.Empty, CurrentSessionId ?? string.Empty, StringComparison.Ordinal);
 
-    void OnQueryChanged(string? value) => Query = value ?? string.Empty;
+    void OnQueryChanged(string value) => Query = value;
 
     void Select(string? id)
     {
@@ -157,8 +149,6 @@
         base.OnMount();
         // Root-level capture keeps the switcher keyboard-first regardless of element focus.
         if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
-        // 上下键 / Enter 现在由 CommandInput 处理，所以打开时必须把焦点放进搜索框。
-        Root?.RequestAfterLayout(() => _searchInput.Current?.Focus());
     }
 
     protected override void OnUnmount()
@@ -170,22 +160,12 @@
     // 已处理的按键一律吞掉，避免继续传给终端或全局快捷键。
     void OnKey(KeyEvent e)
     {
-        switch (e.PhysicalKey)
+        // Escape / 上下键 / Enter 分别由 CommandPicker 与 CommandInput 处理，这里只接数字键直选。
+        if (e.PhysicalKey is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit9)
         {
-            // 上下键与 Enter 不在这里处理：留给 CommandInput，否则预览阶段截断后组件收不到。
-            case PhysicalKey.Escape:
-                e.PreventDefault();
-                e.StopPropagation();
-                OnClose?.Invoke();
-                break;
-            default:
-                if (e.PhysicalKey is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit9)
-            {
-                e.PreventDefault();
-                e.StopPropagation();
-                SelectByNumber((int)(e.PhysicalKey - PhysicalKey.Digit1) + 1);
-            }
-            break;
+            e.PreventDefault();
+            e.StopPropagation();
+            SelectByNumber((int)(e.PhysicalKey - PhysicalKey.Digit1) + 1);
         }
     }
 }

@@ -8,13 +8,13 @@
 <div class="@CardClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
     @if (groups.Count == 0)
     {
-        <text class="block p-[16px] text-[13px] text-muted-foreground">No programs are working or waiting.</text>
+        <text class="block p-4 text-sm text-muted-foreground">No programs are working or waiting.</text>
     }
     else
     {
         @foreach (var group in groups)
         {
-            <div @key="group.Tone" class="[&+.awaex-act-group]:mt-[6px] awaex-act-group">
+            <div @key="group.Tone" class="[&+.awaex-act-group]:mt-1.5 awaex-act-group">
                 <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
                     <text class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">@group.Label</text>
                     <text class="text-xs text-muted-foreground tabular-nums">@group.Rows.Count</text>
@@ -47,11 +47,11 @@
     public Action? OnClose { get; set; }
 
     [Computed] string CardClass => InSidebar
-        ? "awaex-act-card-sidebar w-[320px] max-w-[calc(100%_-_32px)] max-h-[70%] overflow-y-auto ml-auto mr-[12px] p-[8px] w-full! max-w-[none]! max-h-full! m-[0]! py-[8px]! px-[4px]! border-0! rounded-none! shadow-none! bg-transparent"
-        : "w-[320px] max-w-[calc(100%_-_32px)] max-h-[70%] overflow-y-auto ml-auto mr-[12px] p-[8px] " + PopupSurface.SurfaceClass;
+        ? "awaex-act-card-sidebar w-80 max-w-[calc(100%_-_32px)] max-h-[70%] overflow-y-auto ml-auto mr-3 p-2 w-full! max-w-[none]! max-h-full! m-[0]! py-2! px-1! border-0! rounded-none! shadow-none! bg-transparent"
+        : "w-80 max-w-[calc(100%_-_32px)] max-h-[70%] overflow-y-auto ml-auto mr-3 p-2 " + PopupSurface.SurfaceClass;
 
     // 点击行是一次性的"聚焦窗口"动作，所以用 Ghost 按钮；类名把默认按钮尺寸换回行布局，悬停沿用浮层材质。
-    const string RowClass = "h-auto w-full min-h-[44px] cursor-pointer justify-start gap-[10px] rounded-[8px] px-[10px] py-[6px] text-left font-normal whitespace-normal hover:bg-foreground/12 hover:text-popover-foreground";
+    const string RowClass = "h-auto w-full min-h-11 cursor-pointer justify-start gap-2.5 rounded-lg px-2.5 py-1.5 text-left font-normal whitespace-normal hover:bg-foreground/12 hover:text-popover-foreground";
 
     string DotClass(string tone)
         => ProgramStatusCatalog.DotClass(tone, awaex.Settings.NotificationSettings.AnimateBlockedTabs);

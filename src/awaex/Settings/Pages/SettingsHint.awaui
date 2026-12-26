@@ -1,0 +1,13 @@
+@* 设置页说明文字：分组或行下方的弱化提示，字号由 app.css 的 .awaex-set-hint 随界面缩放。 *@
+
+@namespace awaex.Settings.Pages
+
+<text class="awaex-set-hint text-xs text-muted-foreground @Class" @attributes="Rest">@Children</text>
+
+@code {
+    public string? Class { get; set; }
+    public NodeList? Children { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+}

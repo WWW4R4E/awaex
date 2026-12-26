@@ -84,6 +84,15 @@ Windows:
 
 其余终端按键直接转发给 Rex，服务端 `init.lua` 的单键绑定优先于本地快捷键。
 
+## 已知问题
+
+### AwAUI `Command` 重渲染后选中项丢失、↑/↓/Enter 失效
+
+- 影响版本：AwAUI 0.3.24（升级后请重新验证）。
+- 现象：`Command` 的父组件重渲染（`children` 用相同 key、相同内容重建）后，列表的 `data-selected` 被清空，随后 ↑/↓ 不再移动选中项，Enter 不再触发 `OnSelect`，只剩外层处理的 Esc 有效。命令面板、会话切换器、标签浮窗都基于 `Command`，重渲染时会出现选中消失与键盘失效。
+- 复现：根目录 `awaui-command-rerender-repro.cs`，运行 `dotnet run awaui-command-rerender-repro.cs`。
+- 状态：已反馈给 AwAUI 上游；修复前，awaex 侧已对 `session.view` 心跳广播做内容去重，避免内容未变时触发重渲染。
+
 ## 图标
 
 侧栏和标签页的程序图标默认使用项目内置的 [MacTahoe Icon Theme](https://github.com/vinceliuice/MacTahoe-icon-theme) 精选图标集（`src/awaex/Assets/icons/MacTahoe/apps/`，仅含 CLI / 终端与开发工具相关图标及其别名映射，以控制产物体积）。这些图标来自 vinceliuice 的 MacTahoe Icon Theme，按 GPL-3.0 许可分发，原始许可与作者信息见同目录下的 `COPYING` 和 `AUTHORS`。

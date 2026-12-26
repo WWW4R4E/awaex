@@ -1,0 +1,172 @@
+@namespace awaex.UI
+@using awaex.Commands
+@using awaex.Windowing
+
+@* 标签浮窗 / Go to tab：列出所有会话的全部标签，搜索与上下键 / Enter / Escape 交给 CommandPicker，数字键直选走 Root 级 PreviewKeyDown。 *@
+@{
+    var entries = BuildEntries();
+}
+<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Go to tab…" PanelClass="w-105 max-w-[calc(100%_-_32px)]" Filter="RowFilter" OnClose="@OnClose">
+    @foreach (var e in entries)
+    {
+        @* Value 用换行拼接标签与会话文字，过滤时逐行匹配。 *@
+        <CommandItem @key="e.Key" Value="@e.FilterValue" Class="@RowClass" OnSelect="_ => Select(e)">
+            <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                <text class="shrink-0 font-mono text-sm text-muted-foreground">&gt;_</text>
+                <text class="min-w-0 truncate text-sm">@e.Main</text>
+                @if (e.Caption.Length > 0)
+                {
+                    <text class="shrink-0 text-xs text-muted-foreground">@e.Caption</text>
+                }
+            </div>
+            @if (e.IsCurrent)
+            {
+                <text class="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">Current</text>
+            }
+        </CommandItem>
+    }
+    @if (entries.Count == 0)
+    {
+        <text class="block px-3 py-3.5 text-sm text-muted-foreground">@EmptyTextOf(Query)</text>
+    }
+</CommandPicker>
+
+@code {
+    sealed record Entry(string Key, string SessionId, string WindowId, string Main, string Caption, string FilterValue, bool IsCurrent);
+
+    // 侧栏同款会话分组逻辑：当前会话优先用实时 Windows 列表，其余用条目自带的窗口列表。
+    public IReadOnlyList<RexSessionEntryInfo> Sessions { get; set; } = [];
+
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+
+    public string CurrentSessionId { get; set; } = string.Empty;
+
+    public string ActiveWindowId { get; set; } = string.Empty;
+
+    public Action<string, string>? OnSelect { get; set; }
+
+    public Action? OnClose { get; set; }
+
+    [State] string _query = string.Empty;
+
+    // 与命令面板同一套行高亮：悬停 / 键盘选中的行都用同一底色，覆盖 CommandItem 默认的 accent 选中态。
+    const string RowClass = "min-h-10 cursor-pointer gap-2.5 rounded-md px-3 py-2 hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-foreground/12 data-[selected=true]:font-semibold data-[selected=true]:text-popover-foreground";
+
+    IReadOnlyList<Entry> BuildEntries()
+    {
+        var sessions = Sessions ?? [];
+        var currentWindows = Windows ?? [];
+        var currentSessionId = CurrentSessionId ?? string.Empty;
+        var activeWindowId = ActiveWindowId ?? string.Empty;
+        var q = (Query ?? string.Empty).Trim();
+        var entries = new List<Entry>();
+        var hasCurrent = false;
+        foreach (var s in sessions)
+        {
+            if (s is null) continue;
+            bool isSessionCurrent = string.Equals(s.Id, currentSessionId, StringComparison.Ordinal);
+            if (isSessionCurrent) hasCurrent = true;
+            IReadOnlyList<RexWindowInfo> rows = isSessionCurrent && currentWindows.Count > 0
+                ? currentWindows
+                : s.Windows ?? [];
+            if (rows.Count == 0 && s.Windows is not null) continue;
+            string caption = string.IsNullOrEmpty(s.Label) ? s.Id : s.Label;
+            foreach (var w in rows)
+            {
+                if (w is null) continue;
+                string main = WindowPresentation.TitleParts(w).Main;
+                bool isCurrent = isSessionCurrent && string.Equals(w.Id, activeWindowId, StringComparison.Ordinal);
+                var filterValue = main + "\n" + caption + "\n" + w.Id;
+                if (q.Length == 0 || MatchesFilter(filterValue, q))
+                    entries.Add(new Entry(s.Id + ":" + w.Id, s.Id, w.Id, main, caption, filterValue, isCurrent));
+            }
+        }
+        if (!hasCurrent)
+        {
+            // 当前会话尚未出现在会话列表时补上，保证至少能回到当前窗口。
+            foreach (var w in currentWindows)
+            {
+                if (w is null) continue;
+                string main = WindowPresentation.TitleParts(w).Main;
+                bool isCurrent = string.Equals(w.Id, activeWindowId, StringComparison.Ordinal);
+                var filterValue = main + "\n" + w.Id;
+                if (q.Length == 0 || MatchesFilter(filterValue, q))
+                    entries.Add(new Entry(currentSessionId + ":" + w.Id, currentSessionId, w.Id, main, string.Empty, filterValue, isCurrent));
+            }
+        }
+        return entries;
+    }
+
+    // 作为 Command.Filter 使用：文本按行拼接主标题、会话名与 id，命中返回恒定正分，否则 -1（保持原顺序）。
+    static double RowFilter(string text, string search)
+    {
+        var q = search.Trim();
+        if (q.Length == 0) return 1;
+        return MatchesFilter(text, q) ? 1 : -1;
+    }
+
+    static bool MatchesFilter(string text, string q)
+    {
+        foreach (var line in text.Split('\n'))
+            if (line.Contains(q, StringComparison.OrdinalIgnoreCase) || IsSubsequence(q, line)) return true;
+        return false;
+    }
+
+    static bool IsSubsequence(string q, string text)
+    {
+        int at = 0;
+        foreach (var ch in text)
+        {
+            if (at >= q.Length) return true;
+            if (char.ToLowerInvariant(ch) == char.ToLowerInvariant(q[at])) at++;
+        }
+        return at >= q.Length;
+    }
+
+    static string EmptyTextOf(string? query)
+    {
+        var q = query?.Trim() ?? string.Empty;
+        return q.Length == 0 ? "No tabs yet" : "No tabs match \"" + q + "\"";
+    }
+
+    void OnQueryChanged(string value) => Query = value;
+
+    void Select(Entry entry)
+    {
+        OnSelect?.Invoke(entry.SessionId, entry.WindowId);
+        OnClose?.Invoke();
+    }
+
+    // 数字键按可见顺序直接选中：自定义 Filter 不重排，所以本地过滤结果与 Command 的显示顺序一致。
+    void SelectByNumber(int number)
+    {
+        var rows = BuildEntries();
+        var index = number - 1;
+        if (index < 0 || index >= rows.Count) return;
+        Select(rows[index]);
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        // Root-level capture keeps the switcher keyboard-first regardless of element focus.
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
+        base.OnUnmount();
+    }
+
+    // Escape / 上下键 / Enter 分别由 CommandPicker 与 CommandInput 处理，这里只接数字键直选。
+    void OnKey(KeyEvent e)
+    {
+        if (e.PhysicalKey is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit9)
+        {
+            e.PreventDefault();
+            e.StopPropagation();
+            SelectByNumber((int)(e.PhysicalKey - PhysicalKey.Digit1) + 1);
+        }
+    }
+}

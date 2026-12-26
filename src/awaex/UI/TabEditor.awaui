@@ -1,7 +1,7 @@
 @namespace awaex.UI
 
 @* 窗口标签编辑器：重命名 / 关闭 / 关闭其他 / 上下移动。Root 级 Escape 关闭弹层。 *@
-<div class="flex flex-col gap-2 w-[520px] @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+<div class="flex flex-col gap-2 w-130 @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
     <div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
         @if (Windows is not null)
         {
@@ -22,7 +22,7 @@
         }
         @if (Windows is null || Windows.Count == 0)
         {
-            <text class="block px-[12px] py-[14px] text-[13px] text-muted-foreground">No windows in this session.</text>
+            <text class="block px-3 py-3.5 text-sm text-muted-foreground">No windows in this session.</text>
         }
     </div>
 </div>
@@ -71,8 +71,8 @@
     }
 
     string RowClass(string windowId) => string.Equals(windowId, ActiveWindowId, StringComparison.Ordinal)
-        ? "awaex-tabedit-row flex-col items-stretch gap-[8px] cursor-default [&_input]:w-full [&_input]:box-border hover:bg-foreground/12 hover:text-popover-foreground font-semibold"
-        : "awaex-tabedit-row flex-col items-stretch gap-[8px] cursor-default [&_input]:w-full [&_input]:box-border hover:bg-foreground/12 hover:text-popover-foreground";
+        ? "awaex-tabedit-row flex-col items-stretch gap-2 cursor-default [&_input]:w-full [&_input]:box-border hover:bg-foreground/12 hover:text-popover-foreground font-semibold"
+        : "awaex-tabedit-row flex-col items-stretch gap-2 cursor-default [&_input]:w-full [&_input]:box-border hover:bg-foreground/12 hover:text-popover-foreground";
 
     // 优先显示未提交的草稿，否则回退到侧栏/标签当前显示的名称。
     string DraftOf(string windowId)

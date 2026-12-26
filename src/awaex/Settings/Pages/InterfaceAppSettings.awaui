@@ -15,7 +15,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.animation.animation_speed_multiplier")" data-setting-id="interface.animation.animation_speed_multiplier">
                     <SettingsValue Value="@AnimationSpeedMultiplier.ToString("0.00")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="3" Step="0.05" Value="@AnimationSpeedMultiplier" ValueChanged="SetAnimationSpeedMultiplier" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="3" Step="0.05" Value="@AnimationSpeedMultiplier" ValueChanged="SetAnimationSpeedMultiplier" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("interface.animation.show_cursor_trail_in_inputs"))
@@ -32,25 +32,20 @@
         <SettingsSection Title="@T("Rendering")">
             @if (SettingsVisibility.IsVisible("interface.rendering.preferred_gpu_driver"))
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="interface.rendering.preferred_gpu_driver">
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("interface.rendering.preferred_gpu_driver")</text>
-                        <text class="text-xs text-muted-foreground awaex-set-hint">@TFormat("Auto uses {0}. Restart awaex to change the rendering backend.", GpuDriverOptions.AutoBackend)</text>
-                    </div>
-                    <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                        <Select Value="@PreferredGpuDriver" ValueChanged="SetPreferredGpuDriver">
-                            <SelectTrigger Class="w-[190px] awaex-set-select">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                @foreach (var driver in GpuDriverOptions.Supported)
-                                {
-                                    <SelectItem @key="driver" Value="@driver">@T(driver)</SelectItem>
-                                }
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
+                <SettingsStackedRow Label="@SettingsLabels.Label("interface.rendering.preferred_gpu_driver")" data-setting-id="interface.rendering.preferred_gpu_driver">
+                    <Hint><SettingsHint>@TFormat("Auto uses {0}. Restart awaex to change the rendering backend.", GpuDriverOptions.AutoBackend)</SettingsHint></Hint>
+                    <Select Value="@PreferredGpuDriver" ValueChanged="SetPreferredGpuDriver">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            @foreach (var driver in GpuDriverOptions.Supported)
+                            {
+                                <SelectItem @key="driver" Value="@driver">@T(driver)</SelectItem>
+                            }
+                        </SelectContent>
+                    </Select>
+                </SettingsStackedRow>
             }
             @if (SettingsVisibility.IsVisible("interface.rendering.enable_vsync"))
             {
@@ -62,7 +57,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.rendering.max_fps")" data-setting-id="interface.rendering.max_fps">
                     <SettingsValue Value="@MaxFps.ToString("0")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="240" Step="10" Value="@MaxFps" ValueChanged="SetMaxFps" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="240" Step="10" Value="@MaxFps" ValueChanged="SetMaxFps" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("interface.rendering.use_backdrop_blur"))
@@ -87,7 +82,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.sounds.sound_volume")" data-setting-id="interface.sounds.sound_volume">
                     <SettingsValue Value="@SoundVolume.ToString("0.00")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@SoundVolume" ValueChanged="SetSoundVolume" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@SoundVolume" ValueChanged="SetSoundVolume" />
                 </SettingsRow>
             }
         </SettingsSection>
@@ -105,7 +100,7 @@
                         <Kbd>@ShortcutExtra</Kbd>
                     }
                     <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Icon" @onclick="AddShortcut" aria-label="添加快捷方式">
-                        <Icon Document="@LucideIcons.Plus" Size="16px" />
+                        <Icon Document="@LucideIcons.Plus" Size="1rem" />
                     </Button>
                 </SettingsRow>
             }
@@ -113,7 +108,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.host")" data-setting-id="interface.quick-terminal.host">
                     <Select Value="@QuickTerminalHost" ValueChanged="SetQuickTerminalHost">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -127,7 +122,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.open_on")" data-setting-id="interface.quick-terminal.open_on">
                     <Select Value="@QuickTerminalOpenOn" ValueChanged="SetQuickTerminalOpenOn">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -142,7 +137,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.pin_to")" data-setting-id="interface.quick-terminal.pin_to">
                     <Select Value="@QuickTerminalPinTo" ValueChanged="SetQuickTerminalPinTo">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -159,7 +154,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.toolbar")" data-setting-id="interface.quick-terminal.toolbar">
                     <Select Value="@QuickTerminalToolbar" ValueChanged="SetQuickTerminalToolbar">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -190,20 +185,22 @@
         <SettingsSection Title="@T("App")">
             @if (SettingsVisibility.IsVisible("interface.app.app_icon"))
             {
-                <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="interface.app.app_icon">
-                    <div class="flex flex-col gap-3">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("interface.app.app_icon")</text>
-                        <div class="flex gap-[12px] overflow-x-auto px-[4px] pt-[4px] pb-[10px]">
-                            @foreach (var icon in AppIconOptions)
-                            {
-                                <div @key="icon" class="@AppIconCardClass(icon)" @onclick="() => SelectAppIcon(icon)">
-                                    <Icon Document="@SettingsIcons.Terminal" Size="20px" />
-                                    <text class="text-xs whitespace-nowrap text-muted-foreground awaex-set-theme-name">@icon</text>
-                                </div>
-                            }
+                <SettingsStackedRow data-setting-id="interface.app.app_icon" ControlClass="hidden!">
+                    <Leading>
+                        <div class="flex flex-col gap-3">
+                            <text class="text-sm awaex-set-label">@SettingsLabels.Label("interface.app.app_icon")</text>
+                            <SettingsCardStrip>
+                                @foreach (var icon in AppIconOptions)
+                                {
+                                    <SettingsChoiceCard @key="icon" Selected="@(icon == AppIcon)" aria-label="@icon" @onclick="() => SelectAppIcon(icon)">
+                                        <Icon Document="@SettingsIcons.Terminal" Size="1.25rem" />
+                                        <text class="text-xs whitespace-nowrap text-muted-foreground awaex-set-theme-name">@icon</text>
+                                    </SettingsChoiceCard>
+                                }
+                            </SettingsCardStrip>
                         </div>
-                    </div>
-                </div>
+                    </Leading>
+                </SettingsStackedRow>
             }
             @if (SettingsVisibility.IsVisible("interface.app.show_tray_icon"))
             {
@@ -376,10 +373,6 @@
         HideDuringScreenSharing = value;
         SettingsStore.SetBool("interface.quick_terminal_hide_during_screen_sharing", value);
     }
-
-    string AppIconCardClass(string icon) => icon == AppIcon
-        ? "flex flex-col gap-[8px] w-[140px] shrink-0 p-[12px] box-border rounded-[6px] cursor-pointer outline outline-[2px] outline-primary"
-        : "flex flex-col gap-[8px] w-[140px] shrink-0 p-[12px] box-border rounded-[6px] cursor-pointer";
 
     void SelectAppIcon(string icon)
     {

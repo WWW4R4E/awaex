@@ -1134,16 +1134,28 @@ public sealed class SessionController : IDisposable
       TitleChanged?.Invoke(title);
     }));
 
+  RexSessionInfo? _lastViewInfo;
+
   void OnClientViewChanged(RexSessionInfo info) =>
     Enqueue(new WorkItem(null, null, false, () =>
     {
       if (!string.IsNullOrEmpty(info.SessionId)) CurrentSessionId = info.SessionId;
       ApplySessionView(info);
+      // 心跳重复广播同样的视图时不要触发 ViewChanged：MainPage 会重建状态树，害得浮窗里选中的项被重置、列表闪烁。
+      if (SessionViewComparison.Same(_lastViewInfo, info)) return;
+      _lastViewInfo = info;
       ViewChanged?.Invoke(info);
     }));
 
+  IReadOnlyList<RexSessionEntryInfo>? _lastSessionList;
+
   void OnClientSessionListChanged(IReadOnlyList<RexSessionEntryInfo> sessions) =>
-    Enqueue(new WorkItem(null, null, false, () => SessionListChanged?.Invoke(sessions)));
+    Enqueue(new WorkItem(null, null, false, () =>
+    {
+      if (SessionViewComparison.SameSessions(_lastSessionList, sessions)) return;
+      _lastSessionList = sessions;
+      SessionListChanged?.Invoke(sessions);
+    }));
 
   void OnClientHostListChanged(IReadOnlyList<RexHostInfo> hosts) =>
     Enqueue(new WorkItem(null, null, false, () => HostListChanged?.Invoke(hosts)));

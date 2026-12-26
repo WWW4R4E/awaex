@@ -1,28 +1,27 @@
 @namespace awaex.Settings.Pages
 
 <div class="flex flex-col gap-6">
-    <div class="flex flex-col gap-[10px]">
-        <text class="text-[15px] font-bold awaex-set-section-title">@L("settings.language.section")</text>
-        <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-            <SettingsRow Label="@L("settings.language.display")" data-setting-id="language.language.display_language">
-                <Select Value="@Language" ValueChanged="OnDisplayLanguageChanged">
-                    <SelectTrigger Class="w-[190px] awaex-set-select">
-                        <SelectValue Placeholder="@L("settings.language.display")" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        @foreach (var option in LanguageService.Supported)
-                        {
-                            <SelectItem @key="option.Id" Value="@option.Id">@option.DisplayName</SelectItem>
-                        }
-                    </SelectContent>
-                </Select>
-            </SettingsRow>
-            <SettingsRow Label="@L("settings.language.system")" data-setting-id="language.language.detected_system_language">
-                <SettingsValue Value="@LanguageService.GetOption(LanguageService.DetectSystemLanguage()).DisplayName" />
-            </SettingsRow>
-        </div>
-        <text class="text-xs text-muted-foreground awaex-set-hint">@L("settings.language.hint")</text>
-    </div>
+    <SettingsSection Title="@L("settings.language.section")">
+        <SettingsRow Label="@L("settings.language.display")" data-setting-id="language.language.display_language">
+            <Select Value="@Language" ValueChanged="OnDisplayLanguageChanged">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@L("settings.language.display")" />
+                </SelectTrigger>
+                <SelectContent>
+                    @foreach (var option in LanguageService.Supported)
+                    {
+                        <SelectItem @key="option.Id" Value="@option.Id">@option.DisplayName</SelectItem>
+                    }
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@L("settings.language.system")" data-setting-id="language.language.detected_system_language">
+            <SettingsValue Value="@LanguageService.GetOption(LanguageService.DetectSystemLanguage()).DisplayName" />
+        </SettingsRow>
+        <Footer>
+            <text class="text-xs text-muted-foreground awaex-set-hint">@L("settings.language.hint")</text>
+        </Footer>
+    </SettingsSection>
 </div>
 
 @code {

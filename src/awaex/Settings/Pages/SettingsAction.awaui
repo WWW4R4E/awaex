@@ -1,0 +1,15 @@
+@* 行内的小号文字操作（Revert / Unbind / Reset）：弱化色 + 悬停下划线，不与主控件抢视觉权重。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="awaex-shortcut-action cursor-pointer whitespace-nowrap text-xs text-muted-foreground hover:text-foreground hover:underline @Class" @attributes="Rest">
+    @Children
+</div>
+
+@code {
+    public string? Class { get; set; }
+    public NodeList? Children { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+}

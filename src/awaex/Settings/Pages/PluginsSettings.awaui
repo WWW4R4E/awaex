@@ -7,138 +7,100 @@
 <div class="flex flex-col gap-6">
     @if (SettingsVisibility.IsVisible("plugins.installed"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <text class="text-[15px] font-bold awaex-set-section-title">@T("Installed")</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
+        <SettingsGroup Title="@T("Installed")">
+            @* 这个分区里每组都有独立的卡片和计数说明，所以不用 SettingsSection（它会强制套一层分组框）。 *@
+            <SettingsSection>
                 @if (SettingsVisibility.IsVisible("plugins.installed.init_lua"))
                 {
-                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="plugins.installed.init_lua">
-                        <div class="flex min-w-0 flex-col gap-1">
-                            <text class="text-sm awaex-set-label">@SettingsLabels.Label("plugins.installed.init_lua")</text>
-                            <text class="text-xs text-muted-foreground awaex-set-hint">@StatusText</text>
-                        </div>
-                        <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                            <SettingsValue Value="@LuaPath" Class="font-mono text-xs" />
-                        </div>
-                    </div>
+                    <SettingsStackedRow Label="@SettingsLabels.Label("plugins.installed.init_lua")" data-setting-id="plugins.installed.init_lua">
+                        <Hint><SettingsHint>@StatusText</SettingsHint></Hint>
+                        <SettingsValue Value="@LuaPath" Class="font-mono" />
+                    </SettingsStackedRow>
                 }
-                @if (LastError.Length != 0)
+                @if (LastError.Length != 0 && SettingsVisibility.IsVisible("plugins.installed.last_error"))
                 {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.last_error"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("plugins.installed.last_error")" data-setting-id="plugins.installed.last_error">
-                            <SettingsValue Value="@LastError" />
-                        </SettingsRow>
-                    }
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.last_error")" data-setting-id="plugins.installed.last_error">
+                        <SettingsValue Value="@LastError" />
+                    </SettingsRow>
                 }
-            </div>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@InstalledHint</text>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@TFormat("Scripts ({0})", Scripts.Count)</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
+            </SettingsSection>
+            <SettingsHint>@InstalledHint</SettingsHint>
+            <SettingsHint>@TFormat("Scripts ({0})", Scripts.Count)</SettingsHint>
+            <SettingsSection>
                 @foreach (var s in Scripts)
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.script"))
                     {
-                        <div @key="s.Name" class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="plugins.installed.script">
-                            <text class="font-mono text-sm awaex-set-label">@s.Name</text>
-                            <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                                <SettingsValue Value="@ScriptMeta(s)" />
-                            </div>
-                        </div>
+                    <SettingsStackedRow @key="s.Name" Label="@s.Name" LabelClass="font-mono" data-setting-id="plugins.installed.script">
+                        <SettingsValue Value="@ScriptMeta(s)" />
+                    </SettingsStackedRow>
                     }
                 }
-                @if (Scripts.Count == 0)
+                @if (Scripts.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_scripts_loaded"))
                 {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.no_scripts_loaded"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_scripts_loaded")" data-setting-id="plugins.installed.no_scripts_loaded">
-                            <SettingsValue Value="@T("Create init.lua or reload plugins")" />
-                        </SettingsRow>
-                    }
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_scripts_loaded")" data-setting-id="plugins.installed.no_scripts_loaded">
+                        <SettingsValue Value="@T("Create init.lua or reload plugins")" />
+                    </SettingsRow>
                 }
-            </div>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@TFormat("Actions ({0})", Actions.Count)</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
+            </SettingsSection>
+            <SettingsHint>@TFormat("Actions ({0})", Actions.Count)</SettingsHint>
+            <SettingsSection>
                 @foreach (var a in Actions)
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.action"))
                     {
-                        <div @key="a.Name" class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="plugins.installed.action">
-                            <div class="flex min-w-0 flex-col gap-1">
-                                <text class="text-sm awaex-set-label">@ClientLuaDisplay.ActionLabel(a)</text>
-                                <text class="text-xs text-muted-foreground awaex-set-hint">@ClientLuaDisplay.ActionHint(a)</text>
-                            </div>
-                            <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                                <SettingsValue Value="@a.Name" Class="font-mono text-xs" />
-                            </div>
-                        </div>
+                        <SettingsStackedRow @key="@a.Name" Label="@ClientLuaDisplay.ActionLabel(a)" data-setting-id="plugins.installed.action">
+                            <Hint><SettingsHint>@ClientLuaDisplay.ActionHint(a)</SettingsHint></Hint>
+                            <SettingsValue Value="@a.Name" Class="font-mono" />
+                        </SettingsStackedRow>
                     }
                 }
-                @if (Actions.Count == 0)
+                @if (Actions.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_actions"))
                 {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.no_actions"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_actions")" data-setting-id="plugins.installed.no_actions">
-                            <SettingsValue Value="@T("client.keymap has no actions")" />
-                        </SettingsRow>
-                    }
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_actions")" data-setting-id="plugins.installed.no_actions">
+                        <SettingsValue Value="@T("client.keymap has no actions")" />
+                    </SettingsRow>
                 }
-            </div>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@TFormat("Bindings ({0})", Bindings.Count)</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
+            </SettingsSection>
+            <SettingsHint>@TFormat("Bindings ({0})", Bindings.Count)</SettingsHint>
+            <SettingsSection>
                 @foreach (var b in BindingRows)
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.binding"))
                     {
-                        <div @key="b.Id" class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="plugins.installed.binding">
-                            <div class="flex min-w-0 flex-col gap-1">
-                                <text class="font-mono text-sm awaex-set-label">@b.Keys</text>
-                                <text class="text-xs text-muted-foreground awaex-set-hint">@ClientLuaDisplay.BindingHint(b)</text>
-                            </div>
-                            <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                                <SettingsValue Value="@b.ActionTitle" />
-                            </div>
-                        </div>
+                        <SettingsStackedRow @key="b.Id" Label="@b.Keys" LabelClass="font-mono" data-setting-id="plugins.installed.binding">
+                            <Hint><SettingsHint>@ClientLuaDisplay.BindingHint(b)</SettingsHint></Hint>
+                            <SettingsValue Value="@b.ActionTitle" />
+                        </SettingsStackedRow>
                     }
                 }
-                @if (Bindings.Count == 0)
+                @if (Bindings.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_lua_bindings"))
                 {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.no_lua_bindings"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_lua_bindings")" data-setting-id="plugins.installed.no_lua_bindings">
-                            <SettingsValue Value="@T("Bindings appear after connecting to Rex")" />
-                        </SettingsRow>
-                    }
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_lua_bindings")" data-setting-id="plugins.installed.no_lua_bindings">
+                        <SettingsValue Value="@T("Bindings appear after connecting to Rex")" />
+                    </SettingsRow>
                 }
-            </div>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@TFormat("Diagnostics ({0})", Diagnostics.Count)</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
+            </SettingsSection>
+            <SettingsHint>@TFormat("Diagnostics ({0})", Diagnostics.Count)</SettingsHint>
+            <SettingsSection>
                 @foreach (var d in DiagnosticRows)
                 {
                     @if (SettingsVisibility.IsVisible("plugins.installed.diagnostic"))
                     {
-                        <div @key="d.Id" class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="plugins.installed.diagnostic">
-                            <div class="flex min-w-0 flex-col gap-1">
-                                <text class="text-sm awaex-set-label">@d.Severity</text>
-                                <text class="text-xs text-muted-foreground awaex-set-hint">@ClientLuaDisplay.DiagnosticHint(d)</text>
-                            </div>
-                            <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                                <SettingsValue Value="@d.Message" />
-                            </div>
-                        </div>
+                        <SettingsStackedRow @key="d.Id" Label="@d.Severity" data-setting-id="plugins.installed.diagnostic">
+                            <Hint><SettingsHint>@ClientLuaDisplay.DiagnosticHint(d)</SettingsHint></Hint>
+                            <SettingsValue Value="@d.Message" />
+                        </SettingsStackedRow>
                     }
                 }
-                @if (Diagnostics.Count == 0)
+                @if (Diagnostics.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_diagnostics"))
                 {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.no_diagnostics"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_diagnostics")" data-setting-id="plugins.installed.no_diagnostics">
-                            <SettingsValue Value="@T("init.lua loaded cleanly")" />
-                        </SettingsRow>
-                    }
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_diagnostics")" data-setting-id="plugins.installed.no_diagnostics">
+                        <SettingsValue Value="@T("init.lua loaded cleanly")" />
+                    </SettingsRow>
                 }
-            </div>
-        </div>
+            </SettingsSection>
+        </SettingsGroup>
     }
     @if (SettingsVisibility.IsVisible("plugins.behaviour"))
     {
@@ -166,7 +128,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.update_policy")" data-setting-id="plugins.behaviour.update_policy">
                     <Select Value="@UpdatePolicy" ValueChanged="SetUpdatePolicy">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("选择")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -181,15 +143,14 @@
     }
     @if (SettingsVisibility.IsVisible("plugins.marketplace"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <text class="text-[15px] font-bold awaex-set-section-title">@T("Marketplace")</text>
-            <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions">
+        <SettingsGroup Title="@T("Marketplace")">
+            <SettingsActions>
                 <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Browse">@T("Browse plugins…")</Button>
                 <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Install">@T("Install from file…")</Button>
                 <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ReloadPlugins">@T("Reload plugins")</Button>
-            </div>
-            <text class="text-xs text-muted-foreground awaex-set-hint">@Hint</text>
-        </div>
+            </SettingsActions>
+            <SettingsHint>@Hint</SettingsHint>
+        </SettingsGroup>
     }
 </div>
 

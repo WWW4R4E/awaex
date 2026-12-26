@@ -1,0 +1,32 @@
+@* 主题预览卡：用主题自身的配色画一张迷你缩略图，点选即切换。卡片底与色块都是运行时主题色，只能走 style。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="flex shrink-0 flex-col gap-2" @onclick="Select">
+    <SettingsChoiceCard Selected="@Selected" style="@Theme.CardStyle">
+        <div class="flex items-center justify-between">
+            <text class="text-lg font-semibold">@Sample</text>
+            <div class="flex items-center gap-1">
+                <span class="rounded-md px-2 py-1 font-mono text-xs" style="@Theme.ChipStyle">~/</span>
+                <SettingsSwatch style="@Theme.AccentStyle" />
+            </div>
+        </div>
+        <div class="flex gap-1">
+            @foreach (var dot in Theme.Swatches)
+            {
+                <span @key="dot" class="h-2.5 w-2.5 rounded-full" style="@("background-color: " + dot + ";")"></span>
+            }
+        </div>
+    </SettingsChoiceCard>
+    <text class="text-xs whitespace-nowrap text-muted-foreground awaex-set-theme-name">@Name</text>
+</div>
+
+@code {
+    public ThemeCard Theme { get; set; } = null!;
+    public string Name { get; set; } = string.Empty;
+    public string Sample { get; set; } = "Aa";
+    public bool Selected { get; set; }
+    public Action<string>? OnSelect { get; set; }
+
+    void Select() => OnSelect?.Invoke(Theme.Id);
+}

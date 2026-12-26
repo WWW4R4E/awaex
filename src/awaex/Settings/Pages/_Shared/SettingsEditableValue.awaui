@@ -2,10 +2,10 @@
 
 @namespace awaex.Settings.Pages
 
-<div class="flex max-w-full min-w-[0] items-center justify-end gap-[10px]">
+<div class="flex max-w-full min-w-0 items-center justify-end gap-2.5">
     @if (!Editing && IsModified)
     {
-        <div class="cursor-pointer text-xs whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline awaex-shortcut-action" @onclick="Reset">@T("Reset")</div>
+        <Button Variant="ButtonVariant.Link" Class="@ResetClass" @onclick="Reset"><text class="leading-none">@T("Reset")</text></Button>
     }
     @if (Editing)
     {
@@ -35,10 +35,13 @@
     [State] bool _editing;
     [State] string _draft = string.Empty;
 
+    // Link 变体自带 hover 下划线；其余覆盖把按钮压回行内文字链接的尺寸与配色。
+    const string ResetClass = "h-auto p-0 text-xs font-normal text-muted-foreground whitespace-nowrap hover:text-foreground awaex-shortcut-action";
+
     [Computed] string TextClass =>
-        "awaex-set-value text-[13px] text-muted-foreground tabular-nums text-right min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap " + (Class ?? string.Empty);
+        "awaex-set-value text-sm text-muted-foreground tabular-nums text-right min-w-0 overflow-hidden text-ellipsis whitespace-nowrap " + (Class ?? string.Empty);
     [Computed] string ResolvedInputClass =>
-        "h-[28px] shrink-0 text-[13px] text-right " + (InputClass ?? string.Empty);
+        "h-7 shrink-0 text-sm text-right " + (InputClass ?? string.Empty);
     [Computed] bool IsModified =>
         !string.Equals((Value ?? string.Empty).Trim(), (DefaultValue ?? string.Empty).Trim(), StringComparison.Ordinal);
 

@@ -2,7 +2,7 @@
 
 @namespace awaex.UI
 
-<div class="absolute top-[8px] right-[12px] left-[12px] z-[7] flex items-center gap-[8px] rounded-[6px] px-[10px] py-[6px] @PopupSurface.BarClass">
+<div class="absolute top-2 right-3 left-3 z-[7] flex items-center gap-2 rounded-md px-2.5 py-1.5 @PopupSurface.BarClass">
     <text class="min-w-0 flex-1 text-xs text-foreground">连接失败：@Message</text>
     <Button Size="ButtonSize.Xs" Class="shrink-0" @onclick="OnRetryClick"><text class="leading-none">重新连接</text></Button>
     <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="shrink-0" @onclick="OnDismissClick" aria-label="关闭提示">

@@ -3,36 +3,36 @@
 @namespace awaex.UI
 @using awaex.I18n
 
-<div id="awaex-compose-root" class="awaex-pane-compose @PopupSurface.SurfaceClass flex flex-col rounded-[12px] overflow-hidden [&_:focus]:border-none! [&_:focus]:shadow-none! [&_:focus]:outline-none! [&_:focus-within]:border-none! [&_:focus-within]:shadow-none! [&_:focus-within]:outline-none! [&_:focus-visible]:border-none! [&_:focus-visible]:shadow-none! [&_:focus-visible]:outline-none! [&_.awaex-paste-editor]:border-none! [&_.awaex-paste-editor]:shadow-none! [&_.awaex-paste-editor]:outline-none! [&_.awaex-paste-scroll]:border-none! [&_.awaex-paste-scroll]:shadow-none! [&_.awaex-paste-scroll]:outline-none!" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+<div id="awaex-compose-root" class="awaex-pane-compose @PopupSurface.SurfaceClass flex flex-col rounded-xl overflow-hidden [&_:focus]:border-none! [&_:focus]:shadow-none! [&_:focus]:outline-none! [&_:focus-within]:border-none! [&_:focus-within]:shadow-none! [&_:focus-within]:outline-none! [&_:focus-visible]:border-none! [&_:focus-visible]:shadow-none! [&_:focus-visible]:outline-none! [&_.awaex-paste-editor]:border-none! [&_.awaex-paste-editor]:shadow-none! [&_.awaex-paste-editor]:outline-none! [&_.awaex-paste-scroll]:border-none! [&_.awaex-paste-scroll]:shadow-none! [&_.awaex-paste-scroll]:outline-none!" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
     @if (Attachments.Count > 0)
     {
-        <div class="flex flex-wrap gap-[8px] px-[12px] pt-[10px] pb-[0]">
+        <div class="flex flex-wrap gap-2 px-3 pt-2.5 pb-0">
             @foreach (var item in Attachments)
             {
-                <div @key="item.Key" class="relative flex h-[56px] w-[56px] items-center justify-center overflow-visible rounded-[10px] bg-[#7f7f7f]/16" title="@item.Name">
+                <div @key="item.Key" class="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-lg bg-overlay/16" title="@item.Name">
                     @if (item.Preview is not null)
                     {
-                        <img src="@item.Preview" class="h-[56px] w-[56px] rounded-[10px] object-cover" alt="@item.Name" />
+                        <img src="@item.Preview" class="h-14 w-14 rounded-lg object-cover" alt="@item.Name" />
                     }
                     else
                     {
                         <Icon Document="@FileGlyph" Size="16px" />
                     }
-                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.IconXs" Class="absolute top-[-6px] right-[-6px] h-[20px] w-[20px] rounded-full" @onclick="() => RemoveAttachment(item.Key)" title="@T("Remove")" aria-label="@T("Remove")">
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.IconXs" Class="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full" @onclick="() => RemoveAttachment(item.Key)" title="@T("Remove")" aria-label="@T("Remove")">
                         <Icon Document="@LucideIcons.X" Size="10px" />
                     </Button>
                 </div>
             }
         </div>
     }
-    <div class="h-[180px] max-h-[45vh] w-full [scrollbar-width:thin] [scrollbar-color:rgba(127,_127,_127,_0.55)_transparent] overflow-x-auto overflow-y-scroll awaex-paste-scroll">
+    <div class="h-45 max-h-[45vh] w-full [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklab,var(--color-overlay)_55%,transparent)_transparent] overflow-x-auto overflow-y-scroll awaex-paste-scroll">
         <InputGroupTextarea Value="@Text" ValueChanged="OnTextChanged" Class="h-auto w-full overflow-visible rounded-none bg-transparent font-mono text-xs wrap-anywhere whitespace-pre-wrap awaex-paste-editor" style="@($"min-height:{EditorHeight}px;")" aria-label="@T("Paste multi-line text")" />
     </div>
-    <div class="flex min-h-[44px] w-full items-center justify-between px-[12px] py-[6px]">
-        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="h-[30px] w-[30px] rounded-[8px]" @onclick="OnAttachClick" title="@T("Attach files")" aria-label="@T("Attach files")">
+    <div class="flex min-h-11 w-full items-center justify-between px-3 py-1.5">
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="h-7.5 w-7.5 rounded-lg" @onclick="OnAttachClick" title="@T("Attach files")" aria-label="@T("Attach files")">
             <Icon Document="@PaperclipGlyph" Size="16px" />
         </Button>
-        <Button Size="ButtonSize.IconXs" Class="h-[30px] w-[30px] rounded-full" @onclick="OnSendClick" title="@T("Paste")" aria-label="@T("Paste")">
+        <Button Size="ButtonSize.IconXs" Class="h-7.5 w-7.5 rounded-full" @onclick="OnSendClick" title="@T("Paste")" aria-label="@T("Paste")">
             <Icon Document="@ArrowUpGlyph" Size="16px" />
         </Button>
     </div>

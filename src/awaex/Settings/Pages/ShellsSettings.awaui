@@ -6,7 +6,7 @@
         <SettingsSection Title="@T("Startup Command")">
             <SettingsRow Label="@SettingsLabels.Label("shells.startup_command")" data-setting-id="shells.startup_command">
                 <Select Value="@Startup" ValueChanged="SetStartup">
-                    <SelectTrigger Class="w-[220px] awaex-set-select">
+                    <SelectTrigger Class="w-55 awaex-set-select">
                         <SelectValue Placeholder="@T("Default")" />
                     </SelectTrigger>
                     <SelectContent>
@@ -22,101 +22,89 @@
     }
     @if (SettingsVisibility.IsVisible("shells.shells"))
     {
-        <div class="flex flex-col gap-[10px]">
-            <text class="text-[15px] font-bold awaex-set-section-title">@T("Shells")</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-                @foreach (var shell in Shells)
-                {
-                    <div @key="shell.Id" class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="@("shells.shells." + shell.Id)">
+        <SettingsSection Title="@T("Shells")">
+            @foreach (var shell in Shells)
+            {
+                <SettingsStackedRow @key="shell.Id" data-setting-id="@("shells.shells." + shell.Id)">
+                    <Leading>
                         <div class="flex min-w-0 items-center gap-2">
-                            <div class="flex h-[20px] w-[20px] shrink-0 items-center justify-center text-foreground">
-                                <Icon Document="@(shell.Icon ?? SettingsIcons.Terminal)" Size="14px" />
+                            <div class="flex h-5 w-5 shrink-0 items-center justify-center text-foreground">
+                                <Icon Document="@(shell.Icon ?? SettingsIcons.Terminal)" Size="0.875rem" />
                             </div>
                             <text class="truncate text-sm awaex-set-label">@T(shell.Label)</text>
                             @if (!string.IsNullOrEmpty(shell.Shortcut))
                             {
-                                <span class="shrink-0 rounded-[4px] border border-border bg-[#7f7f7f]/14 px-[6px] py-[1px] font-mono text-[11px] text-muted-foreground">@shell.Shortcut</span>
+                                <span class="shrink-0 rounded border border-border bg-overlay/14 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">@shell.Shortcut</span>
                             }
                         </div>
-                        <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                            <SettingsValue Value="@ShortCommand(shell)" Class="truncate font-mono text-xs" />
-                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => BeginEdit(shell)">@T("Edit")</Button>
-                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="() => RemoveShell(shell.Id)" aria-label="@T("Remove")">
-                                <Icon Document="@LucideIcons.X" Size="14px" />
-                            </Button>
-                        </div>
-                    </div>
-                }
-                @if (Shells.Count == 0)
-                {
-                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="shells.shells.empty">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("shells.shells.empty")</text>
-                        <SettingsValue Value="@T("Add a shell or reset to detected defaults")" />
-                    </div>
-                }
-            </div>
-            <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions">
-                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="BeginAdd">@T("Add Shell…")</Button>
-                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => ConfirmReset = !ConfirmReset">@T("Reset…")</Button>
-            </div>
-            @if (ConfirmReset)
-            {
-                <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions">
-                    <text class="text-xs text-muted-foreground awaex-set-hint">@T("Reset shells to detected defaults?")</text>
-                    <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="ResetAll">@T("Reset")</Button>
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => ConfirmReset = false">@T("Cancel")</Button>
-                </div>
+                    </Leading>
+                    <SettingsValue Value="@ShortCommand(shell)" Class="truncate font-mono" />
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => BeginEdit(shell)">@T("Edit")</Button>
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="() => RemoveShell(shell.Id)" aria-label="@T("Remove")">
+                        <Icon Document="@LucideIcons.X" Size="0.875rem" />
+                    </Button>
+                </SettingsStackedRow>
             }
-        </div>
+            @if (Shells.Count == 0)
+            {
+                <SettingsRow Label="@SettingsLabels.Label("shells.shells.empty")" data-setting-id="shells.shells.empty">
+                    <SettingsValue Value="@T("Add a shell or reset to detected defaults")" />
+                </SettingsRow>
+            }
+            <Footer>
+                <SettingsActions>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="BeginAdd">@T("Add Shell…")</Button>
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => ConfirmReset = !ConfirmReset">@T("Reset…")</Button>
+                </SettingsActions>
+                @if (ConfirmReset)
+                {
+                    <SettingsActions>
+                        <SettingsHint>@T("Reset shells to detected defaults?")</SettingsHint>
+                        <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="ResetAll">@T("Reset")</Button>
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => ConfirmReset = false">@T("Cancel")</Button>
+                    </SettingsActions>
+                }
+            </Footer>
+        </SettingsSection>
     }
     @if (Editing)
     {
-        <div class="flex flex-col gap-[10px]">
-            <text class="text-[15px] font-bold awaex-set-section-title">@T(IsNew ? "Add Shell" : "Edit Shell")</text>
-            <div class="flex flex-col rounded-[8px] bg-[#7f7f7f]/9 px-[18px] py-[0] awaex-set-group">
-                @if (SettingsVisibility.IsVisible("shells.editor.label"))
-                {
-                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="shells.editor.label">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("shells.editor.label")</text>
-                        <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                            <Input Value="@EditLabel" ValueChanged="v => EditLabel = v ?? string.Empty" Placeholder="@T("PowerShell 7")" Class="w-[190px] min-w-0 awaex-set-select" />
-                        </div>
-                    </div>
-                }
-                @if (SettingsVisibility.IsVisible("shells.editor.command"))
-                {
-                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="shells.editor.command">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("shells.editor.command")</text>
-                        <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                            <Input Value="@EditCommand" ValueChanged="v => EditCommand = v ?? string.Empty" Placeholder="pwsh.exe" Class="w-[190px] min-w-0 font-mono text-xs awaex-set-select" />
-                        </div>
-                    </div>
-                }
-                @if (SettingsVisibility.IsVisible("shells.editor.shortcut"))
-                {
-                    <div class="flex min-h-[54px] items-center justify-between gap-[16px] border-b border-[#7f7f7f]/18 px-[0] py-[10px] last:border-b-0 awaex-set-row" data-setting-id="shells.editor.shortcut">
-                        <text class="text-sm awaex-set-label">@SettingsLabels.Label("shells.editor.shortcut")</text>
-                        <div class="flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-[10px] overflow-hidden awaex-set-control">
-                            <Input Value="@EditShortcut" ValueChanged="v => EditShortcut = v ?? string.Empty" Placeholder="@T("Optional")" Class="w-[190px] min-w-0 awaex-set-select" />
-                        </div>
-                    </div>
-                }
-                @if (OperatingSystem.IsWindows() && SettingsVisibility.IsVisible("shells.editor.admin"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("shells.editor.admin")" data-setting-id="shells.editor.admin">
-                        <Switch Checked="@EditAdmin" CheckedChanged="v => EditAdmin = v" />
-                    </SettingsRow>
-                }
-            </div>
-            @if (Hint.Length != 0)
+        <SettingsSection Title="@T(IsNew ? "Add Shell" : "Edit Shell")">
+            @if (SettingsVisibility.IsVisible("shells.editor.label"))
             {
-                <text class="text-xs text-muted-foreground awaex-set-hint">@Hint</text>
+                <SettingsRow Label="@SettingsLabels.Label("shells.editor.label")" data-setting-id="shells.editor.label">
+                    <Input Value="@EditLabel" ValueChanged="v => EditLabel = v ?? string.Empty" Placeholder="@T("PowerShell 7")" Class="w-47.5 min-w-0 awaex-set-select" />
+                </SettingsRow>
             }
-            <div class="flex w-full min-w-[0] flex-wrap items-center gap-[8px] awaex-set-actions">
-                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="SaveEdit">@T("Save")</Button>
-                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="CancelEdit">@T("Cancel")</Button>
-            </div>
-        </div>
+            @if (SettingsVisibility.IsVisible("shells.editor.command"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("shells.editor.command")" data-setting-id="shells.editor.command">
+                    <Input Value="@EditCommand" ValueChanged="v => EditCommand = v ?? string.Empty" Placeholder="pwsh.exe" Class="w-47.5 min-w-0 font-mono text-xs awaex-set-select" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("shells.editor.shortcut"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("shells.editor.shortcut")" data-setting-id="shells.editor.shortcut">
+                    <Input Value="@EditShortcut" ValueChanged="v => EditShortcut = v ?? string.Empty" Placeholder="@T("Optional")" Class="w-47.5 min-w-0 awaex-set-select" />
+                </SettingsRow>
+            }
+            @if (OperatingSystem.IsWindows() && SettingsVisibility.IsVisible("shells.editor.admin"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("shells.editor.admin")" data-setting-id="shells.editor.admin">
+                    <Switch Checked="@EditAdmin" CheckedChanged="v => EditAdmin = v" />
+                </SettingsRow>
+            }
+            <Footer>
+                @if (Hint.Length != 0)
+                {
+                    <SettingsHint>@Hint</SettingsHint>
+                }
+                <SettingsActions>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="SaveEdit">@T("Save")</Button>
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="CancelEdit">@T("Cancel")</Button>
+                </SettingsActions>
+            </Footer>
+        </SettingsSection>
     }
 </div>
 

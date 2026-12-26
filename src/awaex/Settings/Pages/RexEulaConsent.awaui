@@ -2,7 +2,7 @@
 
 @namespace awaex.Settings.Pages
 
-<div class="flex flex-wrap items-center gap-[6px]">
+<div class="flex flex-wrap items-center gap-1.5">
     <Checkbox Checked="@Accepted" CheckedChanged="OnChanged" />
     <text class="text-xs text-muted-foreground">@T("I have read and agree to the")</text>
     <span class="cursor-pointer text-xs text-primary" @onclick="OnOpenEula">@T("Rex End User License Agreement")</span>

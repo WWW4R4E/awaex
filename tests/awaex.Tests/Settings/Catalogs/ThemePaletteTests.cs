@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AwAUI.UI;
 using awaex.Settings;
 using awaex.Settings.Catalogs;
@@ -181,6 +182,19 @@ public sealed class ThemePaletteTests
 			Restore(previous);
 			CommonSettings.Unregister(root);
 		}
+	}
+
+	[Fact]
+	public void Status_colors_follow_theme_hue_instead_of_base16_slots()
+	{
+		// Rosé Pine 的 Base08 是粉色、Base0B 是暗青：error 取粉色，done 没有绿可挑就回落默认。
+		var rose = Base16Schemes.All.First(s => s.Id == "rose-pine");
+		Assert.Equal("#EB6F92", ThemePalette.PickStatusColor(rose.Colors, rose.Base00, ThemePalette.HueStatusError));
+		Assert.Null(ThemePalette.PickStatusColor(rose.Colors, rose.Base00, ThemePalette.HueStatusDone));
+
+		// Tokyo Night 的 Base08 是淡紫、红色在 Base0F：按色相取到 Base0F，而不是槽位上的淡紫。
+		var tokyo = Base16Schemes.All.First(s => s.Id == "tokyo-night-dark");
+		Assert.Equal("#F7768E", ThemePalette.PickStatusColor(tokyo.Colors, tokyo.Base00, ThemePalette.HueStatusError));
 	}
 
 	[Fact]

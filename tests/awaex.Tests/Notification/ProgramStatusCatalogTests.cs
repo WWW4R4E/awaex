@@ -59,10 +59,10 @@ public sealed class ProgramStatusCatalogTests
 		=> Assert.Equal(expected, ProgramStatusCatalog.Rank(state));
 
 	[Theory]
-	[InlineData("blocked", "awaex-dot awaex-act-blocked")]
-	[InlineData("working", "awaex-dot awaex-dot-pending")]
-	[InlineData("done", "awaex-dot awaex-dot-connected")]
-	[InlineData("idle", "awaex-dot awaex-dot-idle")]
+    [InlineData("blocked", "bg-status-error")]
+    [InlineData("working", "bg-status-working")]
+    [InlineData("done", "bg-status-done")]
+    [InlineData("idle", "bg-status-idle")]
 	public void DotClass_maps_tones(string tone, string expected)
 		=> Assert.Contains(expected, ProgramStatusCatalog.DotClass(tone));
 

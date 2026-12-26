@@ -1,0 +1,90 @@
+@namespace awaex.UI
+@using awaex.I18n
+
+@* 添加远程主机弹层：名称 + 端点列表，提交走 MainPage 的 HostBridge.Add；Root 级 Escape 关闭。 *@
+<div class="flex w-115 max-w-[calc(100%_-_32px)] flex-col gap-3 p-4 @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+    <text class="text-base font-semibold">@T("Add Remote Host…")</text>
+    <div class="flex flex-col gap-2">
+        <text class="text-xs text-muted-foreground">@T("Name")</text>
+        <Input Value="@Label" ValueChanged="OnLabelChanged" AutoFocus="true" Placeholder="@T("My remote machine")" Class="w-full min-w-0" aria-label="@T("Name")" />
+        <text class="text-xs text-muted-foreground">@T("Endpoints")</text>
+        <Input Value="@Endpoints" ValueChanged="OnEndpointsChanged" OnSubmit="OnSubmitEnter" Placeholder="user@host:22; ssh://other-host" Class="w-full min-w-0 font-mono text-xs" aria-label="@T("Endpoints")" />
+    </div>
+    @if (Error.Length > 0)
+    {
+        <text class="text-xs text-destructive">@Error</text>
+    }
+    <div class="flex items-center justify-end gap-2">
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="Cancel">@T("Cancel")</Button>
+        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="Submit">@T("Add")</Button>
+    </div>
+</div>
+
+@code {
+    public Action<string, IReadOnlyList<string>>? OnAdd { get; set; }
+    public Action? OnClose { get; set; }
+
+    [State] string _language = LanguageService.Current;
+    [State] string _label = string.Empty;
+    [State] string _endpoints = string.Empty;
+    [State] string _error = string.Empty;
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+
+    void OnLabelChanged(string? value)
+    {
+        Label = value ?? string.Empty;
+        Error = string.Empty;
+    }
+
+    void OnEndpointsChanged(string? value)
+    {
+        Endpoints = value ?? string.Empty;
+        Error = string.Empty;
+    }
+
+    void OnSubmitEnter(SubmitEvent e) => Submit();
+
+    void Submit()
+    {
+        var label = Reactive.Untrack(() => Label).Trim();
+        var endpoints = ParseEndpoints(Reactive.Untrack(() => Endpoints));
+        if (label.Length == 0 || endpoints.Count == 0)
+        {
+            Error = T("Enter a label and at least one endpoint.");
+            return;
+        }
+        OnAdd?.Invoke(label, endpoints);
+        OnClose?.Invoke();
+    }
+
+    void Cancel() => OnClose?.Invoke();
+
+    static IReadOnlyList<string> ParseEndpoints(string value) =>
+        value.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape
+            && !string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase)) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        OnClose?.Invoke();
+    }
+}

@@ -1,0 +1,12 @@
+@* 颜色小方块预览：底色由调用方用 Class（主题令牌）或 style（用户选的颜色）给。 *@
+
+@namespace awaex.Settings.Pages
+
+<span class="inline-block h-3.5 w-3.5 shrink-0 rounded-sm @Class" @attributes="Rest"></span>
+
+@code {
+    public string? Class { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+}

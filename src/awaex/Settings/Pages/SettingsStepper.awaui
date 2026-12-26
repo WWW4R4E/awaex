@@ -1,0 +1,31 @@
+@* 离散数值步进器：上下两半各自独立命中，而不是一个合并图标。
+   按钮 id 由调用方给，测试与焦点定位都靠它找按钮。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="awaex-set-stepper flex shrink-0 flex-col overflow-hidden rounded-md border border-border @Class" @attributes="Rest">
+    <div id="@UpId" class="@ButtonClass" @onclick="StepUp" aria-label="@UpLabel">
+        <Icon Document="@LucideIcons.ChevronUp" Size="0.75rem" />
+    </div>
+    <div id="@DownId" class="@ButtonClass" @onclick="StepDown" aria-label="@DownLabel">
+        <Icon Document="@LucideIcons.ChevronDown" Size="0.75rem" />
+    </div>
+</div>
+
+@code {
+    const string ButtonClass = "awaex-set-stepper-btn box-border flex h-4 w-7 cursor-pointer items-center justify-center text-muted-foreground hover:bg-accent hover:text-accent-foreground";
+
+    public string? UpId { get; set; }
+    public string? DownId { get; set; }
+    public string? UpLabel { get; set; }
+    public string? DownLabel { get; set; }
+    public Action? OnStepUp { get; set; }
+    public Action? OnStepDown { get; set; }
+    public string? Class { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+
+    void StepUp() => OnStepUp?.Invoke();
+    void StepDown() => OnStepDown?.Invoke();
+}

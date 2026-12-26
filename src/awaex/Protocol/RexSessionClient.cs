@@ -172,29 +172,46 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
   private void EmitEmptyView(string? label)
   {
     var sid = Volatile.Read(ref _sessionId);
-    try
-    {
-      SessionViewChanged?.Invoke(new RexSessionInfo(label, null, Array.Empty<RexWindowInfo>(),
+    EmitViewIfChanged(new RexSessionInfo(label, null, Array.Empty<RexWindowInfo>(),
       _sessions, sid));
-    }
-    catch { }
   }
 
+  // 心跳会反复重读同一个 session.view：内容相同就跳过广播，避免父组件状态抖动导致列表闪烁与浮窗选择丢失。
+  private void EmitViewIfChanged(RexSessionInfo info)
+  {
+    lock (_viewGate)
+    {
+      if (SessionViewComparison.Same(_lastEmittedView, info)) return;
+      _lastEmittedView = info;
+    }
+    try { SessionViewChanged?.Invoke(info); } catch { }
+  }
+
+  private readonly object _viewGate = new();
+  private RexSessionInfo? _lastEmittedView;
+
   // 先发布真实会话树，再按各窗口聚焦块补充 title / cwd / 前台进程 / OSC 7501 状态。
+  // 发布前先套用上一次的详情缓存，避免“原始视图（无标题）→ 补全视图”两次广播之间界面闪一次。
   private void EmitView(RexSessionView? view)
   {
     if (view is null) return;
     var windows = BuildWindows(view);
+    ApplyCachedDetails(windows);
     var sid = Volatile.Read(ref _sessionId);
     var sessions = UpdateSessionEntry(sid, view.Label, view.ActiveWindowId, windows);
-    try
-    {
-      SessionViewChanged?.Invoke(new RexSessionInfo(view.Label, view.ActiveWindowId, windows,
-      sessions, sid));
-    }
-    catch { }
+    EmitViewIfChanged(new RexSessionInfo(view.Label, view.ActiveWindowId, windows, sessions, sid));
     if (sid is not null)
       _ = EnrichViewAsync(sid, view.Label, view.ActiveWindowId, windows, _lifetime.Token);
+  }
+
+  private void ApplyCachedDetails(System.Collections.Generic.List<RexWindowInfo> windows)
+  {
+    for (int i = 0; i < windows.Count; i++)
+    {
+      var w = windows[i];
+      if (!string.IsNullOrEmpty(w.FocusedBlockId) && _details.TryGetValue(w.FocusedBlockId!, out var d))
+        windows[i] = Apply(w, d);
+    }
   }
 
   private readonly object _sessionsGate = new();
@@ -393,12 +410,8 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       var enriched = (await Task.WhenAll(tasks).ConfigureAwait(false)).ToList();
       if (ct.IsCancellationRequested) return;
       var sessions = UpdateSessionEntry(sid, label, activeWindowId, enriched);
-      try
-      {
-        SessionViewChanged?.Invoke(new RexSessionInfo(label, activeWindowId, enriched,
+      EmitViewIfChanged(new RexSessionInfo(label, activeWindowId, enriched,
         sessions, Volatile.Read(ref _sessionId)));
-      }
-      catch { }
     }
     finally { Interlocked.Exchange(ref _enrichInFlight, 0); }
   }

@@ -9,14 +9,14 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.panes.inactive_pane_dim_amount")" data-setting-id="interface.panes.inactive_pane_dim_amount">
                     <SettingsValue Value="@InactivePaneDimAmount.ToString("0.00")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@InactivePaneDimAmount" ValueChanged="SetInactivePaneDimAmount" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@InactivePaneDimAmount" ValueChanged="SetInactivePaneDimAmount" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("interface.panes.pane_style"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.panes.pane_style")" data-setting-id="interface.panes.pane_style">
                     <Select Value="@PaneStyle" ValueChanged="SetPaneStyle">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Pane Style")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -31,7 +31,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.panes.pane_headers")" data-setting-id="interface.panes.pane_headers">
                     <Select Value="@PaneHeaders" ValueChanged="SetPaneHeaders">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Pane Headers")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -46,21 +46,21 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.panes.padding_x")" data-setting-id="interface.panes.padding_x">
                     <SettingsValue Value="@PaddingX.ToString("0")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" Value="@PaddingX" ValueChanged="SetPaddingX" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" Value="@PaddingX" ValueChanged="SetPaddingX" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("interface.panes.padding_y"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.panes.padding_y")" data-setting-id="interface.panes.padding_y">
                     <SettingsValue Value="@PaddingY.ToString("0")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" Value="@PaddingY" ValueChanged="SetPaddingY" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" Value="@PaddingY" ValueChanged="SetPaddingY" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("interface.panes.fill_with_program_colors"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.panes.fill_with_program_colors")" data-setting-id="interface.panes.fill_with_program_colors">
                     <Select Value="@FillWithProgramColors" ValueChanged="SetFillWithProgramColors">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Fill with program colors")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -93,7 +93,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.panes.floating_taskbar_corner")" data-setting-id="interface.panes.floating_taskbar_corner">
                     <Select Value="@FloatingTaskbarCorner" ValueChanged="SetFloatingTaskbarCorner">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Floating Taskbar Corner")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -120,9 +120,9 @@
             @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_color"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.active-pane.highlight_color")" data-setting-id="interface.active-pane.highlight_color">
-                    <span class="inline-block h-[14px] w-[14px] shrink-0 rounded-[3px] bg-primary"></span>
+                    <SettingsSwatch Class="bg-primary" />
                     <Select Value="@HighlightColor" ValueChanged="SetHighlightColor">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Highlight Color")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -138,14 +138,14 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.active-pane.highlight_opacity")" data-setting-id="interface.active-pane.highlight_opacity">
                     <SettingsValue Value="@HighlightOpacity.ToString("0.00")" />
-                    <Slider Class="w-[150px] shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@HighlightOpacity" ValueChanged="SetHighlightOpacity" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@HighlightOpacity" ValueChanged="SetHighlightOpacity" />
                 </SettingsRow>
             }
             @if (SettingsVisibility.IsVisible("interface.active-pane.animate_active_pane_highlight"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.active-pane.animate_active_pane_highlight")" data-setting-id="interface.active-pane.animate_active_pane_highlight">
                     <Select Value="@AnimateActivePaneHighlight" ValueChanged="SetAnimateActivePaneHighlight">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Animate Active Pane Highlight")" />
                         </SelectTrigger>
                         <SelectContent>
@@ -166,7 +166,7 @@
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.undo-close.undo_close_time_limit")" data-setting-id="interface.undo-close.undo_close_time_limit">
                     <Select Value="@UndoCloseTimeLimit" ValueChanged="SetUndoCloseTimeLimit">
-                        <SelectTrigger Class="w-[190px] awaex-set-select">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Undo Close time limit")" />
                         </SelectTrigger>
                         <SelectContent>

@@ -1,0 +1,18 @@
+@* 可选中的小卡片（应用图标、主题预览）：选中态用 primary 描边，内容与点击由调用方给。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="flex w-35 shrink-0 flex-col gap-2 rounded-md p-3 box-border cursor-pointer @SelectedClass @Class" @attributes="Rest">
+    @Children
+</div>
+
+@code {
+    public bool Selected { get; set; }
+    public string? Class { get; set; }
+    public NodeList? Children { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+
+    string SelectedClass => Selected ? "outline outline-2 outline-primary" : string.Empty;
+}

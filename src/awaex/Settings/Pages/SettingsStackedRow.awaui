@@ -1,0 +1,36 @@
+@* 设置页「标签 + 说明」行：左侧内容可以是任意节点，右侧是控件区。与 SettingsRow 共用同一组 awaex-set-* hook，
+   行高、内边距、字号都由 app.css 的横切规则统一缩放。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="awaex-set-row flex items-center justify-between gap-4 min-h-13.5 py-2.5 border-b border-overlay/18 last:border-b-0 @Class" @attributes="Rest">
+    @if (Leading is not null)
+    {
+        @Leading
+    }
+    else
+    {
+        <div class="flex min-w-0 flex-col gap-1 @LeadingClass">
+            @if (Label is not null)
+            {
+                <text class="text-sm awaex-set-label @LabelClass">@Label</text>
+            }
+            @Hint
+        </div>
+    }
+    <div class="awaex-set-control flex max-w-full min-w-[0] flex-[0_1_auto] items-center justify-end gap-2.5 overflow-hidden @ControlClass">@Children</div>
+</div>
+
+@code {
+    public string? Label { get; set; }
+    public string? LabelClass { get; set; }
+    public string? Class { get; set; }
+    public string? LeadingClass { get; set; }
+    public string? ControlClass { get; set; }
+    public NodeList? Leading { get; set; }
+    public NodeList? Hint { get; set; }
+    public NodeList? Children { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+}

@@ -1,0 +1,20 @@
+@* 横向滚动的卡片条：可选的标题行（右侧 Actions 槽放操作按钮），下方是卡片容器。 *@
+
+@namespace awaex.Settings.Pages
+
+<div class="flex flex-col gap-2.5">
+    @if (Title is not null)
+    {
+        <div class="flex items-center justify-between">
+            <text class="text-base font-bold awaex-set-section-title">@Title</text>
+            @Actions
+        </div>
+    }
+    <div class="flex gap-3 overflow-x-auto px-1 pt-1 pb-2.5">@Children</div>
+</div>
+
+@code {
+    public string? Title { get; set; }
+    public NodeList? Actions { get; set; }
+    public NodeList? Children { get; set; }
+}

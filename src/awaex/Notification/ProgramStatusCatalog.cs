@@ -72,16 +72,27 @@ public static class ProgramStatusCatalog
     return string.IsNullOrEmpty(brief) ? label : label + " · " + brief;
   }
 
+  // 所有状态圆点共用的形状；颜色走 app.css 里的 status-* 语义令牌，换主题或调色只改那一处。
+  public const string DotBaseClass = "awaex-dot inline-block w-[7px] h-[7px] rounded-full shrink-0";
+
+  // 连接状态圆点：主界面与设置页共用，避免各写一份颜色表。
+  public static string ConnectionDotClass(RexConnectionState state) => DotBaseClass + " " + (state switch
+  {
+    RexConnectionState.Connected => "bg-status-done",
+    RexConnectionState.Connecting or RexConnectionState.Reconnecting => "bg-status-working",
+    RexConnectionState.Error => "bg-status-error",
+    _ => "bg-status-idle",
+  });
+
   public static string DotClass(string tone, bool animateBlocked = false)
   {
-    string cls = ToneOfState(tone) switch
+    string cls = DotBaseClass + " " + (ToneOfState(tone) switch
     {
-      "blocked" => "awaex-dot awaex-act-blocked inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#ef4444]",
-      "error" => "awaex-dot awaex-act-blocked inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#ef4444]",
-      "working" => "awaex-dot awaex-dot-pending inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#f59e0b]",
-      "done" => "awaex-dot awaex-dot-connected inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#22c55e]",
-      _ => "awaex-dot awaex-dot-idle inline-block w-[7px] h-[7px] rounded-full shrink-0 bg-[#9ca3af]",
-    };
+      "blocked" or "error" => "bg-status-error",
+      "working" => "bg-status-working",
+      "done" => "bg-status-done",
+      _ => "bg-status-idle",
+    });
     if (animateBlocked && ToneOfState(tone) is "blocked" or "error")
       cls += " animate-[awaex-pulse_1.1s_ease-in-out_infinite]";
     return cls;
