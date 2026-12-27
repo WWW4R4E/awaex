@@ -14,14 +14,14 @@
         <div class="@MainPaneClass">
             @if (!SidebarOpen)
             {
-                <TopTabs Windows="@Windows" ActiveWindowId="@ActiveWindowId" WelcomeSelected="@WelcomeSelected" ShowHello="@ShowHello" WorkspaceLabel="@WorkspaceLabel" SessionsCount="@Sessions.Count" StatusMessage="@StatusMessage" ActionHint="@ActionHint" RenameRequest="@_renameRequest" TopbarClass="@TopbarClass" WelcomeTabClass="@WelcomeTabClass" TopTabClass="@TopTabClass" IconClass="@IconClass" ShellGlyph="@ShellGlyph" ThemeProgramIcon="@ThemeProgramIcon" ActivityDotClass="@ActivityDotClass" DescribeChord="@DescribeChord" ContextRowClass="@ContextRowClass" ContextKeyClass="@ContextKeyClass" PopupMenuClass="@PopupSurface.MenuClass" OnOpenSessionSwitcher="@OpenSessionSwitcher" OnSelectWelcomeTab="@SelectWelcomeTab" OnCloseWelcomeTab="@CloseWelcomeTab" OnWindowClick="@OnWindowClick" OnCloseWindow="@CloseWindowById" OnCloseOtherWindows="@CloseOtherWindows" OnMoveWindowByDelta="@MoveWindowByDelta" OnNewWindow="@NewWindow" OnToggleSidebar="@ToggleSidebar" OnWindowRenameSubmit="(windowId, label) => _ = _controller?.RenameWindowAsync(windowId, label)" />
+                <TopTabs Windows="@Windows" ActiveWindowId="@ActiveWindowId" WelcomeSelected="@WelcomeSelected" ShowHello="@ShowHello" WorkspaceLabel="@WorkspaceLabel" SessionsCount="@Sessions.Count" StatusMessage="@StatusMessage" ActionHint="@ActionHint" RenameRequest="@_renameRequest" TopbarClass="@TopbarClass" WelcomeTabClass="@WelcomeTabClass" TopTabClass="@TopTabClass" IconClass="@IconClass" ThemeProgramIcon="@ThemeProgramIcon" ActivityDotClass="@ActivityDotClass" DescribeChord="@DescribeChord" ContextRowClass="@ContextRowClass" ContextKeyClass="@ContextKeyClass" PopupMenuClass="@PopupSurface.MenuClass" OnOpenSessionSwitcher="@OpenSessionSwitcher" OnSelectWelcomeTab="@SelectWelcomeTab" OnCloseWelcomeTab="@CloseWelcomeTab" OnWindowClick="@OnWindowClick" OnCloseWindow="@CloseWindowById" OnCloseOtherWindows="@CloseOtherWindows" OnMoveWindowByDelta="@MoveWindowByDelta" OnNewWindow="@NewWindow" OnToggleSidebar="@ToggleSidebar" OnWindowRenameSubmit="(windowId, label) => _ = _controller?.RenameWindowAsync(windowId, label)" />
             }
             <PaneLayer Panes="@Panes" Dividers="@Dividers" Floats="@Floats" FocusedBlockId="@FocusedBlockId" ShowPaneError="@ShowPaneError" StatusMessage="@StatusMessage" WelcomeSelected="@WelcomeSelected" CanvasReady="@CanvasReady" ComposeBlockId="@ComposeBlockId" ComposeText="@ComposeText" ComposeAttachments="@ComposeAttachments" FindOpen="@FindOpen" FindQuery="@FindQuery" FindTotal="@FindTotal" FindSelected="@FindSelected" FindRegex="@FindRegex" FindCaseSensitive="@FindCaseSensitive" ContextMenuOpen="@ContextMenuOpen" TerminalHostRef="@_terminalHost" DragGuideRef="@_dragGuide" DockGuideRef="@_dockGuide" PaneClass="@PaneClass" PaneStyle="@PaneStyle" DividerClass="@DividerClass" DividerStyle="@DividerStyle" FloatTitle="@FloatTitle" FloatLabel="@FloatLabel" TiledCount="@TiledCount" DescribeChord="@DescribeChord" ContextRowClass="@ContextRowClass" ContextKeyClass="@ContextKeyClass" PopupMenuClass="@PopupSurface.MenuClass" OnContextMenuOpenChange="OnContextMenuOpenChange" OnTerminalPointerDown="OnTerminalPointerDown" OnPanePointerEnter="OnPanePointerEnter" OnPanePointerDown="OnPanePointerDown" OnPanePointerMove="OnPanePointerMove" OnPanePointerUp="OnPanePointerUp" OnPanePointerCancel="OnPanePointerCancel" OnFloatHeaderPointerDown="OnFloatHeaderPointerDown" OnFloatHeaderPointerMove="OnFloatHeaderPointerMove" OnFloatHeaderPointerUp="OnFloatHeaderPointerUp" OnFloatHeaderPointerCancel="OnFloatHeaderPointerCancel" OnFloatGripPointerDown="OnFloatGripPointerDown" OnFloatResizePointerMove="OnFloatResizePointerMove" OnFloatResizePointerUp="OnFloatResizePointerUp" OnFloatResizePointerCancel="OnFloatResizePointerCancel" OnFloatMinimizeClick="OnFloatMinimizeClick" OnFloatCloseClick="OnFloatCloseClick" OnFloatRestoreClick="OnFloatRestoreClick" OnDockHandlePointerDown="OnDockHandlePointerDown" OnDockHandlePointerMove="OnDockHandlePointerMove" OnDockHandlePointerUp="OnDockHandlePointerUp" OnDockHandlePointerCancel="OnDockHandlePointerCancel" OnDividerPointerDown="OnDividerPointerDown" OnDividerPointerMove="OnDividerPointerMove" OnDividerPointerUp="OnDividerPointerUp" OnDividerPointerCancel="OnDividerPointerCancel" OnFindQueryChanged="OnFindQueryChanged" OnFindNext="FindNext" OnFindPrevious="FindPrevious" OnCloseFind="CloseFind" OnFindRegexChanged="OnFindRegexChanged" OnFindCaseSensitiveChanged="OnFindCaseSensitiveChanged" OnComposeTextChanged="OnComposeTextChanged" OnComposeAttachmentsChanged="OnComposeAttachmentsChanged" OnComposeSend="OnComposeSend" OnRunContextCommand="RunContextCommand" OnReconnectClick="OnReconnectClick" OnDismissPaneError="DismissPaneError" OnFinishHello="FinishHello" OnOpenSettings="OpenSettings" />
         </div>
         @* ── 右侧栏 ── *@
         @if (SidebarOpen)
         {
-            <SessionSidebar SidebarWidth="@SidebarWidth" SessionGroups="@BuildSessionGroups()" ActiveWindowId="@ActiveWindowId" WorkspaceLabel="@WorkspaceLabel" ActivityOpen="@ActivityOpen" ShowHello="@ShowHello" WelcomeSelected="@WelcomeSelected" Windows="@Windows" CollapsedSessions="@CollapsedSessions" RenameRequest="@_renameRequest" SidebarHandleClass="@SidebarHandleClass" SidebarClass="@SidebarClass" SidebarStyle="@SidebarStyle" WelcomeRowClass="@WelcomeRowClass" SessionHeaderClass="@SessionHeaderClass" WindowRowClass="@WindowRowClass" IconClass="@IconClass" ShellGlyph="@ShellGlyph" ThemeProgramIcon="@ThemeProgramIcon" ActivityDotClass="@ActivityDotClass" DescribeChord="@DescribeChord" ContextRowClass="@ContextRowClass" ContextKeyClass="@ContextKeyClass" PopupMenuClass="@PopupSurface.MenuClass" OnToggleSidebar="@ToggleSidebar" OnSidebarWidthChanged="width => { SidebarWidth = width; SettingsStore.SetDouble(SidebarWidthKey, Math.Round(width, 2)); _lastViewportKnown = false; Root?.RequestAfterLayout(RequestResize); }" OnSelectSessionWindow="@OnSessionWindowClick" OnCloseWindow="@CloseWindowById" OnCloseOtherWindows="@CloseOtherWindows" OnToggleSessionCollapsed="@ToggleSessionCollapsed" OnMoveWindowByDelta="@MoveWindowByDelta" OnNewSession="@NewSession" OnOpenAddHost="@OpenAddHost" OnOpenTabSwitcher="@OpenTabSwitcher" OnSelectWelcomeTab="@SelectWelcomeTab" OnCloseWelcomeTab="@CloseWelcomeTab" OnSelectActivityWindow="@SelectActivityWindow" OnCloseActivity="@CloseActivity" OnSessionRenameSubmit="(sessionId, label) => _ = _controller?.RenameSessionAsync(sessionId, label)" OnWindowRenameSubmit="(windowId, label) => _ = _controller?.RenameWindowAsync(windowId, label)" />
+            <SessionSidebar SidebarWidth="@SidebarWidth" SessionGroups="@BuildSessionGroups()" ActiveWindowId="@ActiveWindowId" WorkspaceLabel="@WorkspaceLabel" ActivityOpen="@ActivityOpen" ShowHello="@ShowHello" WelcomeSelected="@WelcomeSelected" Windows="@Windows" CollapsedSessions="@CollapsedSessions" RenameRequest="@_renameRequest" SidebarHandleClass="@SidebarHandleClass" SidebarClass="@SidebarClass" SidebarStyle="@SidebarStyle" WelcomeRowClass="@WelcomeRowClass" SessionHeaderClass="@SessionHeaderClass" WindowRowClass="@WindowRowClass" IconClass="@IconClass" ThemeProgramIcon="@ThemeProgramIcon" ActivityDotClass="@ActivityDotClass" DescribeChord="@DescribeChord" ContextRowClass="@ContextRowClass" ContextKeyClass="@ContextKeyClass" PopupMenuClass="@PopupSurface.MenuClass" OnToggleSidebar="@ToggleSidebar" OnSidebarWidthChanged="width => { SidebarWidth = width; SettingsStore.SetDouble(SidebarWidthKey, Math.Round(width, 2)); _lastViewportKnown = false; Root?.RequestAfterLayout(RequestResize); }" OnSelectSessionWindow="@OnSessionWindowClick" OnCloseWindow="@CloseWindowById" OnCloseOtherWindows="@CloseOtherWindows" OnToggleSessionCollapsed="@ToggleSessionCollapsed" OnMoveWindowByDelta="@MoveWindowByDelta" OnNewSession="@NewSession" OnOpenAddHost="@OpenAddHost" OnOpenTabSwitcher="@OpenTabSwitcher" OnSelectWelcomeTab="@SelectWelcomeTab" OnCloseWelcomeTab="@CloseWelcomeTab" OnSelectActivityWindow="@SelectActivityWindow" OnCloseActivity="@CloseActivity" OnSessionRenameSubmit="(sessionId, label) => _ = _controller?.RenameSessionAsync(sessionId, label)" OnWindowRenameSubmit="(windowId, label) => _ = _controller?.RenameWindowAsync(windowId, label)" />
         }
     </div>
     @* ── 覆盖层 ── *@
@@ -118,7 +118,6 @@
     [State] bool _paletteOpen;
     [State] bool _activityOpen;
     [State] int _programIconRevision;
-    [State] int _tabIconRevision;
     [State] bool _menuOpen;
     [State] bool _aboutOpen;
     [State] string _composeBlockId = string.Empty;
@@ -337,25 +336,15 @@
         return chips.Count > 0 ? chips[0] : new PaneChip(w.Id + ":0", "•", "other");
     }
 
-    // 种类后缀 awaex-session-icon-<Kind> 是给"按程序着色"的 CSS 规则留的钩子；awaex-session-icon 本体被 app.css 的图标着色规则引用。
+    // 图标本身带圆角底和描边，外层只留定位盒；awaex-session-icon 供 app.css 的着色规则命中。
     static string IconClass(RexWindowInfo w) =>
         "awaex-session-icon awaex-session-icon-" + PrimaryChip(w).Kind +
-        " inline-flex items-center justify-center w-6.5 h-6.5 shrink-0 rounded-lg border border-border bg-overlay/14 font-mono text-xs leading-none text-muted-foreground";
-
-    string? ShellGlyph(RexWindowInfo w)
-    {
-        if (PrimaryChip(w).Kind != "shell") return null;
-        _ = TabIconRevision;
-        string mode = SettingsStore.GetString("interface.shell_icon_theme");
-        if (mode == "Nerd Font") return "\uf120";
-        if (mode == "Minimal") return ">_";
-        return null;
-    }
+        " inline-flex items-center justify-center w-7 h-7 shrink-0";
 
     ResolvedProgramIcon? ThemeProgramIcon(RexWindowInfo w)
     {
         _ = ProgramIconRevision;
-        return DesktopIconTheme.Resolve(PrimaryChip(w).Kind, w.Process, w.Label, w.Title);
+        return DesktopIconTheme.ResolveForWindow(PrimaryChip(w).Kind, w.AncestorProcesses, w.Process, w.Label, w.Title);
     }
 
     void OnProgramIconsChanged()
@@ -942,7 +931,6 @@
             ToastPositionSetting = SettingsStore.GetString(ToastCenter.PositionSettingKey);
         });
         UpdateWindowAppearance();
-        TabIconRevision++;
         NotificationSettingsVersion++;
         PostToUi(UpdateTaskbarBadge);
         _controller?.InvalidateCanvases();

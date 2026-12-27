@@ -252,7 +252,6 @@ public static class CommonSettings
     el.SetAttributeOverride("data-awaex-show-tab-icons",
       F(Math.Clamp(SettingsStore.GetDouble("interface.show_tab_icons"), 0, 8)));
     el.SetAttributeOverride("data-awaex-tab-icon-color", SettingsStore.GetString("interface.use_color_for_tab_icons"));
-    el.SetAttributeOverride("data-awaex-shell-icon-theme", SettingsStore.GetString("interface.shell_icon_theme"));
     el.SetAttributeOverride("data-awaex-boomer-mode", Bool(boomerMode));
     el.SetAttributeOverride("data-awaex-animate-pane-highlight",
       SettingsStore.GetString("interface.animate_active_pane_highlight"));

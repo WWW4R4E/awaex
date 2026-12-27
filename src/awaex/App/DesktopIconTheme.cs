@@ -111,11 +111,21 @@ public static class DesktopIconTheme
       .ToArray();
   }
 
-  public static ResolvedProgramIcon? Resolve(string kind, params string?[] appNames)
+  public static ResolvedProgramIcon? Resolve(string kind, params string?[] appNames) =>
+    ResolveCore(kind, null, appNames);
+
+  // ancestors 是 Rex 报告的父进程链（最近优先）；前台无专属图标时沿链回退。
+  public static ResolvedProgramIcon? ResolveForWindow(string kind, IReadOnlyList<string>? ancestors, params string?[] appNames) =>
+    ResolveCore(kind, ancestors, appNames);
+
+  static readonly string[] GenericTerminalNames = ["utilities-terminal", "terminal"];
+
+  static ResolvedProgramIcon? ResolveCore(string kind, IReadOnlyList<string>? ancestors, string?[] appNames)
   {
     string selected = SelectedThemeId;
     string joinedNames = string.Join("\u001e", appNames);
-    string cacheKey = selected + "\u001f" + kind + "\u001f" + joinedNames;
+    string joinedAncestors = ancestors is null ? string.Empty : string.Join("\u001e", ancestors);
+    string cacheKey = selected + "\u001f" + kind + "\u001f" + joinedAncestors + "\u001f" + joinedNames;
     lock (Gate)
     {
       if (Cache.TryGetValue(cacheKey, out var cached)) return cached;
@@ -128,25 +138,64 @@ public static class DesktopIconTheme
       return null;
     }
 
-    var candidates = BuildCandidates(kind, appNames);
+    var (foreground, identity) = ResolveFromSources(selected, BuildCandidates(kind, appNames));
+    resolved = foreground;
+
+    // 只在前台没图标、或解析到的正是主题通用终端图标时，才沿父进程链找更贴切的图标。
+    if (ancestors is { Count: > 0 } && IsGenericTerminal(selected, identity))
+    {
+      foreach (var ancestor in ancestors)
+      {
+        var (parentIcon, parentIdentity) = ResolveFromSources(selected, BuildVariants(ancestor));
+        if (parentIcon is not null && !IsGenericTerminal(selected, parentIdentity))
+        {
+          resolved = parentIcon;
+          break;
+        }
+      }
+    }
+
+    resolved ??= ResolveTerminalIcon(selected);
+
+    lock (Gate) Cache[cacheKey] = resolved;
+    return resolved;
+  }
+
+  // 用「图标自身身份」判断是否通用终端图标
+  static bool IsGenericTerminal(string selected, string? identity)
+  {
+    if (identity is null) return true;
+    var (_, genericIdentity) = ResolveFromSources(selected, GenericTerminalNames.SelectMany(BuildVariants).ToArray());
+    return genericIdentity is not null &&
+      string.Equals(identity, genericIdentity, StringComparison.OrdinalIgnoreCase);
+  }
+
+  static ResolvedProgramIcon? ResolveTerminalIcon(string selected) =>
+    ResolveFromSources(selected, GenericTerminalNames.SelectMany(BuildVariants).ToArray()).Icon;
+
+  static (ResolvedProgramIcon? Icon, string? Identity) ResolveFromSources(string selected, IReadOnlyList<string> candidates)
+  {
     if (string.Equals(selected, DefaultThemeId, StringComparison.OrdinalIgnoreCase))
     {
-      resolved = ResolveBundled(candidates);
+      var bundled = ResolveBundled(candidates);
+      if (bundled.Icon is not null) return bundled;
     }
     else
     {
       string? themeDir = FindThemeDirectory(selected);
-      if (themeDir is not null) resolved = ResolveFromThemeIndex(GetThemeIndex(themeDir), candidates);
+      if (themeDir is not null)
+      {
+        var fromTheme = ResolveFromThemeIndex(GetThemeIndex(themeDir), candidates);
+        if (fromTheme.Icon is not null) return fromTheme;
+      }
     }
 
     // Application-provided icons and .desktop entries are preferred over generic
     // theme aliases (for example, a theme's unrelated "gemini" icon).
-    resolved ??= ResolveFromAppIcons(candidates);
-    resolved ??= ResolveFromDesktopEntries(candidates);
-    resolved ??= ResolveFromThemeIndex(GetAllThemesIndex(), candidates);
-
-    lock (Gate) Cache[cacheKey] = resolved;
-    return resolved;
+    var fromApp = ResolveFromAppIcons(candidates);
+    if (fromApp.Icon is not null) return fromApp;
+    var fromDesktop = ResolveFromDesktopEntries(candidates);
+    return fromDesktop.Icon is not null ? fromDesktop : ResolveFromThemeIndex(GetAllThemesIndex(), candidates);
   }
 
   static IReadOnlyList<string> BuildCandidates(string kind, string?[] appNames)
@@ -161,34 +210,41 @@ public static class DesktopIconTheme
     }
     void AddVariants(string? raw)
     {
-      if (string.IsNullOrWhiteSpace(raw)) return;
-      string value = raw!.Trim();
-      int cut = value.LastIndexOfAny(['/', '\\']);
-      if (cut >= 0) value = value[(cut + 1)..];
-      foreach (var suffix in new[] { ".exe", ".desktop", ".appimage" })
-      {
-        if (value.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-        {
-          value = value[..^suffix.Length];
-          break;
-        }
-      }
-      if (value.Length == 0) return;
-      Add(value);
-      int dot = value.LastIndexOf('.');
-      if (dot > 0 && dot < value.Length - 1) Add(value[(dot + 1)..]);
-      // Titles such as "Visual Studio Code - file" should still match the app name.
-      foreach (var separator in new[] { " - ", " — ", " · " })
-      {
-        int sep = value.IndexOf(separator, StringComparison.Ordinal);
-        if (sep > 0) Add(value[..sep]);
-      }
+      foreach (var variant in BuildVariants(raw)) Add(variant);
     }
 
     foreach (var name in appNames) AddVariants(name);
     if (Names.TryGetValue(kind, out var kindNames))
       foreach (var name in kindNames) AddVariants(name);
-    if (kind != "other") AddVariants(kind);
+    if (kind != "other") Add(kind);
+    return list;
+  }
+
+  // 同一名字的多形态展开：完整路径、文件名、去扩展名、标题前缀。
+  static IReadOnlyList<string> BuildVariants(string? raw)
+  {
+    var list = new List<string>();
+    if (string.IsNullOrWhiteSpace(raw)) return list;
+    string value = raw!.Trim();
+    int cut = value.LastIndexOfAny(['/', '\\']);
+    if (cut >= 0) value = value[(cut + 1)..];
+    foreach (var suffix in new[] { ".exe", ".desktop", ".appimage" })
+    {
+      if (value.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+      {
+        value = value[..^suffix.Length];
+        break;
+      }
+    }
+    if (value.Length == 0) return list;
+    list.Add(value);
+    int dot = value.LastIndexOf('.');
+    if (dot > 0 && dot < value.Length - 1) list.Add(value[(dot + 1)..]);
+    foreach (var separator in new[] { " - ", " — ", " · " })
+    {
+      int sep = value.IndexOf(separator, StringComparison.Ordinal);
+      if (sep > 0) list.Add(value[..sep]);
+    }
     return list;
   }
 
@@ -225,16 +281,16 @@ public static class DesktopIconTheme
     }
   }
 
-  static ResolvedProgramIcon? ResolveBundled(IReadOnlyList<string> candidates)
+  static (ResolvedProgramIcon? Icon, string? Identity) ResolveBundled(IReadOnlyList<string> candidates)
   {
     var index = GetBundledIndex();
     foreach (var candidate in candidates)
     {
       if (!index.TryGetValue(candidate, out string? file)) continue;
       var icon = LoadBundled(file);
-      if (icon is not null) return icon;
+      if (icon is not null) return (icon, file);
     }
-    return null;
+    return (null, null);
   }
 
   static ResolvedProgramIcon? LoadBundled(string fileName)
@@ -250,30 +306,30 @@ public static class DesktopIconTheme
     catch { return null; }
   }
 
-  static ResolvedProgramIcon? ResolveFromThemeIndex(Dictionary<string, string> index, IReadOnlyList<string> candidates)
+  static (ResolvedProgramIcon? Icon, string? Identity) ResolveFromThemeIndex(Dictionary<string, string> index, IReadOnlyList<string> candidates)
   {
     foreach (var name in candidates)
     {
       if (!index.TryGetValue(name, out string? path)) continue;
       var icon = Load(path);
-      if (icon is not null) return icon;
+      if (icon is not null) return (icon, name);
     }
-    return null;
+    return (null, null);
   }
 
-  static ResolvedProgramIcon? ResolveFromAppIcons(IReadOnlyList<string> candidates)
+  static (ResolvedProgramIcon? Icon, string? Identity) ResolveFromAppIcons(IReadOnlyList<string> candidates)
   {
     var index = GetAppIconIndex();
     foreach (var name in candidates)
     {
       if (!index.TryGetValue(name, out string? path)) continue;
       var icon = Load(path);
-      if (icon is not null) return icon;
+      if (icon is not null) return (icon, name);
     }
-    return null;
+    return (null, null);
   }
 
-  static ResolvedProgramIcon? ResolveFromDesktopEntries(IReadOnlyList<string> candidates)
+  static (ResolvedProgramIcon? Icon, string? Identity) ResolveFromDesktopEntries(IReadOnlyList<string> candidates)
   {
     var entries = GetDesktopIcons();
     foreach (var name in candidates)
@@ -282,18 +338,19 @@ public static class DesktopIconTheme
       if (Path.IsPathRooted(spec))
       {
         var icon = Load(spec);
-        if (icon is not null) return icon;
+        if (icon is not null) return (icon, spec);
       }
       var fromTheme = ResolveFromThemeIndex(GetAllThemesIndex(), name, spec);
-      if (fromTheme is not null) return fromTheme;
+      if (fromTheme.Icon is not null) return fromTheme;
     }
-    return null;
+    return (null, null);
   }
 
-  static ResolvedProgramIcon? ResolveFromThemeIndex(Dictionary<string, string> index, string kind, string explicitName)
+  static (ResolvedProgramIcon? Icon, string? Identity) ResolveFromThemeIndex(Dictionary<string, string> index, string kind, string explicitName)
   {
-    if (!index.TryGetValue(explicitName, out string? path)) return null;
-    return Load(path);
+    if (!index.TryGetValue(explicitName, out string? path)) return (null, null);
+    var icon = Load(path);
+    return icon is not null ? (icon, explicitName) : (null, null);
   }
 
   static Dictionary<string, string> GetAllThemesIndex()

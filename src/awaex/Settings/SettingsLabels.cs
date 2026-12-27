@@ -73,7 +73,6 @@ public static class SettingsLabels
     ["interface.tabs.hide_tab_bar_when_there_s_only_one_tab"] = "Hide tab bar when there's only one tab",
     ["interface.tabs.keep_go_to_tab_in_the_current_session"] = "Keep Go to Tab in the current session",
     ["interface.tabs.program_icon_theme"] = "Program icon theme",
-    ["interface.tabs.shell_icon_theme"] = "Shell icon theme",
     ["interface.tabs.show_tab_close_on_hover"] = "Show Tab Close On Hover",
     ["interface.tabs.show_tab_icons"] = "Show tab icons",
     ["interface.tabs.show_tab_shortcuts_while_holding_modifiers"] = "Show tab shortcuts while holding modifiers",

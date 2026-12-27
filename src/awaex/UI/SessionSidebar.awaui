@@ -53,24 +53,16 @@
                                 <ContextMenuTrigger AsChild="true">
                                     <Toggle Pressed="@(g.IsCurrent && w.Id == ActiveWindowId)" Class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSelectSessionWindow?.Invoke(g.Id, w.Id)">
                                         <span class="@IconClass(w)">
-                                            @if (ShellGlyph(w) is { } sg)
-                                            {
-                                                <text class="text-xs leading-none">@sg</text>
-                                            }
-                                            else if (ThemeProgramIcon(w) is { } ti)
+                                            @if (ThemeProgramIcon(w) is { } ti)
                                             {
                                                 @if (ti.Vector is not null)
                                                 {
-                                                    <Icon Document="@ti.Vector" Size="16px" />
+                                                    <Icon Document="@ti.Vector" Size="1.5rem" />
                                                 }
                                                 else if (ti.Image is not null)
                                                 {
-                                                    <img src="@ti.Image" class="h-4 w-4 object-contain" alt="" />
+                                                    <img src="@ti.Image" class="h-6 w-6 object-contain" alt="" />
                                                 }
-                                            }
-                                            else
-                                            {
-                                                <Icon Document="@SettingsIcons.Terminal" Size="14px" />
                                             }
                                         </span>
                                         @if (RenamingWindowId == w.Id)
@@ -169,7 +161,6 @@
     public Func<SessionGroup, string> SessionHeaderClass { get; set; } = _ => string.Empty;
     public Func<bool, string, string> WindowRowClass { get; set; } = (_, _) => string.Empty;
     public Func<RexWindowInfo, string> IconClass { get; set; } = _ => string.Empty;
-    public Func<RexWindowInfo, string?> ShellGlyph { get; set; } = _ => null;
     public Func<RexWindowInfo, ResolvedProgramIcon?> ThemeProgramIcon { get; set; } = _ => null;
     public Func<RexWindowInfo, string> ActivityDotClass { get; set; } = _ => string.Empty;
     public Func<string, string> DescribeChord { get; set; } = _ => string.Empty;

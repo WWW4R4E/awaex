@@ -105,12 +105,11 @@ Windows:
 在 **设置 ▸ Interface ▸ Tabs ▸ Program icon theme** 中可以：
 
 - 选择 **Default (MacTahoe)**：优先使用内置 MacTahoe 图标，找不到时使用应用图标，最后回退到终端图标；
-- 选择 **Shell 图标主题** 的 Nerd Font / Minimal：Shell 窗口改用对应 Shell 图标，不使用 MacTahoe 图标；
-- 选择 **None**：不使用程序图标主题，回退显示终端图标；
+- 选择 **None**：不使用程序图标主题，标签页不显示程序图标；
 - 点击 **Scan icon libraries** 扫描本机已安装的 freedesktop 图标主题，并从结果中选择指定主题；
 - 选择会保存到 `config.ini` 并立即刷新侧栏/标签页图标。
 
-如果完全找不到图标，会回退显示终端图标。系统主题与应用图标的版权和许可归各自项目所有。
+找不到程序图标、或前台只是通用终端图标时，会沿 Rex 报告的父进程链回退到父进程图标，最后回退到当前图标主题的终端图标（Default 为内置 MacTahoe 终端图标）。系统主题与应用图标的版权和许可归各自项目所有。
 
 ## 开发
 

@@ -66,6 +66,7 @@ public sealed record RexWindowInfo(
   string? Title = null,
   string? Cwd = null,
   string? Process = null,
+  IReadOnlyList<string>? AncestorProcesses = null,
   string? Status = null,
   string? Flavor = null,
   string? HostId = null,

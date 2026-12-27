@@ -396,7 +396,8 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
   private IReadOnlyList<RexSessionEntryInfo> _sessions = Array.Empty<RexSessionEntryInfo>();
   private IReadOnlyList<RexHostInfo> _hosts = Array.Empty<RexHostInfo>();
   private int _enrichInFlight;
-  private sealed record WindowDetail(string? Title, string? Cwd, string? Process, string? Status,
+  private sealed record WindowDetail(string? Title, string? Cwd, string? Process,
+    IReadOnlyList<string>? Ancestors, string? Status,
     IReadOnlyList<RexProgramStatusRecord> ProgramStatus, long Ticks);
 
   // 并发补充各窗口详情，并按块做短时缓存，避免 2 秒心跳和视图事件引发 RPC 风暴。
@@ -468,7 +469,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       await Task.WhenAll(t, p, pr, st).ConfigureAwait(false);
       var records = ProgramStatusCatalog.ParseRecords(st.Result);
       var d = new WindowDetail(GetString(t.Result, "title"), NormalizePwd(GetString(p.Result, "pwd")),
-        DescribeProcess(pr.Result), DescribeStatus(records), records, now);
+        DescribeProcess(pr.Result), DescribeAncestors(pr.Result), DescribeStatus(records), records, now);
       _details[bid] = d;
       return Apply(w, d);
     }
@@ -483,6 +484,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     Title = string.IsNullOrEmpty(d.Title) ? null : d.Title,
     Cwd = d.Cwd,
     Process = d.Process,
+    AncestorProcesses = d.Ancestors,
     Status = d.Status,
     ProgramStatus = d.ProgramStatus,
   };
@@ -522,10 +524,31 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
   {
     if (result is not JsonElement el || el.ValueKind != JsonValueKind.Object) return null;
     if (!el.TryGetProperty("foreground", out var fg) || fg.ValueKind != JsonValueKind.Object) return null;
+    return DescribeProcessName(fg);
+  }
+
+  // Rex 的 process 结果带有 ancestors（离前台最近优先，末端是终端程序），用作图标的父进程候选。
+  private static IReadOnlyList<string>? DescribeAncestors(JsonElement? result)
+  {
+    if (result is not JsonElement el || el.ValueKind != JsonValueKind.Object) return null;
+    if (!el.TryGetProperty("ancestors", out var arr) || arr.ValueKind != JsonValueKind.Array) return null;
+    var names = new List<string>();
+    foreach (var item in arr.EnumerateArray())
+      if (item.ValueKind == JsonValueKind.Object && DescribeProcessName(item) is { Length: > 0 } name)
+        names.Add(name);
+    return names.Count > 0 ? names : null;
+  }
+
+  private static string? DescribeProcessName(JsonElement el)
+  {
     foreach (var name in new[] { "script", "argv0", "name" })
-      if (fg.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String &&
-        !string.IsNullOrEmpty(v.GetString()))
-        return System.IO.Path.GetFileName(v.GetString()) is { Length: > 0 } s ? s : v.GetString();
+    {
+      if (!el.TryGetProperty(name, out var v) || v.ValueKind != JsonValueKind.String) continue;
+      string? raw = v.GetString();
+      if (string.IsNullOrEmpty(raw)) continue;
+      string file = System.IO.Path.GetFileName(raw.TrimStart('-')) ?? string.Empty;
+      if (file.Length > 0) return file;
+    }
     return null;
   }
 

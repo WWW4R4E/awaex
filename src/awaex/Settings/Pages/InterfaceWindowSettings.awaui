@@ -155,26 +155,11 @@
                     </Select>
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.tabs.shell_icon_theme"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.tabs.shell_icon_theme")" data-setting-id="interface.tabs.shell_icon_theme">
-                    <Select Value="@ShellIconTheme" ValueChanged="SetShellIconTheme">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Shell icon theme")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Default">@T("Default")</SelectItem>
-                            <SelectItem Value="Nerd Font">@T("Nerd Font")</SelectItem>
-                            <SelectItem Value="Minimal">@T("Minimal")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
             @if (SettingsVisibility.IsVisible("interface.tabs.program_icon_theme"))
             {
                 <SettingsStackedRow Label="@SettingsLabels.Label("interface.tabs.program_icon_theme")" data-setting-id="interface.tabs.program_icon_theme" LeadingClass="flex-1" ControlClass="flex-[0_0_auto]!">
                     <Hint>
-                        <SettingsHint>@T("Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon. Shell icon theme overrides shell windows with shell icons instead of MacTahoe icons.")</SettingsHint>
+                        <SettingsHint>@T("Default resolves bundled MacTahoe icons first, then app icons, then the terminal icon.")</SettingsHint>
                         @if (IconThemeScanStatus.Length > 0)
                         {
                             <SettingsHint>@IconThemeScanStatus</SettingsHint>
@@ -235,7 +220,6 @@
     [State] string _closingLastTab = NormalizeClosingLastTab(SettingsStore.GetString("interface.closing_last_tab"));
     [State] double _showTabIcons = SettingsStore.GetDouble("interface.show_tab_icons");
     [State] string _tabIconColor = SettingsStore.GetString("interface.use_color_for_tab_icons");
-    [State] string _shellIconTheme = SettingsStore.GetString("interface.shell_icon_theme");
     [State] string _programIconTheme = DesktopIconTheme.SelectedThemeId;
     [State] IReadOnlyList<IconThemeInfo> _iconThemes = DesktopIconTheme.ScanThemes();
     [State] string _iconThemeScanStatus = string.Empty;
@@ -393,12 +377,6 @@
     {
         TabIconColor = value;
         SettingsStore.SetString("interface.use_color_for_tab_icons", value);
-        SettingsBridge.ApplyCommon?.Invoke();
-    }
-    void SetShellIconTheme(string value)
-    {
-        ShellIconTheme = value;
-        SettingsStore.SetString("interface.shell_icon_theme", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
     void SetProgramIconTheme(string value)

@@ -29,24 +29,16 @@
                 <ContextMenuTrigger AsChild="true">
                     <Toggle Pressed="@(!WelcomeSelected && w.Id == ActiveWindowId)" Class="@TopTabClass(w.Id)" @onclick="() => OnWindowClick?.Invoke(w.Id)" aria-label="@WindowPresentation.TitleParts(w).Main">
                         <span class="@IconClass(w)">
-                            @if (ShellGlyph(w) is { } shellGlyph)
-                            {
-                                <text class="text-xs leading-none">@shellGlyph</text>
-                            }
-                            else if (ThemeProgramIcon(w) is { } themeIcon)
+                            @if (ThemeProgramIcon(w) is { } themeIcon)
                             {
                                 @if (themeIcon.Vector is not null)
                                 {
-                                    <Icon Document="@themeIcon.Vector" Size="16px" />
+                                    <Icon Document="@themeIcon.Vector" Size="1.125rem" />
                                 }
                                 else if (themeIcon.Image is not null)
                                 {
-                                    <img src="@themeIcon.Image" class="h-4 w-4 object-contain" alt="" />
+                                    <img src="@themeIcon.Image" class="h-4.5 w-4.5 object-contain" alt="" />
                                 }
-                            }
-                            else
-                            {
-                                <Icon Document="@SettingsIcons.Terminal" Size="14px" />
                             }
                         </span>
                         @if (RenamingWindowId == w.Id)
@@ -133,7 +125,6 @@
     public string WelcomeTabClass { get; set; } = string.Empty;
     public Func<string, string> TopTabClass { get; set; } = _ => string.Empty;
     public Func<RexWindowInfo, string> IconClass { get; set; } = _ => string.Empty;
-    public Func<RexWindowInfo, string?> ShellGlyph { get; set; } = _ => null;
     public Func<RexWindowInfo, ResolvedProgramIcon?> ThemeProgramIcon { get; set; } = _ => null;
     public Func<RexWindowInfo, string> ActivityDotClass { get; set; } = _ => string.Empty;
     public Func<string, string> DescribeChord { get; set; } = _ => string.Empty;
