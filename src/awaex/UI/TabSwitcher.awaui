@@ -5,8 +5,11 @@
 @* 标签浮窗 / Go to tab：列出所有会话的全部标签，搜索与上下键 / Enter / Escape 交给 CommandPicker，数字键直选走 Root 级 PreviewKeyDown。 *@
 @{
     var entries = BuildEntries();
+    // 打开时默认高亮当前标签（与命令面板“默认选中第一个”区分开）；当前标签不在列表里时退回第一项。
+    var currentEntry = entries.FirstOrDefault(e => e.IsCurrent);
+    if (currentEntry is null && entries.Count > 0) currentEntry = entries[0];
 }
-<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Go to tab…" PanelClass="w-105 max-w-[calc(100%_-_32px)]" Filter="RowFilter" OnClose="@OnClose">
+<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Go to tab…" PanelClass="w-105 max-w-[calc(100%_-_32px)]" Filter="RowFilter" DefaultValue="@currentEntry?.FilterValue" OnClose="@OnClose">
     @foreach (var e in entries)
     {
         @* Value 用换行拼接标签与会话文字，过滤时逐行匹配。 *@

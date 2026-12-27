@@ -86,11 +86,10 @@ Windows:
 
 ## 已知问题
 
-### AwAUI `Command` 重渲染后选中项丢失、↑/↓/Enter 失效
+### 命令面板有概率出现不可点击
 
-- 影响版本：AwAUI 0.3.24（升级后请重新验证）。
-- 现象：`Command` 的父组件重渲染（`children` 用相同 key、相同内容重建）后，列表的 `data-selected` 被清空，随后 ↑/↓ 不再移动选中项，Enter 不再触发 `OnSelect`，只剩外层处理的 Esc 有效。命令面板、会话切换器、标签浮窗都基于 `Command`，重渲染时会出现选中消失与键盘失效。
-- 复现：根目录 `awaui-command-rerender-repro.cs`，运行 `dotnet run awaui-command-rerender-repro.cs`。
+- 影响版本：AwAUI 0.3.26（升级后请重新验证）。
+- 现象：滚动到半,点击滚动条区域,会发现整个面板区域无法响应点击和悬浮和各种鼠标事件
 - 状态：已反馈给 AwAUI 上游；修复前，awaex 侧已对 `session.view` 心跳广播做内容去重，避免内容未变时触发重渲染。
 
 ## 图标

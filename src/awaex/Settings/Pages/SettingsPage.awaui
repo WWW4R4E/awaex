@@ -244,6 +244,10 @@
             HostWindow.TitleBarInsetsChanged += OnHostWindowInsetsChanged;
             HostWindow.Closed += OnHostWindowClosed;
         }
+        // 命令面板“打开设置定位”会预先写好目标行 id（例如 setting.* 动作的 Open 分支）；挂载完成后再定位。
+        string pendingFocus = SettingsBridge.PendingSettingFocusId;
+        if (pendingFocus.Length > 0 && FindSettingEntry(pendingFocus) is { } pendingEntry)
+            OpenResult(pendingEntry);
     }
 
     protected override void OnUnmount()
@@ -397,6 +401,13 @@
             FocusLabel = string.Empty;
             FocusSettingId = string.Empty;
         });
+    }
+
+    static SettingSearchEntry? FindSettingEntry(string settingId)
+    {
+        foreach (var entry in SettingsSearchCatalog.Entries)
+            if (string.Equals(entry.Id, settingId, StringComparison.Ordinal)) return entry;
+        return null;
     }
 
     void OpenResult(SettingSearchEntry entry)

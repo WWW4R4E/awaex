@@ -1,0 +1,405 @@
+@namespace awaex.UI
+@using System
+@using System.Collections.Generic
+@using System.Linq
+
+<div id="awaex-sidebar-resize-handle" class="@SidebarHandleClass" @onpointerdown="OnSidebarResizePointerDown" @onpointermove="OnSidebarResizePointerMove" @onpointerup="OnSidebarResizePointerUp" @onpointercancel="OnSidebarResizePointerCancel" aria-label="调整侧栏宽度"></div>
+<div @ref="_sidebarHost" class="@SidebarClass" style="@SidebarStyle">
+    <div class="flex h-12 shrink-0 items-center justify-end gap-2 px-3">
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="() => OnToggleSidebar?.Invoke()" aria-label="收起侧栏">
+            <Icon Document="@PanelRightGlyph" Size="16px" />
+        </Button>
+    </div>
+    <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        @if (ActivityOpen)
+        {
+            <ActivityPopover Windows="@Windows" InSidebar="true" OnSelect="OnSelectActivityWindow" OnClose="OnCloseActivity" />
+        }
+        else
+        {
+            @if (ShowHello)
+            {
+                <Toggle Pressed="WelcomeSelected" Class="@WelcomeRowClass" @onclick="() => OnSelectWelcomeTab?.Invoke()">
+                    <Icon Document="@SettingsIcons.Terminal" Size="12px" />
+                    <text class="min-w-0 flex-1 truncate">Welcome, @Environment.UserName</text>
+                    <Button Class="h-4.5 w-4.5 shrink-0" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="() => OnCloseWelcomeTab?.Invoke()" aria-label="关闭欢迎标签">
+                        <Icon Document="@LucideIcons.X" Size="12px" />
+                    </Button>
+                </Toggle>
+            }
+            @foreach (var g in SessionGroups)
+            {
+                <Collapsible @key="g.Id" Open="@(!IsCollapsed(g.Id))" Class="mb-3.5">
+                    <div class="@SessionHeaderClass(g)">
+                        @if (RenamingSessionId == g.Id)
+                        {
+                            <div class="flex min-w-0 flex-1" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+                                <Input Ref="@_sessionRenameInput" Value="@SessionRenameDraft" ValueChanged="OnSessionRenameChanged" OnSubmit="HandleSessionRenameSubmit" AutoFocus="true" Class="box-border h-6.5 w-full rounded-sm border border-border bg-background px-1.5 py-0 text-sm" aria-label="Rename session" />
+                            </div>
+                        }
+                        else
+                        {
+                            <text class="min-w-0 flex-1 truncate" @ondblclick="() => StartSessionRename(g.Id)">@g.Label</text>
+                        }
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="h-5 w-5 shrink-0 p-0 text-muted-foreground hover:text-foreground" @onclick="() => OnToggleSessionCollapsed?.Invoke(g.Id)" aria-label="@(IsCollapsed(g.Id) ? "展开会话" : "折叠会话")">
+                            <Icon Document="@(IsCollapsed(g.Id) ? ChevronRightGlyph : ChevronDownGlyph)" Size="14px" />
+                        </Button>
+                    </div>
+                    @if (!IsCollapsed(g.Id))
+                    {
+                        @foreach (var w in g.Windows)
+                        {
+                            <ContextMenu @key="w.Id">
+                                <ContextMenuTrigger AsChild="true">
+                                    <Toggle Pressed="@(g.IsCurrent && w.Id == ActiveWindowId)" Class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSelectSessionWindow?.Invoke(g.Id, w.Id)">
+                                        <span class="@IconClass(w)">
+                                            @if (ShellGlyph(w) is { } sg)
+                                            {
+                                                <text class="text-xs leading-none">@sg</text>
+                                            }
+                                            else if (ThemeProgramIcon(w) is { } ti)
+                                            {
+                                                @if (ti.Vector is not null)
+                                                {
+                                                    <Icon Document="@ti.Vector" Size="16px" />
+                                                }
+                                                else if (ti.Image is not null)
+                                                {
+                                                    <img src="@ti.Image" class="h-4 w-4 object-contain" alt="" />
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <Icon Document="@SettingsIcons.Terminal" Size="14px" />
+                                            }
+                                        </span>
+                                        @if (RenamingWindowId == w.Id)
+                                        {
+                                            <div class="flex min-w-0 flex-1" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+                                                <Input Ref="@_windowRenameInput" Value="@WindowRenameDraft" ValueChanged="OnWindowRenameChanged" OnSubmit="HandleWindowRenameSubmit" AutoFocus="true" Class="box-border h-6.5 w-full rounded-sm border border-border bg-background px-1.5 py-0 text-sm" aria-label="Rename window" />
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <text class="min-w-0 flex-1 truncate">@WindowPresentation.TitleParts(w).Main</text>
+                                        }
+                                        @if (WindowPresentation.ActivityTone(w) is not null)
+                                        {
+                                            <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
+                                        }
+                                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="() => CloseWindow(w.Id)" aria-label="关闭标签">
+                                            <Icon Document="@LucideIcons.X" Size="12px" />
+                                        </Button>
+                                    </Toggle>
+                                </ContextMenuTrigger>
+                                <ContextMenuContent ZOrder="70" Class="min-w-55 flex-col flex gap-0.5 p-1.5 @PopupMenuClass awaex-context-menu">
+                                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => StartWindowRename(w.Id)">
+                                        <text class="min-w-0 flex-1 truncate">@T("Rename")</text>
+                                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("tab.rename")</ContextMenuShortcut>
+                                    </ContextMenuItem>
+                                    <ContextMenuSeparator Class="mx-1 my-1" />
+                                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => CloseWindow(w.Id)">
+                                        <text class="min-w-0 flex-1 truncate">@T("Close")</text>
+                                    </ContextMenuItem>
+                                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => OnCloseOtherWindows?.Invoke(w.Id)">
+                                        <text class="min-w-0 flex-1 truncate">@T("Close Others")</text>
+                                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("tab.closeOthers")</ContextMenuShortcut>
+                                    </ContextMenuItem>
+                                    <ContextMenuSeparator Class="mx-1 my-1" />
+                                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => OnMoveWindowByDelta?.Invoke(w.Id, -1)">
+                                        <text class="min-w-0 flex-1 truncate">@T("Move Up")</text>
+                                    </ContextMenuItem>
+                                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => OnMoveWindowByDelta?.Invoke(w.Id, 1)">
+                                        <text class="min-w-0 flex-1 truncate">@T("Move Down")</text>
+                                    </ContextMenuItem>
+                                </ContextMenuContent>
+                            </ContextMenu>
+                        }
+                    }
+                </Collapsible>
+            }
+            @if (SessionGroups.Count == 0)
+            {
+                <text class="block px-2 py-1 text-xs text-muted-foreground">@WorkspaceLabel</text>
+            }
+        }
+    </div>
+    <div class="flex h-12 shrink-0 items-center justify-between gap-2 border-t border-border px-3">
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="() => OnOpenTabSwitcher?.Invoke()" aria-label="打开标签浮窗">
+            <Icon Document="@TabWindowGlyph" Size="16px" />
+        </Button>
+        <div class="flex items-center gap-2">
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="() => OnNewSession?.Invoke()" aria-label="新建会话">
+                <Icon Document="@NewSessionGlyph" Size="16px" />
+            </Button>
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="() => OnOpenAddHost?.Invoke()" aria-label="添加远程">
+                <Icon Document="@AddRemoteGlyph" Size="16px" />
+            </Button>
+        </div>
+    </div>
+</div>
+
+@code {
+    static readonly SvgDocument PanelRightGlyph = SettingsIcons.Glyph("<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M15 3v18\"/>");
+    static readonly SvgDocument TabWindowGlyph = SettingsIcons.Glyph("<path d=\"M4 6h16\"/><path d=\"M4 12h10\"/><path d=\"M4 18h6\"/>");
+    static readonly SvgDocument NewSessionGlyph = SettingsIcons.Glyph("<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 9V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v4\"/><path d=\"M5 9H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1\"/><path d=\"M15 13v4\"/><path d=\"M13 15h4\"/>");
+    static readonly SvgDocument AddRemoteGlyph = SettingsIcons.Glyph("<circle cx=\"11\" cy=\"11\" r=\"9\"/><path d=\"M2 11h18\"/><path d=\"M11 2a14 14 0 0 1 0 18\"/><path d=\"M11 2a14 14 0 0 0 0 18\"/><path d=\"M2 11c0 2.6 4 4.7 9 4.7\"/><path d=\"M19 15v6\"/><path d=\"M16 18h6\"/>");
+    static readonly SvgDocument ChevronDownGlyph = SettingsIcons.Glyph("<path d=\"m6 9 6 6 6-6\"/>");
+    static readonly SvgDocument ChevronRightGlyph = SettingsIcons.Glyph("<path d=\"m9 6 6 6-6 6\"/>");
+
+    // ── Props (数据输入) ──
+    public double SidebarWidth { get; set; }
+    public IReadOnlyList<SessionGroup> SessionGroups { get; set; } = [];
+    public string ActiveWindowId { get; set; } = string.Empty;
+    public string WorkspaceLabel { get; set; } = string.Empty;
+    public bool ActivityOpen { get; set; }
+    public bool ShowHello { get; set; }
+    public bool WelcomeSelected { get; set; }
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+    public string CollapsedSessions { get; set; } = string.Empty;
+
+    // 命令面板 / 快捷键 / 菜单发起的重命名请求；本组件只取走自己能处理的那一类。
+    public RenameRequest? RenameRequest { get; set; }
+
+    // UI 委托
+    public string SidebarHandleClass { get; set; } = string.Empty;
+    public string SidebarClass { get; set; } = string.Empty;
+    public string SidebarStyle { get; set; } = string.Empty;
+    public string WelcomeRowClass { get; set; } = string.Empty;
+    public Func<SessionGroup, string> SessionHeaderClass { get; set; } = _ => string.Empty;
+    public Func<bool, string, string> WindowRowClass { get; set; } = (_, _) => string.Empty;
+    public Func<RexWindowInfo, string> IconClass { get; set; } = _ => string.Empty;
+    public Func<RexWindowInfo, string?> ShellGlyph { get; set; } = _ => null;
+    public Func<RexWindowInfo, ResolvedProgramIcon?> ThemeProgramIcon { get; set; } = _ => null;
+    public Func<RexWindowInfo, string> ActivityDotClass { get; set; } = _ => string.Empty;
+    public Func<string, string> DescribeChord { get; set; } = _ => string.Empty;
+    public string ContextRowClass { get; set; } = string.Empty;
+    public string ContextKeyClass { get; set; } = string.Empty;
+    public string PopupMenuClass { get; set; } = string.Empty;
+
+    // ── Events (业务结果回调) ──
+    public Action? OnToggleSidebar { get; set; }
+    public Action<double>? OnSidebarWidthChanged { get; set; }
+    public Action<string, string>? OnSelectSessionWindow { get; set; }
+    public Action<string>? OnCloseWindow { get; set; }
+    public Action<string>? OnCloseOtherWindows { get; set; }
+    public Action<string>? OnToggleSessionCollapsed { get; set; }
+    public Action<string, int>? OnMoveWindowByDelta { get; set; }
+    public Action? OnNewSession { get; set; }
+    public Action? OnOpenAddHost { get; set; }
+    public Action? OnOpenTabSwitcher { get; set; }
+    public Action? OnSelectWelcomeTab { get; set; }
+    public Action? OnCloseWelcomeTab { get; set; }
+    public Action<string>? OnSelectActivityWindow { get; set; }
+    public Action? OnCloseActivity { get; set; }
+    public Action<string, string>? OnSessionRenameSubmit { get; set; } // (sessionId, newName)
+    public Action<string, string>? OnWindowRenameSubmit { get; set; } // (windowId, newName)
+
+    // ── 内部辅助 ──
+    bool IsCollapsed(string id) => CollapsedSessions.Split(';', StringSplitOptions.RemoveEmptyEntries).Contains(id);
+    string GetSessionLabel(string sessionId) => SessionGroups.FirstOrDefault(g => g.Id == sessionId)?.Label ?? sessionId;
+    string GetWindowLabel(string windowId)
+    {
+        foreach (var g in SessionGroups)
+        {
+            foreach (var w in g.Windows)
+                if (string.Equals(w.Id, windowId, StringComparison.Ordinal)) return WindowPresentation.TitleParts(w).Main;
+        }
+        return windowId;
+    }
+    bool HasSession(string sessionId) => SessionGroups.Any(g => string.Equals(g.Id, sessionId, StringComparison.Ordinal));
+    bool HasWindow(string windowId)
+    {
+        foreach (var g in SessionGroups)
+            foreach (var w in g.Windows)
+                if (string.Equals(w.Id, windowId, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnPreviewKeyDown;
+        if (RenameRequest is not null)
+        {
+            RenameRequest.Changed += TryStartPendingRename;
+            RenameRequest.CancelRequested += CancelRenames;
+        }
+        // 另一视图（无侧栏时的 TopTabs）里排队的请求，可能在侧栏打开后才轮到这里执行。
+        TryStartPendingRename();
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnPreviewKeyDown;
+        if (RenameRequest is not null)
+        {
+            RenameRequest.Changed -= TryStartPendingRename;
+            RenameRequest.CancelRequested -= CancelRenames;
+        }
+        CancelSessionRename();
+        CancelWindowRename();
+        base.OnUnmount();
+    }
+
+    void TryStartPendingRename()
+    {
+        if (RenameRequest is null) return;
+        if (RenameRequest.TryTake(session: true, out var sessionId))
+        {
+            StartSessionRename(sessionId);
+            return;
+        }
+        if (RenameRequest.TryTake(session: false, out var windowId)) StartWindowRename(windowId);
+    }
+
+    // 输入框自己消费 Esc；主界面在重命名期间不再抢键。
+    void OnPreviewKeyDown(KeyEvent e)
+    {
+        if (RenamingSessionId.Length == 0 && RenamingWindowId.Length == 0) return;
+        if (e.PhysicalKey != PhysicalKey.Escape &&
+            !string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase)) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        CancelRenames();
+    }
+
+    void CancelRenames()
+    {
+        CancelSessionRename();
+        CancelWindowRename();
+    }
+
+    // ── 侧栏拖拽逻辑 (内部消化) ──
+    readonly Ref<Element> _sidebarHost = new();
+    bool _sidebarDragging;
+    double _sidebarDragStartX, _sidebarDragStartWidth, _sidebarDragCurrentWidth;
+
+    void OnSidebarResizePointerDown(PointerEvent e)
+    {
+        e.StopPropagation(); e.PreventDefault();
+        try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
+        _sidebarDragging = true;
+        _sidebarDragStartX = e.Position.X;
+        _sidebarDragStartWidth = SidebarWidth;
+        _sidebarDragCurrentWidth = _sidebarDragStartWidth;
+    }
+    void OnSidebarResizePointerMove(PointerEvent e)
+    {
+        if (!_sidebarDragging) return;
+        e.StopPropagation(); e.PreventDefault();
+        double uiScaleFactor = Math.Clamp(SettingsStore.GetDouble("interface.ui_scale_factor"), 0.5, 2.0) * (SettingsStore.GetBool("interface.boomer_mode") ? 1.25 : 1.0);
+        double dxRem = (e.Position.X - _sidebarDragStartX) / Math.Max(0.01, 16.0 * uiScaleFactor);
+        bool isLeft = SidebarClass.Contains("awaex-sidebar-left");
+        double next = Math.Clamp(isLeft ? _sidebarDragStartWidth + dxRem : _sidebarDragStartWidth - dxRem, 14, 35);
+        _sidebarDragCurrentWidth = next;
+        _sidebarHost.Current?.SetStyleOverride("width", next.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "rem");
+    }
+    void OnSidebarResizePointerUp(PointerEvent e) { if (_sidebarDragging) { e.StopPropagation(); e.PreventDefault(); try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { } EndSidebarResize(); } }
+    void OnSidebarResizePointerCancel(PointerEvent e) { if (_sidebarDragging) { try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { } EndSidebarResize(); } }
+    void EndSidebarResize()
+    {
+        _sidebarDragging = false;
+        _sidebarHost.Current?.SetStyleOverride("width", null);
+        OnSidebarWidthChanged?.Invoke(Math.Round(_sidebarDragCurrentWidth, 2));
+    }
+
+    // ── Session 重命名 ──
+    [State] string _renamingSessionId = string.Empty;
+    [State] string _sessionRenameDraft = string.Empty;
+    readonly Ref<Element> _sessionRenameInput = new();
+
+    void StartSessionRename(string sessionId)
+    {
+        if (string.IsNullOrEmpty(sessionId) || !HasSession(sessionId)) return;
+        CancelWindowRename();
+        RenamingSessionId = sessionId;
+        SessionRenameDraft = GetSessionLabel(sessionId);
+        RenameRequest?.SetActive(true);
+        if (Root is not null)
+        {
+            Root.FocusManager.FocusChanged -= OnSessionRenameFocusChanged;
+            Root.FocusManager.FocusChanged += OnSessionRenameFocusChanged;
+        }
+        Root?.RequestAfterLayout(() => _sessionRenameInput.Current?.Focus());
+    }
+    void OnSessionRenameChanged(string value) => SessionRenameDraft = value ?? string.Empty;
+    void OnSessionRenameFocusChanged(FocusChangedEventArgs e)
+    {
+        if (RenamingSessionId.Length == 0) return;
+        var input = _sessionRenameInput.Current;
+        var focused = e.NewFocus;
+        if (input is not null && focused is not null && (focused == input || input.IsInclusiveAncestorOf(focused))) return;
+        CommitSessionRename(null);
+    }
+    void HandleSessionRenameSubmit(SubmitEvent e) => CommitSessionRename(e.Value);
+    void CommitSessionRename(string? value)
+    {
+        var id = RenamingSessionId;
+        var label = (value ?? SessionRenameDraft).Trim();
+        CancelSessionRename();
+        if (id.Length > 0 && label.Length > 0) OnSessionRenameSubmit?.Invoke(id, label);
+    }
+    void CancelSessionRename()
+    {
+        if (RenamingSessionId.Length == 0) return;
+        if (Root is not null) Root.FocusManager.FocusChanged -= OnSessionRenameFocusChanged;
+        RenamingSessionId = string.Empty;
+        SessionRenameDraft = string.Empty;
+        if (RenamingWindowId.Length == 0) RenameRequest?.SetActive(false);
+    }
+
+    // ── Window 重命名 ──
+    [State] string _renamingWindowId = string.Empty;
+    [State] string _windowRenameDraft = string.Empty;
+    readonly Ref<Element> _windowRenameInput = new();
+
+    void StartWindowRename(string windowId)
+    {
+        if (string.IsNullOrEmpty(windowId) || !HasWindow(windowId)) return;
+        CancelSessionRename();
+        RenamingWindowId = windowId;
+        WindowRenameDraft = GetWindowLabel(windowId);
+        RenameRequest?.SetActive(true);
+        if (Root is not null)
+        {
+            Root.FocusManager.FocusChanged -= OnWindowRenameFocusChanged;
+            Root.FocusManager.FocusChanged += OnWindowRenameFocusChanged;
+        }
+        Root?.RequestAfterLayout(() => _windowRenameInput.Current?.Focus());
+    }
+    void OnWindowRenameChanged(string value) => WindowRenameDraft = value ?? string.Empty;
+    void OnWindowRenameFocusChanged(FocusChangedEventArgs e)
+    {
+        if (RenamingWindowId.Length == 0) return;
+        var input = _windowRenameInput.Current;
+        var focused = e.NewFocus;
+        if (input is not null && focused is not null && (focused == input || input.IsInclusiveAncestorOf(focused))) return;
+        CommitWindowRename(null);
+    }
+    void HandleWindowRenameSubmit(SubmitEvent e) => CommitWindowRename(e.Value);
+    void CommitWindowRename(string? value)
+    {
+        var id = RenamingWindowId;
+        var label = (value ?? WindowRenameDraft).Trim();
+        CancelWindowRename();
+        if (id.Length > 0 && label.Length > 0) OnWindowRenameSubmit?.Invoke(id, label);
+    }
+    void CancelWindowRename()
+    {
+        if (RenamingWindowId.Length == 0) return;
+        if (Root is not null) Root.FocusManager.FocusChanged -= OnWindowRenameFocusChanged;
+        RenamingWindowId = string.Empty;
+        WindowRenameDraft = string.Empty;
+        if (RenamingSessionId.Length == 0) RenameRequest?.SetActive(false);
+    }
+
+    // 关闭正在重命名的窗口时先收起输入框，避免重命名状态悬挂在没有对应行的列表里。
+    void CloseWindow(string id)
+    {
+        if (string.Equals(RenamingWindowId, id, StringComparison.Ordinal)) CancelWindowRename();
+        OnCloseWindow?.Invoke(id);
+    }
+
+    string T(string source) => LanguageService.Translate(source, LanguageService.Current);
+}

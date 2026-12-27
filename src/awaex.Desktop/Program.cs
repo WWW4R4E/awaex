@@ -24,7 +24,7 @@ public static class Program
     AppServices.TerminalCanvasFactory = () => new GhosttyTerminalCanvas(engine.Value);
     AppServices.PaneTerminalEngineFactory = () => new GhosttyVtEngine();
     AppServices.PaneTerminalCanvasFactory = e => new GhosttyTerminalCanvas(e);
-    AppServices.PlayNotificationSound = PlayNotificationSound;
+    AppServices.PlayNotificationSound = NotificationSound.Play;
 
     // D3D11 swapchain reads this at creation time; Vulkan/OpenGL backends ignore it.
     Environment.SetEnvironmentVariable("AWAUI_D3D11_VSYNC",
@@ -62,24 +62,5 @@ public static class Program
       .UseDevToolsPanel()
 #endif
       .RunApplication(new App("Desktop"), args);
-  }
-
-  // 不打包音频资源，按状态用不同频率的蜂鸣在 Windows 上提供提示音。
-  static void PlayNotificationSound(string sound)
-  {
-    if (!OperatingSystem.IsWindows()) return;
-    double volume = Math.Clamp(awaex.Settings.SettingsStore.GetDouble("interface.sound_volume"), 0, 1);
-    if (volume <= 0) return;
-    int frequency = sound switch
-    {
-      "Bell" => 750,
-      "Loading" => 440,
-      "Attention" => 620,
-      "Error" => 260,
-      "Success" => 880,
-      _ => 600,
-    };
-    try { Console.Beep(frequency, Math.Max(20, (int)Math.Round(90 * volume))); }
-    catch { /* Audio device unavailable; notifications still arrive visually. */ }
   }
 }

@@ -1254,10 +1254,12 @@ public sealed class SessionController : IDisposable
     Enqueue(new WorkItem(blockId, data, false, null));
   }
 
+  readonly TerminalAlertParser _alertParser = new();
+
   void ScanTerminalAlerts(byte[] data)
   {
     if (data is null || data.Length == 0) return;
-    var alerts = TerminalAlertParser.Scan(data);
+    var alerts = _alertParser.Feed(data);
     if (alerts.Bell && NotificationSettings.ShouldPlayTerminalBell())
     {
       long now = Environment.TickCount64;

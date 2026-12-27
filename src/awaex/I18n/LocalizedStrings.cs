@@ -979,7 +979,7 @@ public static class LocalizedStrings
     ["Check for Updates"] = "检查更新",
     ["Paste multi-line text"] = "粘贴多行文本",
     ["Search commands…"] = "搜索命令…",
-    ["No commands match “{0}”"] = "没有匹配“{0}”的命令",
+    ["No matching commands"] = "没有匹配的命令",
     ["Navigate"] = "切换",
     ["Run"] = "运行",
   };

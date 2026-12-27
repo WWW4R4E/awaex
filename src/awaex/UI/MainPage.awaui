@@ -1,447 +1,31 @@
-@* awaex Rex 客户端主界面：左终端区 + 右会话侧栏，设置是独立弹出窗口。 *@
+@* awaex Rex 客户端主界面：装配拆分后的子组件 *@
 
 @namespace awaex.UI
 @using System.IO
 
 @{
+    // 侧栏需要的分组数据，直接在 MainPage 计算后传给 Sidebar
     var sessionGroups = BuildSessionGroups();
 }
 <div class="@RootClass" @onwheel="OnWheel">
-    @* ── 扩展标题栏：原生拖动/吸附/Snap Layouts + OS 窗口按钮 ── *@
     <AppTitleBar Title="@WindowTitleText" Mode="@TitlebarMode" ShowControls="@ShowWindowControls" ShowAppMenu="@(!OperatingSystem.IsMacOS())" Maximized="@Maximized" Insets="@TitleBarInsets" OnMenu="ToggleAppMenu" OnActivity="ToggleActivity" OnPalette="OpenPalette" MinimizeButtonRef="@_minimizeButton" MaximizeButtonRef="@_maximizeButton" CloseButtonRef="@_closeButton" OnMinimize="OnCaptionMinimize" OnToggleMaximize="OnCaptionToggleMaximize" OnClose="OnCaptionClose" />
     <div class="@LayoutRowClass">
-        @* ── 左主区：折叠侧栏时的 tab 条 + 全屏终端 ── *@
+        @* ── 左主区：TopTabs + PaneLayer ── *@
         <div class="@MainPaneClass">
-            @* 顶部工具栏只由 AppTitleBar 渲染一次；侧栏展开时这里不再重复一排按钮。 *@
             @if (!SidebarOpen)
             {
-                <div class="@TopbarClass">
-                    @* 会话名是打开会话切换器的按钮，折叠后仍可换会话。 *@
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Class="h-7.5 max-w-45 shrink-0 justify-start gap-1.5 rounded-full bg-accent px-2.5 py-0 text-accent-foreground awaex-topbar-session" @onclick="OpenSessionSwitcher" aria-label="切换会话">
-                        <Icon Document="@SettingsIcons.Terminal" Size="14px" />
-                        <text class="min-w-0 truncate text-xs">@WorkspaceLabel</text>
-                        @if (Sessions.Count > 1)
-                        {
-                            <text class="shrink-0 text-xs text-muted-foreground">(@Sessions.Count)</text>
-                        }
-                    </Button>
-                    @* 侧栏里的窗口行原样搬到顶部，active pill 尾部是 TabEditor。 *@
-                    <div class="flex h-10 min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden awaex-topbar-tabs">
-                        @if (ShowHello)
-                        {
-                            <Toggle @key="WelcomeTabKey" Pressed="WelcomeSelected" Class="@WelcomeTabClass" @onclick="SelectWelcomeTab" aria-label="Welcome, @Environment.UserName">
-                                <Icon Document="@SettingsIcons.Terminal" Size="12px" />
-                                <text class="min-w-0 flex-1 truncate text-xs">Welcome, @Environment.UserName</text>
-                                <Button Class="h-4.5 w-4.5 shrink-0" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">
-                                    <Icon Document="@LucideIcons.X" Size="12px" />
-                                </Button>
-                            </Toggle>
-                        }
-                        @for (int i = 0; i < Windows.Count; i++)
-                        {
-                            var w = Windows[i];
-                            <Toggle @key="w.Id" Pressed="@(!WelcomeSelected && w.Id == ActiveWindowId)" Class="@TopTabClass(w.Id)" @onclick="() => OnWindowClick(w.Id)" aria-label="@WindowPresentation.TitleParts(w).Main">
-                                <span class="@IconClass(w)">
-                                    @if (ShellGlyph(w) is { } shellGlyph)
-                                    {
-                                        <text class="text-xs leading-none">@shellGlyph</text>
-                                    }
-                                    else if (ThemeProgramIcon(w) is { } themeIcon)
-                                    {
-                                        @if (themeIcon.Vector is not null)
-                                        {
-                                            <Icon Document="@themeIcon.Vector" Size="16px" />
-                                        }
-                                        else if (themeIcon.Image is not null)
-                                        {
-                                            <img src="@themeIcon.Image" class="h-4 w-4 object-contain" alt="" />
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <Icon Document="@SettingsIcons.Terminal" Size="14px" />
-                                    }
-                                </span>
-                                <text class="min-w-0 flex-1 truncate text-xs">@WindowPresentation.TitleParts(w).Main</text>
-                                <span class="hidden! h-3.5 min-w-3.5 items-center justify-center rounded-sm bg-muted px-1 py-0 text-[0.625rem] leading-none text-muted-foreground awaex-tab-shortcut-badge">@(i < 8 ? (i + 1).ToString() : "9")</span>
-                                @if (WindowPresentation.ActivityTone(w) is not null)
-                                {
-                                    <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
-                                }
-                                @if (w.Id == ActiveWindowId)
-                                {
-                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OpenTabEditor" aria-label="编辑标签">
-                                        <Icon Document="@LucideIcons.Ellipsis" Size="12px" />
-                                    </Button>
-                                }
-                            </Toggle>
-                        }
-                        @if (Windows.Count == 0)
-                        {
-                            <text class="shrink-0 text-xs text-muted-foreground awaex-topbar-empty">@StatusMessage</text>
-                        }
-                    </div>
-                    @if (ActionHint.Length != 0)
-                    {
-                        <text class="shrink-0 text-xs text-primary">@ActionHint</text>
-                    }
-                    <div class="flex shrink-0 items-center gap-0.5">
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="NewWindow" aria-label="新建窗口">
-                            <Icon Document="@LucideIcons.Plus" Size="16px" />
-                        </Button>
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="ToggleSidebar" aria-label="展开侧栏">
-                            <Icon Document="@PanelRightGlyph" Size="16px" />
-                        </Button>
-                    </div>
-                </div>
+                <TopTabs Windows="@Windows" ActiveWindowId="@ActiveWindowId" WelcomeSelected="@WelcomeSelected" ShowHello="@ShowHello" WorkspaceLabel="@WorkspaceLabel" SessionsCount="@Sessions.Count" StatusMessage="@StatusMessage" ActionHint="@ActionHint" RenameRequest="@_renameRequest" TopbarClass="@TopbarClass" WelcomeTabClass="@WelcomeTabClass" TopTabClass="@TopTabClass" IconClass="@IconClass" ShellGlyph="@ShellGlyph" ThemeProgramIcon="@ThemeProgramIcon" ActivityDotClass="@ActivityDotClass" DescribeChord="@DescribeChord" ContextRowClass="@ContextRowClass" ContextKeyClass="@ContextKeyClass" PopupMenuClass="@PopupSurface.MenuClass" OnOpenSessionSwitcher="@OpenSessionSwitcher" OnSelectWelcomeTab="@SelectWelcomeTab" OnCloseWelcomeTab="@CloseWelcomeTab" OnWindowClick="@OnWindowClick" OnCloseWindow="@CloseWindowById" OnCloseOtherWindows="@CloseOtherWindows" OnMoveWindowByDelta="@MoveWindowByDelta" OnNewWindow="@NewWindow" OnToggleSidebar="@ToggleSidebar" OnWindowRenameSubmit="(windowId, label) => _ = _controller?.RenameWindowAsync(windowId, label)" />
             }
-            @* 右键菜单挂在终端宿主上：锚点由 ContextMenuTrigger 记录的指针位置决定，受控 Open 只负责互斥。 *@
-            <ContextMenu Open="ContextMenuOpen" OnOpenChange="OnContextMenuOpenChange">
-                <ContextMenuTrigger AsChild="true" Class="select-text">
-                    <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host" @ref="_terminalHost" tabindex="0" @onpointerdown="OnTerminalPointerDown">
-                        @if (WelcomeSelected)
-                        {
-                            <div class="absolute inset-[0] z-[30] overflow-y-auto overscroll-contain bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent awaex-hello-host">
-                                <HelloPage OnFinish="FinishHello" OnOpenSettings="OpenSettings" />
-                            </div>
-                        }
-                        else
-                        {
-                            @if (Panes.Count > 0)
-                            {
-                                @foreach (var p in Panes)
-                                {
-                                    <div @key="p.BlockId" id="@PaneElementId(p.BlockId)" class="@PaneClass(p)" style="@PaneStyle(p)" @onpointerenter="() => OnPanePointerEnter(p.BlockId)" @onpointerdown="OnPanePointerDown" @onpointermove="OnPanePointerMove" @onpointerup="OnPanePointerUp" @onpointercancel="OnPanePointerCancel">
-                                        @if (p.Float is not null)
-                                        {
-                                            <div id="@FloatHeaderId(p.BlockId)" class="absolute top-0 right-0 left-0 z-[2] box-border flex h-[22px] w-auto cursor-grab touch-none items-center justify-between gap-[6px] border-b border-border bg-card p-[0_6px] text-foreground select-none active:cursor-grabbing awaex-float-header" @onpointerdown="OnFloatHeaderPointerDown" @onpointermove="OnFloatHeaderPointerMove" @onpointerup="OnFloatHeaderPointerUp" @onpointercancel="OnFloatHeaderPointerCancel">
-                                                <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap awaex-float-title">@FloatTitle(p)</text>
-                                                <div class="flex shrink-0 items-center gap-[2px]">
-                                                    <Button Id="@FloatMinId(p.BlockId)" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointerEvent" @onclick="OnFloatMinimizeClick" aria-label="最小化浮动面板">
-                                                        <Icon Document="@LucideIcons.Minus" Size="12px" />
-                                                    </Button>
-                                                    <Button Id="@FloatCloseId(p.BlockId)" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointerEvent" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">
-                                                        <Icon Document="@LucideIcons.X" Size="12px" />
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                            <div class="absolute top-[22px] right-0 bottom-0 left-0 h-auto w-auto overflow-hidden awaex-float-body">
-                                                @(p.Canvas.Element)
-                                                @if (ShowPaneError && p.IsFocused)
-                                                {
-                                                    <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
-                                                }
-                                                @if (ComposeBlockId == p.BlockId)
-                                                {
-                                                    <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-pane-compose-host">
-                                                        <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
-                                                    </div>
-                                                }
-                                            </div>
-                                            <div id="@FloatGripId(p.BlockId)" class="absolute right-0 bottom-0 z-[3] h-[14px] w-[14px] cursor-nwse-resize touch-none bg-[linear-gradient(135deg,transparent_50%,var(--muted-foreground)_50%,var(--muted-foreground)_62%,transparent_62%,transparent_75%,var(--muted-foreground)_75%,var(--muted-foreground)_87%,transparent_87%)] awaex-float-resize-grip" @onpointerdown="OnFloatGripPointerDown" @onpointermove="OnFloatResizePointerMove" @onpointerup="OnFloatResizePointerUp" @onpointercancel="OnFloatResizePointerCancel" aria-label="调整浮动面板大小"></div>
-                                        }
-                                        else
-                                        {
-                                            @(p.Canvas.Element)
-                                            @if (TiledCount() > 1)
-                                            {
-                                                <div id="@PaneHandleId(p.BlockId)" class="absolute top-[2px] right-[2px] z-[5] h-[18px] w-[18px] cursor-grab touch-none rounded-[4px] bg-[#7f7f7f]/18 bg-[radial-gradient(rgba(160,160,160,0.9)_1px,transparent_1px)] bg-[length:5px_5px] opacity-55 hover:bg-[#7f7f7f]/32 hover:opacity-100 awaex-pane-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel" aria-label="拖动停靠面板"></div>
-                                            }
-                                            @if (ShowPaneError && p.IsFocused)
-                                            {
-                                                <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
-                                            }
-                                            @if (ComposeBlockId == p.BlockId)
-                                            {
-                                                <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-pane-compose-host">
-                                                    <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
-                                                </div>
-                                            }
-                                        }
-                                    </div>
-                                }
-                                @foreach (var d in Dividers)
-                                {
-                                    <div @key="DividerKey(d)" id="@DividerElementId(d)" class="@DividerClass(d)" style="@DividerStyle(d)" @onpointerdown="OnDividerPointerDown" @onpointermove="OnDividerPointerMove" @onpointerup="OnDividerPointerUp" @onpointercancel="OnDividerPointerCancel"></div>
-                                }
-                            }
-                            else if (CanvasReady && _controller?.Canvas is not null)
-                            {
-                                <div class="absolute overflow-hidden awaex-terminal-pane" style="left:0;top:0;width:100%;height:100%;">
-                                    @_controller.Canvas.Element
-                                    @if (ShowPaneError)
-                                    {
-                                        <PaneErrorBanner Message="@StatusMessage" OnRetry="@OnReconnectClick" OnDismiss="DismissPaneError" />
-                                    }
-                                </div>
-                            }
-                            <div @ref="_dragGuide" class="pointer-events-none absolute z-[210] hidden bg-ring"></div>
-                            <div @ref="_dockGuide" class="pointer-events-none absolute z-[220] box-border hidden border border-ring bg-ring/28"></div>
-                            @foreach (var f in Floats)
-                            {
-                                if (f.Minimized && !string.IsNullOrEmpty(f.BlockId))
-                                {
-                                    @* 角标的角落偏移保留 px：app.css 用 px 覆盖另外三个角落的 top / left，换刻度类会让各角落缩放不一致。 *@
-                                    <div @key="FloatKey(f)" class="absolute top-[6px] right-[6px] z-[230] flex max-w-55 items-center gap-1 rounded-md border border-border bg-card px-1.5 py-1 text-foreground shadow-[0_4px_12px_rgba(0,_0,_0,_0.25)] awaex-float-minimized-chip">
-                                        <text class="min-w-0 overflow-hidden text-xs leading-4 text-ellipsis whitespace-nowrap">@FloatLabel(f)</text>
-                                        <Button Id="@FloatRestoreId(f.BlockId!)" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnFloatRestoreClick" aria-label="还原浮动面板">
-                                            <Icon Document="@LucideIcons.Copy" Size="12px" />
-                                        </Button>
-                                        <Button Id="@FloatCloseId(f.BlockId!)" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnFloatCloseClick" aria-label="关闭浮动面板">
-                                            <Icon Document="@LucideIcons.X" Size="12px" />
-                                        </Button>
-                                    </div>
-                                }
-                            }
-                            @if (FindOpen)
-                            {
-                                <div class="absolute top-2 right-3 z-[6] awaex-findbar-host">
-                                    <FindBar Query="@FindQuery" Total="@FindTotal" Selected="@FindSelected" Regex="@FindRegex" CaseSensitive="@FindCaseSensitive" QueryChanged="@OnFindQueryChanged" Next="@FindNext" Previous="@FindPrevious" Close="@CloseFind" RegexChanged="@OnFindRegexChanged" CaseSensitiveChanged="@OnFindCaseSensitiveChanged" />
-                                </div>
-                            }
-                        }
-                    </div>
-                </ContextMenuTrigger>
-                <ContextMenuContent ZOrder="70" Class="min-w-55 flex-col flex gap-0.5 p-1.5 @PopupSurface.MenuClass awaex-context-menu">
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.copy")'>
-                        <text class="min-w-0 flex-1 truncate">@T("Copy")</text>
-                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.copy")</ContextMenuShortcut>
-                    </ContextMenuItem>
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.paste")'>
-                        <text class="min-w-0 flex-1 truncate">@T("Paste")</text>
-                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.paste")</ContextMenuShortcut>
-                    </ContextMenuItem>
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.selectAll")'>
-                        <text class="min-w-0 flex-1 truncate">@T("Select All in Pane")</text>
-                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.selectAll")</ContextMenuShortcut>
-                    </ContextMenuItem>
-                    <ContextMenuSeparator Class="mx-1 my-1" />
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("find.find")'>
-                        <text class="min-w-0 flex-1 truncate">@T("Find…")</text>
-                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("find.find")</ContextMenuShortcut>
-                    </ContextMenuItem>
-                    <ContextMenuSeparator Class="mx-1 my-1" />
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.clear")'>
-                        <text class="min-w-0 flex-1 truncate">@T("Clear Terminal")</text>
-                    </ContextMenuItem>
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect='_ => RunContextCommand("pane.reset")'>
-                        <text class="min-w-0 flex-1 truncate">@T("Reset Terminal")</text>
-                    </ContextMenuItem>
-                </ContextMenuContent>
-            </ContextMenu>
+            <PaneLayer Panes="@Panes" Dividers="@Dividers" Floats="@Floats" FocusedBlockId="@FocusedBlockId" ShowPaneError="@ShowPaneError" StatusMessage="@StatusMessage" WelcomeSelected="@WelcomeSelected" CanvasReady="@CanvasReady" ComposeBlockId="@ComposeBlockId" ComposeText="@ComposeText" ComposeAttachments="@ComposeAttachments" FindOpen="@FindOpen" FindQuery="@FindQuery" FindTotal="@FindTotal" FindSelected="@FindSelected" FindRegex="@FindRegex" FindCaseSensitive="@FindCaseSensitive" ContextMenuOpen="@ContextMenuOpen" TerminalHostRef="@_terminalHost" DragGuideRef="@_dragGuide" DockGuideRef="@_dockGuide" PaneClass="@PaneClass" PaneStyle="@PaneStyle" DividerClass="@DividerClass" DividerStyle="@DividerStyle" FloatTitle="@FloatTitle" FloatLabel="@FloatLabel" TiledCount="@TiledCount" DescribeChord="@DescribeChord" ContextRowClass="@ContextRowClass" ContextKeyClass="@ContextKeyClass" PopupMenuClass="@PopupSurface.MenuClass" OnContextMenuOpenChange="OnContextMenuOpenChange" OnTerminalPointerDown="OnTerminalPointerDown" OnPanePointerEnter="OnPanePointerEnter" OnPanePointerDown="OnPanePointerDown" OnPanePointerMove="OnPanePointerMove" OnPanePointerUp="OnPanePointerUp" OnPanePointerCancel="OnPanePointerCancel" OnFloatHeaderPointerDown="OnFloatHeaderPointerDown" OnFloatHeaderPointerMove="OnFloatHeaderPointerMove" OnFloatHeaderPointerUp="OnFloatHeaderPointerUp" OnFloatHeaderPointerCancel="OnFloatHeaderPointerCancel" OnFloatGripPointerDown="OnFloatGripPointerDown" OnFloatResizePointerMove="OnFloatResizePointerMove" OnFloatResizePointerUp="OnFloatResizePointerUp" OnFloatResizePointerCancel="OnFloatResizePointerCancel" OnFloatMinimizeClick="OnFloatMinimizeClick" OnFloatCloseClick="OnFloatCloseClick" OnFloatRestoreClick="OnFloatRestoreClick" OnDockHandlePointerDown="OnDockHandlePointerDown" OnDockHandlePointerMove="OnDockHandlePointerMove" OnDockHandlePointerUp="OnDockHandlePointerUp" OnDockHandlePointerCancel="OnDockHandlePointerCancel" OnDividerPointerDown="OnDividerPointerDown" OnDividerPointerMove="OnDividerPointerMove" OnDividerPointerUp="OnDividerPointerUp" OnDividerPointerCancel="OnDividerPointerCancel" OnFindQueryChanged="OnFindQueryChanged" OnFindNext="FindNext" OnFindPrevious="FindPrevious" OnCloseFind="CloseFind" OnFindRegexChanged="OnFindRegexChanged" OnFindCaseSensitiveChanged="OnFindCaseSensitiveChanged" OnComposeTextChanged="OnComposeTextChanged" OnComposeAttachmentsChanged="OnComposeAttachmentsChanged" OnComposeSend="OnComposeSend" OnRunContextCommand="RunContextCommand" OnReconnectClick="OnReconnectClick" OnDismissPaneError="DismissPaneError" OnFinishHello="FinishHello" OnOpenSettings="OpenSettings" />
         </div>
-        @* ── 右侧栏：顶部操作行 / 工作区名 / 窗口列表 / 底部行 ── *@
+        @* ── 右侧栏 ── *@
         @if (SidebarOpen)
         {
-            <div id="@SidebarHandleId" class="@SidebarHandleClass" @onpointerdown="OnSidebarResizePointerDown" @onpointermove="OnSidebarResizePointerMove" @onpointerup="OnSidebarResizePointerUp" @onpointercancel="OnSidebarResizePointerCancel" aria-label="调整侧栏宽度"></div>
-            <div @ref="_sidebarHost" class="@SidebarClass" style="@SidebarStyle">
-                <div class="flex h-12 shrink-0 items-center justify-end gap-2 px-3">
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="ToggleSidebar" aria-label="收起侧栏">
-                        <Icon Document="@PanelRightGlyph" Size="16px" />
-                    </Button>
-                </div>
-                <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-                    @if (ActivityOpen && SidebarOpen)
-                    {
-                        <ActivityPopover Windows="@Windows" InSidebar="true" OnSelect="@SelectActivityWindow" OnClose="@CloseActivity" />
-                    }
-                    else
-                    {
-                        @if (ShowHello)
-                        {
-                            <Toggle @key="WelcomeTabKey" Pressed="WelcomeSelected" Class="@WelcomeRowClass" @onclick="SelectWelcomeTab">
-                                <Icon Document="@SettingsIcons.Terminal" Size="12px" />
-                                <text class="min-w-0 flex-1 truncate">Welcome, @Environment.UserName</text>
-                                <Button Class="h-4.5 w-4.5 shrink-0" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">
-                                    <Icon Document="@LucideIcons.X" Size="12px" />
-                                </Button>
-                            </Toggle>
-                        }
-                        @foreach (var g in sessionGroups)
-                        {
-                            <Collapsible @key="g.Id" Open="@(!IsSessionCollapsed(g.Id))" Class="mb-3.5">
-                                <div class="@SessionHeaderClass(g)">
-                                    @if (RenamingSessionId == g.Id)
-                                    {
-                                        <div class="flex min-w-0 flex-1" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-                                            <Input Ref="@_sessionRenameInput" Value="@SessionRenameDraft" ValueChanged="OnSessionRenameChanged" OnSubmit="OnSessionRenameSubmit" AutoFocus="true" Class="box-border h-6.5 w-full rounded-sm border border-border bg-background px-1.5 py-0 text-sm" aria-label="Rename session" />
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <text class="min-w-0 flex-1 truncate" @ondblclick="() => StartSessionRename(g.Id)">@g.Label</text>
-                                    }
-                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="h-5 w-5 shrink-0 p-0 text-muted-foreground hover:text-foreground" @onclick="() => ToggleSessionCollapsed(g.Id)" aria-label="@(IsSessionCollapsed(g.Id) ? "展开会话" : "折叠会话")">
-                                        <Icon Document="@(IsSessionCollapsed(g.Id) ? ChevronRightGlyph : ChevronDownGlyph)" Size="14px" />
-                                    </Button>
-                                </div>
-                                @foreach (var w in VisibleWindows(g))
-                                {
-                                    <Toggle @key="w.Id" Pressed="@(g.IsCurrent && w.Id == ActiveWindowId)" Class="@WindowRowClass(g.IsCurrent, w.Id)" @onclick="() => OnSessionWindowClick(g.Id, w.Id)">
-                                        <span class="@IconClass(w)">
-                                            @if (ShellGlyph(w) is { } shellGlyph)
-                                            {
-                                                <text class="text-xs leading-none">@shellGlyph</text>
-                                            }
-                                            else if (ThemeProgramIcon(w) is { } themeIcon)
-                                            {
-                                                @if (themeIcon.Vector is not null)
-                                                {
-                                                    <Icon Document="@themeIcon.Vector" Size="16px" />
-                                                }
-                                                else if (themeIcon.Image is not null)
-                                                {
-                                                    <img src="@themeIcon.Image" class="h-4 w-4 object-contain" alt="" />
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <Icon Document="@SettingsIcons.Terminal" Size="14px" />
-                                            }
-                                        </span>
-                                        <text class="min-w-0 flex-1 truncate">@WindowPresentation.TitleParts(w).Main</text>
-                                        @if (WindowPresentation.ActivityTone(w) is not null)
-                                        {
-                                            <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
-                                        }
-                                        @if (g.IsCurrent && w.Id == ActiveWindowId)
-                                        {
-                                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OpenTabEditor" aria-label="编辑标签">
-                                                <Icon Document="@LucideIcons.Ellipsis" Size="12px" />
-                                            </Button>
-                                        }
-                                    </Toggle>
-                                }
-                            </Collapsible>
-                        }
-                        @if (sessionGroups.Count == 0)
-                        {
-                            <text class="block px-2 py-1 text-xs text-muted-foreground">@WorkspaceLabel</text>
-                        }
-                    }
-                </div>
-                <div class="flex h-12 shrink-0 items-center justify-between gap-2 border-t border-border px-3">
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OpenTabSwitcher" aria-label="打开标签浮窗">
-                        <Icon Document="@TabWindowGlyph" Size="16px" />
-                    </Button>
-                    <div class="flex items-center gap-2">
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="NewSession" aria-label="新建会话">
-                            <Icon Document="@NewSessionGlyph" Size="16px" />
-                        </Button>
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OpenAddHost" aria-label="添加远程">
-                            <Icon Document="@AddRemoteGlyph" Size="16px" />
-                        </Button>
-                    </div>
-                </div>
-            </div>
+            <SessionSidebar SidebarWidth="@SidebarWidth" SessionGroups="@BuildSessionGroups()" ActiveWindowId="@ActiveWindowId" WorkspaceLabel="@WorkspaceLabel" ActivityOpen="@ActivityOpen" ShowHello="@ShowHello" WelcomeSelected="@WelcomeSelected" Windows="@Windows" CollapsedSessions="@CollapsedSessions" RenameRequest="@_renameRequest" SidebarHandleClass="@SidebarHandleClass" SidebarClass="@SidebarClass" SidebarStyle="@SidebarStyle" WelcomeRowClass="@WelcomeRowClass" SessionHeaderClass="@SessionHeaderClass" WindowRowClass="@WindowRowClass" IconClass="@IconClass" ShellGlyph="@ShellGlyph" ThemeProgramIcon="@ThemeProgramIcon" ActivityDotClass="@ActivityDotClass" DescribeChord="@DescribeChord" ContextRowClass="@ContextRowClass" ContextKeyClass="@ContextKeyClass" PopupMenuClass="@PopupSurface.MenuClass" OnToggleSidebar="@ToggleSidebar" OnSidebarWidthChanged="width => { SidebarWidth = width; SettingsStore.SetDouble(SidebarWidthKey, Math.Round(width, 2)); _lastViewportKnown = false; Root?.RequestAfterLayout(RequestResize); }" OnSelectSessionWindow="@OnSessionWindowClick" OnCloseWindow="@CloseWindowById" OnCloseOtherWindows="@CloseOtherWindows" OnToggleSessionCollapsed="@ToggleSessionCollapsed" OnMoveWindowByDelta="@MoveWindowByDelta" OnNewSession="@NewSession" OnOpenAddHost="@OpenAddHost" OnOpenTabSwitcher="@OpenTabSwitcher" OnSelectWelcomeTab="@SelectWelcomeTab" OnCloseWelcomeTab="@CloseWelcomeTab" OnSelectActivityWindow="@SelectActivityWindow" OnCloseActivity="@CloseActivity" OnSessionRenameSubmit="(sessionId, label) => _ = _controller?.RenameSessionAsync(sessionId, label)" OnWindowRenameSubmit="(windowId, label) => _ = _controller?.RenameWindowAsync(windowId, label)" />
         }
     </div>
-    @* ── 键盘驱动的覆盖层：命令面板 / Agent 活动（互斥）。面板外观由各子组件自绘，DialogContent 只负责定位。 *@
-    @if (PaletteOpen)
-    {
-        <Dialog Open="PaletteOpen" OnOpenChange="_ => ClosePalette()">
-            <DialogPortal ZOrder="40">
-                <DialogOverlay Class="@OverlayScrimClass" />
-                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
-                    <DialogTitle Class="sr-only">命令面板</DialogTitle>
-                    <div class="pointer-events-auto">
-                        <CommandPalette CommandIds="@PaletteCommandIds" Describe="@DescribeChord" OnRun="@RunCommandFromPalette" OnClose="@ClosePalette"></CommandPalette>
-                    </div>
-                </DialogContent>
-            </DialogPortal>
-        </Dialog>
-    }
-    @if (ActivityOpen && !SidebarOpen)
-    {
-        <Dialog Open="ActivityOpen" OnOpenChange="_ => CloseActivity()">
-            <DialogPortal ZOrder="40">
-                <DialogOverlay Class="@OverlayScrimClass" />
-                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
-                    <DialogTitle Class="sr-only">Agent 活动</DialogTitle>
-                    <div class="pointer-events-auto">
-                        <ActivityPopover Windows="@Windows" OnSelect="@SelectActivityWindow" OnClose="@CloseActivity" />
-                    </div>
-                </DialogContent>
-            </DialogPortal>
-        </Dialog>
-    }
-    @if (MenuOpen)
-    {
-        <div class="absolute inset-[0] z-[55]" @onclick="CloseMenu"></div>
-        <AppMenu Describe="@DescribeChord" OnCommand="@RunMenuCommand" OnClose="@CloseMenu" OnAbout="@OpenAbout" Windows="@Windows" Sessions="@Sessions" ActiveWindowId="@ActiveWindowId" CurrentSessionId="@CurrentSessionId" OnSelectWindow="@SelectActivityWindow" OnSelectSession="@SelectSession" />
-    }
-    @* 关于框要盖住应用菜单，层级沿用原来的 65。 *@
-    @if (AboutOpen)
-    {
-        <Dialog Open="AboutOpen" OnOpenChange="_ => CloseAbout()">
-            <DialogPortal ZOrder="65">
-                <DialogOverlay Class="@OverlayScrimClass" />
-                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
-                    <DialogTitle Class="sr-only">关于 awaex</DialogTitle>
-                    <div class="pointer-events-auto">
-                        <AboutDialog OnCheckUpdates="@CheckUpdatesFromAbout" />
-                    </div>
-                </DialogContent>
-            </DialogPortal>
-        </Dialog>
-    }
-    @if (SessionSwitcherOpen)
-    {
-        <Dialog Open="SessionSwitcherOpen" OnOpenChange="_ => CloseSessionSwitcher()">
-            <DialogPortal ZOrder="40">
-                <DialogOverlay Class="@OverlayScrimClass" />
-                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
-                    <DialogTitle Class="sr-only">切换会话</DialogTitle>
-                    <div class="pointer-events-auto">
-                        <SessionSwitcher Sessions="@Sessions" CurrentSessionId="@CurrentSessionId" OnSelect="@SelectSession" OnNewSession="@NewSession" OnClose="@CloseSessionSwitcher" />
-                    </div>
-                </DialogContent>
-            </DialogPortal>
-        </Dialog>
-    }
-    @if (TabEditorOpen)
-    {
-        <Dialog Open="TabEditorOpen" OnOpenChange="_ => CloseTabEditor()">
-            <DialogPortal ZOrder="40">
-                <DialogOverlay Class="@OverlayScrimClass" />
-                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
-                    <DialogTitle Class="sr-only">编辑标签</DialogTitle>
-                    <div class="pointer-events-auto">
-                        <TabEditor Windows="@TabEditorWindows" ActiveWindowId="@ActiveWindowId" OnRename="@RenameWindow" OnClose="@CloseWindowById" OnCloseOthers="@CloseOtherWindows" OnMove="@MoveWindow" OnCloseAction="@CloseTabEditor" />
-                    </div>
-                </DialogContent>
-            </DialogPortal>
-        </Dialog>
-    }
-    @if (TabSwitcherOpen)
-    {
-        <Dialog Open="TabSwitcherOpen" OnOpenChange="_ => CloseTabSwitcher()">
-            <DialogPortal ZOrder="40">
-                <DialogOverlay Class="@OverlayScrimClass" />
-                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
-                    <DialogTitle Class="sr-only">切换标签</DialogTitle>
-                    <div class="pointer-events-auto">
-                        <TabSwitcher Sessions="@Sessions" Windows="@Windows" CurrentSessionId="@CurrentSessionId" ActiveWindowId="@ActiveWindowId" OnSelect="@SelectTabFromSwitcher" OnClose="@CloseTabSwitcher" />
-                    </div>
-                </DialogContent>
-            </DialogPortal>
-        </Dialog>
-    }
-    @if (AddHostOpen)
-    {
-        <Dialog Open="AddHostOpen" OnOpenChange="_ => CloseAddHost()">
-            <DialogPortal ZOrder="40">
-                <DialogOverlay Class="@OverlayScrimClass" />
-                <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
-                    <DialogTitle Class="sr-only">添加远程主机</DialogTitle>
-                    <div class="pointer-events-auto">
-                        <AddHostDialog OnAdd="@AddHostFromDialog" OnClose="@CloseAddHost" />
-                    </div>
-                </DialogContent>
-            </DialogPortal>
-        </Dialog>
-    }
-    @* 应用内 toast（Shadcn Toaster）；OSC 7501 / Agent 活动与系统通知并行触发。 *@
+    @* ── 覆盖层 ── *@
+    <MainOverlays PaletteOpen="@PaletteOpen" ActivityOpen="@ActivityOpen" MenuOpen="@MenuOpen" AboutOpen="@AboutOpen" SessionSwitcherOpen="@SessionSwitcherOpen" TabSwitcherOpen="@TabSwitcherOpen" AddHostOpen="@AddHostOpen" SidebarOpen="@SidebarOpen" Windows="@Windows" Sessions="@Sessions" CurrentSessionId="@CurrentSessionId" ActiveWindowId="@ActiveWindowId" PaletteCommandIds="@PaletteCommandIds" OverlayScrimClass="@OverlayScrimClass" OverlayPanelClass="@OverlayPanelClass" DescribeChord="@DescribeChord" OnClosePalette="ClosePalette" OnRunCommandFromPalette="RunCommandFromPalette" OnCloseActivity="CloseActivity" OnSelectActivityWindow="SelectActivityWindow" OnCloseMenu="CloseMenu" OnRunMenuCommand="RunMenuCommand" OnOpenAbout="OpenAbout" OnCloseAbout="CloseAbout" OnCheckUpdates="CheckUpdatesFromAbout" OnCloseSessionSwitcher="CloseSessionSwitcher" OnSelectSession="SelectSession" OnNewSession="NewSession" OnCloseTabSwitcher="CloseTabSwitcher" OnSelectTab="SelectTabFromSwitcher" OnCloseAddHost="CloseAddHost" OnAddHost="AddHostFromDialog" />
     <ToastHost Store="@_toastStore" Position="@ToastPosition" />
 </div>
 
@@ -471,18 +55,6 @@
     readonly ToastStore _toastStore = new ToastStore();
     [State] string _toastPositionSetting = SettingsStore.GetString(ToastCenter.PositionSettingKey);
     [Computed] ToasterPosition ToastPosition => ToastCenter.ToPosition(ToastPositionSetting);
-    [State] string _tabEditorWindowId = string.Empty;
-    [Computed] IReadOnlyList<RexWindowInfo> TabEditorWindows
-    {
-        get
-        {
-            var targetId = TabEditorWindowId;
-            if (string.IsNullOrEmpty(targetId)) return Windows;
-            foreach (var w in Windows)
-                if (string.Equals(w.Id, targetId, StringComparison.Ordinal)) return [w];
-            return [];
-        }
-    }
     SessionController? _controller;
     TrayService? _trayService;
     SettingsBridge.Handlers? _bridgeHandlers;
@@ -556,15 +128,10 @@
     readonly Dictionary<string, IReadOnlyList<ComposeAttachment>> _composeAttachmentDrafts = new(StringComparer.Ordinal);
     [State] bool _contextMenuOpen;
     [State] bool _sessionSwitcherOpen;
-    [State] bool _tabEditorOpen;
     [State] bool _tabSwitcherOpen;
     [State] bool _addHostOpen;
     [State] IReadOnlyList<RexSessionEntryInfo> _sessions = [];
     [State] string _collapsedSessions = string.Empty;
-    [State] string _renamingSessionId = string.Empty;
-    [State] string _sessionRenameDraft = string.Empty;
-    readonly Ref<Element> _sessionRenameInput = new();
-    readonly Ref<Element> _sidebarHost = new();
     [State] string _currentSessionId = string.Empty;
     [State] string _workspaceLabel = "未连接";
     [State] IReadOnlyList<RexWindowInfo> _windows = [];
@@ -627,7 +194,8 @@
     [Computed] string SidebarHandleClass => "awaex-sidebar-resize flex w-1.5 shrink-0 cursor-col-resize touch-none hover:bg-ring/40";
     [Computed] string TopbarClass => "awaex-topbar min-w-0 border-b border-border flex h-10 shrink-0 items-center gap-2 px-3" +
         (!SidebarOpen && TabPlacement == "Bottom" ? " awaex-topbar-below order-2 border-b-0 border-t border-border" : string.Empty);
-
+    // 重命名请求句柄：命令面板 / 快捷键 / 菜单只负责排队，由当前可见的标签视图取走执行。
+    readonly RenameRequest _renameRequest = new();
     [Computed] string WindowTitleText
     {
         get
@@ -684,12 +252,15 @@
         new ClientAction("session.new", "New Session", Kind: "client"),
         ];
 
+    // 命令面板只列 awaex 自己的命令（CommandCatalog）+ 应用菜单专属动作（menu.*）+ 动态 shell 项，
+    // 不混入 Rex / init.lua 的 client action：那些 id（如 com.superlogical.audio.status）不是客户端命令，RunCommand 也执行不了。
     static IReadOnlyList<string> BuildPaletteIds()
     {
-        var ids = new List<string>(CommandCatalog.All.Count + ClientLuaStore.Actions.Count);
+        var ids = new List<string>(CommandCatalog.All.Count + 8);
         foreach (var c in CommandCatalog.All) ids.Add(c.Id);
-        foreach (var a in ClientLuaStore.Actions)
-            if (!string.IsNullOrEmpty(a.Name) && !ids.Contains(a.Name)) ids.Add(a.Name);
+        // 与菜单「New Tab」子菜单一致：每个可用 shell 一个 menu.shell.<id> 项。
+        foreach (var shell in ShellCatalog.Available())
+            if (!string.IsNullOrEmpty(shell.Id)) ids.Add(AppMenuActions.Shell(shell.Id));
         return ids;
     }
 
@@ -706,8 +277,6 @@
         var keys = ShortcutStore.EffectiveKeys(c);
         return keys.Length == 0 ? string.Empty : CommandCatalog.Display(keys[0]);
     }
-
-    sealed record SessionGroup(string Id, string Label, IReadOnlyList<RexWindowInfo> Windows, bool IsCurrent);
 
     IReadOnlyList<SessionGroup> BuildSessionGroups()
     {
@@ -934,6 +503,7 @@
             ? Task.CompletedTask
             : _controller.SendKeyAsync(key);
         ClientLuaStore.Changed += OnClientLuaStoreChanged;
+        ShellCatalog.Changed += OnShellCatalogChanged;
 
         _ = ConnectWithAutoStartAsync(_prefs.Endpoint);
     }
@@ -954,12 +524,13 @@
         _modifierHintTimer = null;
         LanguageService.Changed -= OnServiceLanguageChanged;
         CommonSettings.Unregister(Root);
+
         if (Root is not null)
         {
             Root.LayoutCompleted -= OnLayoutCompleted;
             Root.Input.PreviewKeyDown -= OnKeyDown;
-            Root.FocusManager.FocusChanged -= OnSessionRenameFocusChanged;
         }
+
         if (HostWindow is not null)
         {
             WindowAppearance.PersistBounds(HostWindow);
@@ -967,11 +538,13 @@
             HostWindow.TitleBarInsetsChanged -= OnHostWindowInsetsChanged;
             HostWindow.NonClientHitTest = null;
         }
+
         if (_bridgeHandlers is not null)
         {
             SettingsBridge.Unregister(_bridgeHandlers);
             _bridgeHandlers = null;
         }
+
         DetachNativeMenuBar();
         _trayService?.Release(HostWindow);
         _trayService = null;
@@ -983,6 +556,8 @@
         ServerBridge.Clear();
         ClientLuaBridge.Clear();
         ClientLuaStore.Changed -= OnClientLuaStoreChanged;
+        ShellCatalog.Changed -= OnShellCatalogChanged;
+
         if (_controller is not null)
         {
             _controller.StateChanged -= OnControllerStateChanged;
@@ -997,9 +572,9 @@
             _controller.Dispose();
             _controller = null;
         }
+
         base.OnUnmount();
     }
-
     void PostToUi(Action action)
     {
         var dispatcher = Root?.Host?.Dispatcher;
@@ -1053,6 +628,7 @@
     void DismissPaneError() => DismissedPaneError = Reactive.Untrack(() => StatusMessage);
 
     void OnClientLuaStoreChanged() => PostToUi(() => PaletteCommandIds = BuildPaletteIds());
+    void OnShellCatalogChanged() => PostToUi(() => PaletteCommandIds = BuildPaletteIds());
 
     async Task ReloadClientLuaAsync()
     {
@@ -1283,67 +859,9 @@
 
     // 收起侧栏不会隐藏标签，而是切到终端上方的 "Top" 布局；展开回到 "Right"，两种状态都持久化。
     void ToggleSidebar() => SetSidebarVisible(!Reactive.Untrack(() => SidebarOpen));
-    double _sidebarDragStartX;
-    double _sidebarDragStartWidth;
-    double _sidebarDragCurrentWidth;
-    bool _sidebarDragging;
 
     static double ClampSidebarWidth(double widthRem)
         => double.IsNaN(widthRem) || widthRem <= 0 ? 20 : Math.Clamp(widthRem, SidebarMinWidthRem, SidebarMaxWidthRem);
-
-    void OnSidebarResizePointerDown(PointerEvent e)
-    {
-        e.StopPropagation();
-        e.PreventDefault();
-        try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
-        _sidebarDragging = true;
-        _sidebarDragStartX = e.Position.X;
-        _sidebarDragStartWidth = Reactive.Untrack(() => SidebarWidthRem);
-        _sidebarDragCurrentWidth = _sidebarDragStartWidth;
-    }
-
-    // 拖动中只改侧栏元素的 inline 宽度，避免每次 pointermove 重建整棵侧栏子树；松手才提交 [State] 与设置。
-    void OnSidebarResizePointerMove(PointerEvent e)
-    {
-        if (!_sidebarDragging) return;
-        e.StopPropagation();
-        e.PreventDefault();
-        // 屏幕 px 位移换算回 rem（根字号 16px × 界面缩放 × Boomer 放大）。
-        double dxRem = (e.Position.X - _sidebarDragStartX) / Math.Max(0.01, 16.0 * UiScaleFactor);
-        double next = ClampSidebarWidth(Reactive.Untrack(() => SidebarOnLeft) ? _sidebarDragStartWidth + dxRem : _sidebarDragStartWidth - dxRem);
-        _sidebarDragCurrentWidth = next;
-        var host = _sidebarHost.Current;
-        if (host is not null)
-            host.SetStyleOverride("width", next.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "rem");
-        RequestResize();
-    }
-
-    void OnSidebarResizePointerUp(PointerEvent e)
-    {
-        if (!_sidebarDragging) return;
-        e.StopPropagation();
-        e.PreventDefault();
-        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
-        EndSidebarResize();
-    }
-
-    void OnSidebarResizePointerCancel(PointerEvent e)
-    {
-        if (!_sidebarDragging) return;
-        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
-        EndSidebarResize();
-    }
-
-    void EndSidebarResize()
-    {
-        _sidebarDragging = false;
-        _sidebarHost.Current?.SetStyleOverride("width", null);
-        double width = ClampSidebarWidth(_sidebarDragCurrentWidth);
-        SidebarWidth = width;
-        SettingsStore.SetDouble(SidebarWidthKey, Math.Round(width, 2));
-        _lastViewportKnown = false;
-        Root?.RequestAfterLayout(RequestResize);
-    }
 
     void SetSidebarVisible(bool visible) => SetTabPlacement(visible ? "Right" : "Top");
 
@@ -1546,22 +1064,6 @@
         return false;
     }
 
-    void StartSessionRename(string sessionId)
-    {
-        if (string.IsNullOrEmpty(sessionId)) return;
-        Reactive.Batch(() =>
-        {
-            RenamingSessionId = sessionId;
-            SessionRenameDraft = SessionLabelOf(sessionId);
-        });
-        if (Root is not null)
-        {
-            Root.FocusManager.FocusChanged -= OnSessionRenameFocusChanged;
-            Root.FocusManager.FocusChanged += OnSessionRenameFocusChanged;
-        }
-        Root?.RequestAfterLayout(() => _sessionRenameInput.Current?.Focus());
-    }
-
     string SessionLabelOf(string sessionId)
     {
         foreach (var s in Reactive.Untrack(() => Sessions))
@@ -1570,39 +1072,6 @@
             return string.IsNullOrEmpty(s.Label) ? s.Id : s.Label;
         }
         return string.Empty;
-    }
-
-    void OnSessionRenameChanged(string value) => SessionRenameDraft = value ?? string.Empty;
-
-    void OnSessionRenameFocusChanged(FocusChangedEventArgs e)
-    {
-        if (Reactive.Untrack(() => RenamingSessionId).Length == 0) return;
-        var input = _sessionRenameInput.Current;
-        var focused = e.NewFocus;
-        if (input is not null && focused is not null && (focused == input || input.IsInclusiveAncestorOf(focused))) return;
-        CommitSessionRename(null);
-    }
-
-    void OnSessionRenameSubmit(SubmitEvent e) => CommitSessionRename(e.Value);
-
-    void CommitSessionRename(string? value)
-    {
-        var sessionId = Reactive.Untrack(() => RenamingSessionId);
-        var label = (value ?? Reactive.Untrack(() => SessionRenameDraft)).Trim();
-        CancelSessionRename();
-        if (sessionId.Length == 0 || label.Length == 0) return;
-        _ = _controller?.RenameSessionAsync(sessionId, label);
-    }
-
-    void CancelSessionRename()
-    {
-        if (Root is not null) Root.FocusManager.FocusChanged -= OnSessionRenameFocusChanged;
-        if (Reactive.Untrack(() => RenamingSessionId).Length == 0) return;
-        Reactive.Batch(() =>
-        {
-            RenamingSessionId = string.Empty;
-            SessionRenameDraft = string.Empty;
-        });
     }
 
     void OnSessionWindowClick(string sessionId, string windowId)
@@ -2461,13 +1930,8 @@
     // 其余按键透传给 Rex 的 Lua 绑定与终端。
     void OnKeyDown(KeyEvent e)
     {
-        if (e.PhysicalKey == PhysicalKey.Escape && Reactive.Untrack(() => RenamingSessionId).Length > 0)
-        {
-            e.PreventDefault();
-            e.StopPropagation();
-            CancelSessionRename();
-            return;
-        }
+        // 重命名输入框打开时按键全交给输入框（Esc 由子组件取消），主界面不再抢键或触发快捷键。
+        if (_renameRequest.Active) return;
         if (ContextMenuOpen)
         {
             if (e.PhysicalKey == PhysicalKey.Escape)
@@ -2528,9 +1992,9 @@
             }
             return;
         }
-        // Palette / session switcher / tab editor / tab switcher / add host 打开时，按键属于浮层：
+        // Palette / session switcher / tab switcher / add host 打开时，按键属于浮层：
         // 先返回让它们自己的 Root-level PreviewKeyDown 与 CommandInput 收到按键（在根级 StopPropagation 会截断命令面板的上下键/Enter）。
-        if (PaletteOpen || SessionSwitcherOpen || TabEditorOpen || TabSwitcherOpen || AddHostOpen) return;
+        if (PaletteOpen || SessionSwitcherOpen || TabSwitcherOpen || AddHostOpen) return;
         // InputManager.PreviewKeyDown handler (registered in OnMount): window-level and
         // independent of which child has focus. Stop the bubble so element handlers don't
         // run the same shortcut twice.
@@ -2609,10 +2073,20 @@
             case "session.change": OpenSessionSwitcher(); break;
             case "session.next": CycleSession(1); break;
             case "session.previous": CycleSession(-1); break;
-            case "session.rename": StartSessionRename(Reactive.Untrack(() => CurrentSessionId)); break;
+            case "session.rename":
+            // 会话重命名输入框只存在于侧栏，侧栏收起时先展开，命令才不会落空。
+            if (!SidebarOpen)
+            {
+                SidebarOpen = true;
+                SettingsStore.SetBool("interface.sidebar_visible", true);
+            }
+            _renameRequest.RequestSession(Reactive.Untrack(() => CurrentSessionId));
+            break;
             case "session.close": _ = CloseCurrentSession(); break;
             case "tab.new": NewWindow(); break;
-            case "tab.rename": OpenTabEditorAll(); break;
+            case "tab.rename":
+            _renameRequest.RequestWindow(Reactive.Untrack(() => ActiveWindowId));
+            break;
             case "tab.closeOthers": CloseOtherWindows(Reactive.Untrack(() => ActiveWindowId)); break;
             case "tab.next": _ = _controller?.CycleWindowAsync(true); break;
             case "tab.previous": _ = _controller?.CycleWindowAsync(false); break;
@@ -2678,7 +2152,28 @@
             case "find.find": OpenFind(); break;
             case "find.next": FindStep(false); break;
             case "find.previous": FindStep(true); break;
-            default: return false;
+            // 菜单专属动作也走同一个派发入口，命令面板点选和菜单点击结果一致。
+            case AppMenuActions.ThemeDark: ThemePalette.SetAppearance("Dark"); break;
+            case AppMenuActions.ThemeLight: ThemePalette.SetAppearance("Light"); break;
+            case AppMenuActions.ThemeAuto: ThemePalette.SetAppearance("Auto"); break;
+            case AppMenuActions.ZoomIn: AdjustUiScale(0.05); break;
+            case AppMenuActions.ZoomOut: AdjustUiScale(-0.05); break;
+            case AppMenuActions.ResetZoom: SetUiScale(1.0); break;
+            case AppMenuActions.CloseOtherSessions: CloseOtherSessions(); break;
+            case AppMenuActions.AddRemoteHost: OpenAddHost(); break;
+            case AppMenuActions.ConfigEdit:
+            case AppMenuActions.ConfigOpenFolder:
+            case AppMenuActions.ServerRestart:
+            case AppMenuActions.ServerStop:
+            case AppMenuActions.ServerStart:
+            case var shell when shell.StartsWith(AppMenuActions.MenuShellPrefix, StringComparison.Ordinal):
+            _ = RunMenuActionAsync(id);
+            break;
+            default:
+            if (id.StartsWith("menu.tabPlacement.", StringComparison.Ordinal))
+                SetTabPlacement(id["menu.tabPlacement.".Length..]);
+            else return false;
+            break;
         }
         return true;
     }
@@ -2782,6 +2277,7 @@
         if (controller is null) return;
         var sid = Reactive.Untrack(() => CurrentSessionId);
         if (sid.Length == 0) return;
+        _renameRequest.Cancel();
         await controller.CloseSessionAsync(sid);
         if (await controller.ListSessionsAsync() is not { Count: 0 }) return;
         if (SettingsStore.GetString("interface.closing_last_tab") == "Close Window")
@@ -2916,7 +2412,6 @@
         PaletteOpen = false;
         ActivityOpen = false;
         SessionSwitcherOpen = false;
-        TabEditorOpen = false;
         TabSwitcherOpen = false;
         AddHostOpen = false;
         _controller?.SetSearchMode(Reactive.Untrack(() => FindRegex), Reactive.Untrack(() => FindCaseSensitive));
@@ -3000,6 +2495,11 @@
     void RunCommandFromPalette(string id)
     {
         ClosePalette();
+        if (SettingActionCatalog.IsSettingAction(id))
+        {
+            ExecuteSettingAction(id);
+            return;
+        }
         if (RunCommand(id)) return;
         // A Lua action from client.keymap (rex.action in init.lua / configuration).
         foreach (var a in ClientLuaStore.Actions)
@@ -3090,6 +2590,8 @@
 
     async Task CloseWindowAsync(string id)
     {
+        // 关窗属于收尾操作：先收起可能还挂在这一行上的重命名输入框。
+        _renameRequest.Cancel();
         if (id.Length == 0) return;
         var controller = _controller;
         if (controller is null) return;
@@ -3153,7 +2655,6 @@
         PaletteOpen = false;
         ActivityOpen = false;
         SessionSwitcherOpen = false;
-        TabEditorOpen = false;
         TabSwitcherOpen = false;
         AddHostOpen = false;
     }
@@ -3240,34 +2741,41 @@
         _ = RunMenuActionAsync(id);
     }
 
-    // 仅应用菜单可用的动作，刻意不放进 CommandCatalog 以免污染命令面板。
+    // 菜单动作里需要异步的少数几项；同步动作已在 RunCommand 统一派发。
     async Task RunMenuActionAsync(string id)
     {
         switch (id)
         {
-            case AppMenuActions.ThemeDark: ThemePalette.SetAppearance("Dark"); break;
-            case AppMenuActions.ThemeLight: ThemePalette.SetAppearance("Light"); break;
-            case AppMenuActions.ThemeAuto: ThemePalette.SetAppearance("Auto"); break;
-            case AppMenuActions.ZoomIn: AdjustUiScale(0.05); break;
-            case AppMenuActions.ZoomOut: AdjustUiScale(-0.05); break;
-            case AppMenuActions.ResetZoom: SetUiScale(1.0); break;
             case AppMenuActions.ConfigEdit: await EditConfigFileAsync(); break;
             case AppMenuActions.ConfigOpenFolder: await RevealConfigFolderAsync(); break;
-            case AppMenuActions.CloseOtherSessions: CloseOtherSessions(); break;
-            case AppMenuActions.AddRemoteHost: OpenAddHost(); break;
-            case var action when action.StartsWith(AppMenuActions.MenuShellPrefix, StringComparison.Ordinal):
-            await OpenNewTabWithShellAsync(action[AppMenuActions.MenuShellPrefix.Length..]);
+            case var shell when shell.StartsWith(AppMenuActions.MenuShellPrefix, StringComparison.Ordinal):
+            await OpenNewTabWithShellAsync(shell[AppMenuActions.MenuShellPrefix.Length..]);
             break;
             case AppMenuActions.ServerRestart:
             case AppMenuActions.ServerStop:
             case AppMenuActions.ServerStart:
             await RunServerMenuActionAsync(id);
             break;
-            default:
-            if (id.StartsWith("menu.tabPlacement.", StringComparison.Ordinal))
-                SetTabPlacement(id["menu.tabPlacement.".Length..]);
-            break;
         }
+    }
+
+    // 命令面板的设置动作：开关/下拉走 SettingActionCatalog.Execute（点设置行真实控件，副作用沿用页面回调）；
+    // 只读行（Open）打开设置窗口并定位到该行。
+    void ExecuteSettingAction(string id)
+    {
+        var action = SettingActionCatalog.Find(id);
+        if (action is null) return;
+        if (action.Kind != SettingActionCatalog.KindOpen && SettingActionCatalog.Execute(action))
+        {
+            // 状态文案要取执行后的值（动作执行后目录缓存仍是旧状态，重新读一次）。
+            SettingActionCatalog.Invalidate();
+            var after = SettingActionCatalog.Find(id);
+            ActionHint = T(action.Label) + (after is null || after.StateText.Length == 0 ? string.Empty : " · " + after.StateText);
+            return;
+        }
+        string settingId = SettingActionCatalog.SettingIdOf(id);
+        SettingsBridge.PendingSettingFocusId = settingId;
+        OpenSettings(settingId.Split('.')[0]);
     }
 
     void SetUiScale(double scale)
@@ -3370,6 +2878,11 @@
         }
     }
 
+    void CloseWindowById(string id)
+    {
+        _renameRequest.Cancel();
+        _ = CloseWindowAsync(id);
+    }
     static bool IsModifierKey(PhysicalKey key) =>
         key is PhysicalKey.ShiftLeft or PhysicalKey.ShiftRight or PhysicalKey.ControlLeft or PhysicalKey.ControlRight
         or PhysicalKey.AltLeft or PhysicalKey.AltRight or PhysicalKey.MetaLeft or PhysicalKey.MetaRight;
@@ -3385,7 +2898,6 @@
         PaletteOpen = false;
         ActivityOpen = false;
         SessionSwitcherOpen = false;
-        TabEditorOpen = false;
         TabSwitcherOpen = false;
         AddHostOpen = false;
         ContextMenuOpen = true;
@@ -3437,7 +2949,6 @@
         SessionSwitcherOpen = true;
         PaletteOpen = false;
         ActivityOpen = false;
-        TabEditorOpen = false;
         TabSwitcherOpen = false;
         AddHostOpen = false;
         _ = _controller?.ListSessionsAsync();
@@ -3448,24 +2959,12 @@
         CloseSessionSwitcher();
         _ = _controller?.SelectSessionAsync(id);
     }
-    // 侧栏 / 顶栏当前窗口行的「编辑标签」只编辑该窗口；tab.rename 与底部按钮打开全部标签。
-    void OpenTabEditor()
-    {
-        OpenTabEditor(Reactive.Untrack(() => ActiveWindowId));
-    }
-
-    void OpenTabEditorAll()
-    {
-        OpenTabEditor(string.Empty);
-    }
-
     void OpenTabSwitcher()
     {
         TabSwitcherOpen = true;
         PaletteOpen = false;
         ActivityOpen = false;
         SessionSwitcherOpen = false;
-        TabEditorOpen = false;
         AddHostOpen = false;
     }
     void CloseTabSwitcher() => TabSwitcherOpen = false;
@@ -3475,33 +2974,38 @@
         OnSessionWindowClick(sessionId, windowId);
     }
 
-    void OpenTabEditor(string windowId)
-    {
-        TabEditorWindowId = windowId;
-        TabEditorOpen = true;
-        PaletteOpen = false;
-        ActivityOpen = false;
-        SessionSwitcherOpen = false;
-        TabSwitcherOpen = false;
-        AddHostOpen = false;
-    }
-    void CloseTabEditor() => TabEditorOpen = false;
     void OpenAddHost()
     {
         AddHostOpen = true;
         PaletteOpen = false;
         ActivityOpen = false;
         SessionSwitcherOpen = false;
-        TabEditorOpen = false;
         TabSwitcherOpen = false;
     }
     void CloseAddHost() => AddHostOpen = false;
     void AddHostFromDialog(string label, IReadOnlyList<string> endpoints) =>
         _ = _controller?.PutHostAsync(null, label, endpoints);
-    void RenameWindow(string id, string label) => _ = _controller?.RenameWindowAsync(id, label);
-    void CloseWindowById(string id) => _ = CloseWindowAsync(id);
-    void CloseOtherWindows(string keep) => _ = _controller?.CloseOtherWindowsAsync(keep);
-    void MoveWindow(string id, string? before) => _ = _controller?.MoveWindowAsync(id, before);
+
+    void CloseOtherWindows(string keep)
+    {
+        _renameRequest.Cancel();
+        _ = _controller?.CloseOtherWindowsAsync(keep);
+    }
+
+    // 上移插到前一窗口之前，下移插到后一窗口之后（末尾 before 传 null）。
+    void MoveWindowByDelta(string windowId, int delta)
+    {
+        var windows = Reactive.Untrack(() => Windows);
+        int index = -1;
+        for (int i = 0; i < windows.Count; i++)
+            if (string.Equals(windows[i].Id, windowId, StringComparison.Ordinal)) { index = i; break; }
+        if (index < 0) return;
+        int target = index + delta;
+        if (target < 0 || target >= windows.Count) return;
+        string? before = delta < 0 ? windows[target].Id
+            : (target + 1 < windows.Count ? windows[target + 1].Id : null);
+        _ = _controller?.MoveWindowAsync(windowId, before);
+    }
 
     bool IsTerminalEvent(Element? target)
     {

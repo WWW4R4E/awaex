@@ -4,65 +4,89 @@ using System.Text;
 
 namespace awaex.UI;
 
-// 只检测 BEL 与 OSC 9 / OSC 777 通知；跨块截断的序列忽略，且不改动 VT 字节。
-public static class TerminalAlertParser
+// 流式检测 BEL 与 OSC 9 / OSC 777 通知；VT 流会按任意字节分块（APC 过滤会把 ESC 和 ']' 拆开送达），
+// 因此未读完的序列要跨块保留，且不改动 VT 字节。
+public sealed class TerminalAlertParser
 {
   public sealed record Alerts(bool Bell, IReadOnlyList<(string Title, string Body)> Notifications);
 
   static readonly Alerts None = new(false, Array.Empty<(string, string)>());
 
+  const int MaxOscBytes = 4096;
+  enum State { Normal, Esc, Osc, OscEsc }
+
+  State _state;
+  readonly byte[] _osc = new byte[MaxOscBytes];
+  int _oscLen;
+
   public static Alerts Scan(byte[]? data)
+    => data is null || data.Length == 0 ? None : new TerminalAlertParser().Feed(data);
+
+  public Alerts Feed(byte[]? data)
   {
     if (data is null || data.Length == 0) return None;
     bool bell = false;
     List<(string, string)>? notes = null;
-
-    for (int i = 0; i < data.Length; i++)
+    foreach (byte b in data)
     {
-      if (data[i] == 0x07)
+      switch (_state)
       {
-        bell = true;
-        continue;
+        case State.Normal:
+          if (b == 0x07) bell = true;
+          else if (b == 0x1B) _state = State.Esc;
+          break;
+        case State.Esc:
+          if (b == (byte)']') { _state = State.Osc; _oscLen = 0; }
+          else if (b == 0x1B) _state = State.Esc;
+          else _state = State.Normal;
+          break;
+        case State.Osc:
+          if (b == 0x07) CompleteOsc(ref notes);
+          else if (b == 0x1B) _state = State.OscEsc;
+          else if (_oscLen < MaxOscBytes) _osc[_oscLen++] = b;
+          else Reset();
+          break;
+        case State.OscEsc:
+          if (b == (byte)'\\') CompleteOsc(ref notes);
+          else if (b == 0x1B) _state = State.OscEsc;
+          else if (b == (byte)']') { _state = State.Osc; _oscLen = 0; }
+          else Reset();
+          break;
       }
-      if (data[i] != 0x1B || i + 2 >= data.Length || data[i + 1] != (byte)']') continue;
-
-      int idStart = i + 2;
-      int semi = idStart;
-      while (semi < data.Length && data[semi] >= (byte)'0' && data[semi] <= (byte)'9') semi++;
-      if (semi == idStart || semi >= data.Length || data[semi] != (byte)';') continue;
-
-      string id = Encoding.ASCII.GetString(data, idStart, semi - idStart);
-      if (id != "9" && id != "777") continue;
-
-      int bodyStart = semi + 1;
-      int end = -1;
-      for (int j = bodyStart; j < data.Length; j++)
-      {
-        if (data[j] == 0x07) { end = j; break; }
-        if (data[j] == 0x1B && j + 1 < data.Length && data[j + 1] == (byte)'\\') { end = j + 1; break; }
-      }
-      if (end < 0) continue;
-
-      string payload = Encoding.UTF8.GetString(data, bodyStart, end - bodyStart);
-      string title;
-      string body;
-      if (id == "777")
-      {
-        string[] parts = payload.Split(';', 3);
-        if (parts.Length < 3 || !parts[0].Trim().Equals("notify", StringComparison.OrdinalIgnoreCase))
-          continue;
-        title = parts[1].Trim();
-        body = parts[2].Trim();
-      }
-      else
-      {
-        title = "awaex";
-        body = payload.Trim();
-      }
-      if (title.Length == 0 && body.Length == 0) continue;
-      (notes ??= new List<(string, string)>()).Add((title, body));
-      i = end;
     }
     return new Alerts(bell, notes is not null ? notes : Array.Empty<(string, string)>());
+  }
+
+  void CompleteOsc(ref List<(string, string)>? notes)
+  {
+    string content = Encoding.UTF8.GetString(_osc, 0, _oscLen);
+    Reset();
+    int semi = content.IndexOf(';');
+    if (semi <= 0) return;
+    string id = content.Substring(0, semi);
+    if (id != "9" && id != "777") return;
+    string payload = content.Substring(semi + 1);
+    string title;
+    string body;
+    if (id == "777")
+    {
+      string[] parts = payload.Split(';', 3);
+      if (parts.Length < 3 || !parts[0].Trim().Equals("notify", StringComparison.OrdinalIgnoreCase)) return;
+      title = parts[1].Trim();
+      body = parts[2].Trim();
+    }
+    else
+    {
+      title = "awaex";
+      body = payload.Trim();
+    }
+    if (title.Length == 0 && body.Length == 0) return;
+    (notes ??= new List<(string, string)>()).Add((title, body));
+  }
+
+  void Reset()
+  {
+    _state = State.Normal;
+    _oscLen = 0;
   }
 }

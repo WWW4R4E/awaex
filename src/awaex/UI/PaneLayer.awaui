@@ -1,0 +1,191 @@
+@namespace awaex.UI
+<ContextMenu Open="ContextMenuOpen" OnOpenChange="OnContextMenuOpenChange">
+    <ContextMenuTrigger AsChild="true" Class="select-text">
+        <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host" @ref="TerminalHostRef" tabindex="0" @onpointerdown="OnTerminalPointerDown">
+            @if (WelcomeSelected)
+            {
+                <div class="absolute inset-[0] z-[30] overflow-y-auto overscroll-contain bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent awaex-hello-host">
+                    <HelloPage OnFinish="OnFinishHello" OnOpenSettings="OnOpenSettings" />
+                </div>
+            }
+            else
+            {
+                @if (Panes.Count > 0)
+                {
+                    @foreach (var p in Panes)
+                    {
+                        <div @key="p.BlockId" id="awaex-pane-@p.BlockId" class="@PaneClass(p)" style="@PaneStyle(p)" @onpointerenter="() => OnPanePointerEnter(p.BlockId)" @onpointerdown="OnPanePointerDown" @onpointermove="OnPanePointerMove" @onpointerup="OnPanePointerUp" @onpointercancel="OnPanePointerCancel">
+                            @if (p.Float is not null)
+                            {
+                                <div id="awaex-float-header-@p.BlockId" class="absolute top-0 right-0 left-0 z-[2] box-border flex h-[22px] w-auto cursor-grab touch-none items-center justify-between gap-[6px] border-b border-border bg-card p-[0_6px] text-foreground select-none active:cursor-grabbing awaex-float-header" @onpointerdown="OnFloatHeaderPointerDown" @onpointermove="OnFloatHeaderPointerMove" @onpointerup="OnFloatHeaderPointerUp" @onpointercancel="OnFloatHeaderPointerCancel">
+                                    <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap awaex-float-title">@FloatTitle(p)</text>
+                                    <div class="flex shrink-0 items-center gap-[2px]">
+                                        <Button Id="awaex-float-min-@p.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointer" @onclick="OnFloatMinimizeClick" aria-label="最小化"><Icon Document="@LucideIcons.Minus" Size="12px" /></Button>
+                                        <Button Id="awaex-float-close-@p.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointer" @onclick="OnFloatCloseClick" aria-label="关闭"><Icon Document="@LucideIcons.X" Size="12px" /></Button>
+                                    </div>
+                                </div>
+                                <div class="absolute top-[22px] right-0 bottom-0 left-0 h-auto w-auto overflow-hidden awaex-float-body">
+                                    @(p.Canvas.Element)
+                                    @if (ShowPaneError && p.IsFocused) { <PaneErrorBanner Message="@StatusMessage" OnRetry="OnReconnectClick" OnDismiss="OnDismissPaneError" /> }
+                                    @if (ComposeBlockId == p.BlockId)
+                                    {
+                                        <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-pane-compose-host">
+                                            <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
+                                        </div>
+                                    }
+                                </div>
+                                <div id="awaex-float-grip-@p.BlockId" class="absolute right-0 bottom-0 z-[3] h-[14px] w-[14px] cursor-nwse-resize touch-none bg-[linear-gradient(135deg,transparent_50%,var(--muted-foreground)_50%,var(--muted-foreground)_62%,transparent_62%,transparent_75%,var(--muted-foreground)_75%,var(--muted-foreground)_87%,transparent_87%)] awaex-float-resize-grip" @onpointerdown="OnFloatGripPointerDown" @onpointermove="OnFloatResizePointerMove" @onpointerup="OnFloatResizePointerUp" @onpointercancel="OnFloatResizePointerCancel"></div>
+                            }
+                            else
+                            {
+                                @(p.Canvas.Element)
+                                @if (TiledCount() > 1)
+                                {
+                                    <div id="awaex-pane-handle-@p.BlockId" class="absolute top-[2px] right-[2px] z-[5] h-[18px] w-[18px] cursor-grab touch-none rounded-[4px] bg-[#7f7f7f]/18 bg-[radial-gradient(rgba(160,160,160,0.9)_1px,transparent_1px)] bg-[length:5px_5px] opacity-55 hover:bg-[#7f7f7f]/32 hover:opacity-100 awaex-pane-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel"></div>
+                                }
+                                @if (ShowPaneError && p.IsFocused) { <PaneErrorBanner Message="@StatusMessage" OnRetry="OnReconnectClick" OnDismiss="OnDismissPaneError" /> }
+                                @if (ComposeBlockId == p.BlockId)
+                                {
+                                    <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-pane-compose-host">
+                                        <PaneComposeBox Text="@ComposeText" PaneWidth="@p.Rect.W" Attachments="@ComposeAttachments" OnTextChanged="@OnComposeTextChanged" OnAttachmentsChanged="@OnComposeAttachmentsChanged" OnSend="@OnComposeSend" />
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                    @foreach (var d in Dividers)
+                    {
+                      <div @key="@(string.Join(".", d.Path))" id="awaex-divider-@(string.Join(".", d.Path))" class="@DividerClass(d)" style="@DividerStyle(d)" @onpointerdown="OnDividerPointerDown" @onpointermove="OnDividerPointerMove" @onpointerup="OnDividerPointerUp" @onpointercancel="OnDividerPointerCancel"></div>
+                    }
+                }
+                else if (CanvasReady)
+                {
+                    <div class="absolute overflow-hidden awaex-terminal-pane" style="left:0;top:0;width:100%;height:100%;"></div>
+                }
+
+                <div @ref="DragGuideRef" class="pointer-events-none absolute z-[210] hidden bg-ring"></div>
+                <div @ref="DockGuideRef" class="pointer-events-none absolute z-[220] box-border hidden border border-ring bg-ring/28"></div>
+
+                @foreach (var f in Floats)
+                {
+                    if (f.Minimized && !string.IsNullOrEmpty(f.BlockId))
+                    {
+                        <div @key="f.LayerId" class="absolute top-[6px] right-[6px] z-[230] flex max-w-55 items-center gap-1 rounded-md border border-border bg-card px-1.5 py-1 text-foreground shadow-[0_4px_12px_rgba(0,_0,_0,_0.25)] awaex-float-minimized-chip">
+                            <text class="min-w-0 overflow-hidden text-xs leading-4 text-ellipsis whitespace-nowrap">@FloatLabel(f)</text>
+                            <Button Id="awaex-float-restore-@f.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnFloatRestoreClick"><Icon Document="@LucideIcons.Copy" Size="12px" /></Button>
+                            <Button Id="awaex-float-close-@f.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnFloatCloseClick"><Icon Document="@LucideIcons.X" Size="12px" /></Button>
+                        </div>
+                    }
+                }
+
+                @if (FindOpen)
+                {
+                    <div class="absolute top-2 right-3 z-[6] awaex-findbar-host">
+                        <FindBar Query="@FindQuery" Total="@FindTotal" Selected="@FindSelected" Regex="@FindRegex" CaseSensitive="@FindCaseSensitive" QueryChanged="OnFindQueryChanged" Next="OnFindNext" Previous="OnFindPrevious" Close="OnCloseFind" RegexChanged="OnFindRegexChanged" CaseSensitiveChanged="OnFindCaseSensitiveChanged" />
+                    </div>
+                }
+            }
+        </div>
+    </ContextMenuTrigger>
+    <ContextMenuContent ZOrder="70" Class="min-w-55 flex-col flex gap-0.5 p-1.5 @PopupMenuClass awaex-context-menu">
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.copy"))"><text>Copy</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.copy")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.paste"))"><text>Paste</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.paste")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.selectAll"))"><text>Select All</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.selectAll")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuSeparator Class="mx-1 my-1" />
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("find.find"))"><text>Find…</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("find.find")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuSeparator Class="mx-1 my-1" />
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.clear"))"><text>Clear Terminal</text></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.reset"))"><text>Reset Terminal</text></ContextMenuItem>
+    </ContextMenuContent>
+</ContextMenu>
+
+@code {
+    public const string TerminalHostKey = "awaex-terminal-host focus:outline-none";
+    void StopPointer(PointerEvent e) => e.StopPropagation();
+
+    // ── Props (数据) ──
+    public IReadOnlyList<TerminalPane> Panes { get; set; } = [];
+    public IReadOnlyList<DividerRect> Dividers { get; set; } = [];
+    public IReadOnlyList<RexFloatInfo> Floats { get; set; } = [];
+    public string FocusedBlockId { get; set; } = string.Empty;
+    public bool ShowPaneError { get; set; }
+    public string StatusMessage { get; set; } = string.Empty;
+    public bool WelcomeSelected { get; set; }
+    public bool CanvasReady { get; set; }
+    public string ComposeBlockId { get; set; } = string.Empty;
+    public string ComposeText { get; set; } = string.Empty;
+    public IReadOnlyList<ComposeAttachment> ComposeAttachments { get; set; } = [];
+    public bool FindOpen { get; set; }
+    public string FindQuery { get; set; } = string.Empty;
+    public int FindTotal { get; set; }
+    public int FindSelected { get; set; } = -1;
+    public bool FindRegex { get; set; }
+    public bool FindCaseSensitive { get; set; }
+    public bool ContextMenuOpen { get; set; }
+
+    // Refs
+    public Ref<Element>? TerminalHostRef { get; set; }
+    public Ref<Element>? DragGuideRef { get; set; }
+    public Ref<Element>? DockGuideRef { get; set; }
+
+    // UI 委托
+    public Func<TerminalPane, string> PaneClass { get; set; } = _ => string.Empty;
+    public Func<TerminalPane, string> PaneStyle { get; set; } = _ => string.Empty;
+    public Func<DividerRect, string> DividerClass { get; set; } = _ => string.Empty;
+    public Func<DividerRect, string> DividerStyle { get; set; } = _ => string.Empty;
+    public Func<TerminalPane, string> FloatTitle { get; set; } = _ => string.Empty;
+    public Func<RexFloatInfo, string> FloatLabel { get; set; } = _ => string.Empty;
+    public Func<int> TiledCount { get; set; } = () => 0;
+    public Func<string, string> DescribeChord { get; set; } = _ => string.Empty;
+    public string ContextRowClass { get; set; } = string.Empty;
+    public string ContextKeyClass { get; set; } = string.Empty;
+    public string PopupMenuClass { get; set; } = string.Empty;
+
+    // ── Events (透传 Pointer/业务回调) ──
+    public Action<bool>? OnContextMenuOpenChange { get; set; }
+    public Action<PointerEvent>? OnTerminalPointerDown { get; set; }
+    public Action<string>? OnPanePointerEnter { get; set; }
+    public Action<PointerEvent>? OnPanePointerDown { get; set; }
+    public Action<PointerEvent>? OnPanePointerMove { get; set; }
+    public Action<PointerEvent>? OnPanePointerUp { get; set; }
+    public Action<PointerEvent>? OnPanePointerCancel { get; set; }
+
+    public Action<PointerEvent>? OnFloatHeaderPointerDown { get; set; }
+    public Action<PointerEvent>? OnFloatHeaderPointerMove { get; set; }
+    public Action<PointerEvent>? OnFloatHeaderPointerUp { get; set; }
+    public Action<PointerEvent>? OnFloatHeaderPointerCancel { get; set; }
+    public Action<PointerEvent>? OnFloatGripPointerDown { get; set; }
+    public Action<PointerEvent>? OnFloatResizePointerMove { get; set; }
+    public Action<PointerEvent>? OnFloatResizePointerUp { get; set; }
+    public Action<PointerEvent>? OnFloatResizePointerCancel { get; set; }
+    public Action<PointerEvent>? OnFloatMinimizeClick { get; set; }
+    public Action<PointerEvent>? OnFloatCloseClick { get; set; }
+    public Action<PointerEvent>? OnFloatRestoreClick { get; set; }
+
+    public Action<PointerEvent>? OnDockHandlePointerDown { get; set; }
+    public Action<PointerEvent>? OnDockHandlePointerMove { get; set; }
+    public Action<PointerEvent>? OnDockHandlePointerUp { get; set; }
+    public Action<PointerEvent>? OnDockHandlePointerCancel { get; set; }
+
+    public Action<PointerEvent>? OnDividerPointerDown { get; set; }
+    public Action<PointerEvent>? OnDividerPointerMove { get; set; }
+    public Action<PointerEvent>? OnDividerPointerUp { get; set; }
+    public Action<PointerEvent>? OnDividerPointerCancel { get; set; }
+
+    public Action<string>? OnFindQueryChanged { get; set; }
+    public Action? OnFindNext { get; set; }
+    public Action? OnFindPrevious { get; set; }
+    public Action? OnCloseFind { get; set; }
+    public Action<bool>? OnFindRegexChanged { get; set; }
+    public Action<bool>? OnFindCaseSensitiveChanged { get; set; }
+
+    public Action<string>? OnComposeTextChanged { get; set; }
+    public Action<IReadOnlyList<ComposeAttachment>>? OnComposeAttachmentsChanged { get; set; }
+    public Func<string, Task>? OnComposeSend { get; set; }
+
+    public Action<string>? OnRunContextCommand { get; set; }
+    public Action? OnReconnectClick { get; set; }
+    public Action? OnDismissPaneError { get; set; }
+    public Action? OnFinishHello { get; set; }
+    public Action? OnOpenSettings { get; set; }
+}

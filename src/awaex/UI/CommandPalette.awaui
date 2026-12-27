@@ -1,34 +1,56 @@
 @namespace awaex.UI
 @using awaex.Commands
 @using awaex.I18n
+@using awaex.Settings
 
-@* 命令面板：上下键 / Enter 由 Command 接管，Escape 走 Root 级 PreviewKeyDown，由 MainPage 的定位遮罩容器承载。 *@
+@* 命令面板：候选 = 命令目录（CommandCatalog） + 菜单专属动作（menu.*，同样在目录里） + 设置动作（SettingActionCatalog，直接翻转/循环设置）；
+   搜索按命令自己的匹配规则打分，不走设置页搜索；上下键 / Enter 由 Command 接管，Escape 走 Root 级 PreviewKeyDown。 *@
 @{
     var language = Language;
+    var candidates = Candidates();
+    var actionById = new Dictionary<string, SettingAction>(StringComparer.Ordinal);
+    foreach (var action in SettingActionCatalog.All) actionById[action.Id] = action;
 }
-<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Search commands…")" PanelClass="w-120 max-w-[calc(100%_-_48px)]" CommandClass="h-auto min-h-60 gap-1 bg-transparent" Filter="(value, search) => Matches(CommandCatalog.Find(value), value, search, language) ? 1 : -1" OnClose="@OnClose">
-    @foreach (var id in CommandIds)
+@* 搜索状态留在 Command 内部（非受控）：本组件不读 Query，输入时只有过滤后的行更新，不整份重建候选列表。 *@
+<CommandPicker Placeholder="@T("Search commands…")" PanelClass="w-120 max-w-[calc(100%_-_48px)]" CommandClass="h-auto min-h-60 gap-1 bg-transparent" Filter="(value, search) => ScoreOf(value, search) > 0 ? ScoreOf(value, search) : -1" OnClose="@OnClose">
+    @foreach (var id in candidates)
     {
-        @* Value 传 id：Command 用它做过滤，不参与显示。 *@
+        @* Value 传 id：Command 用它做过滤，不参与显示；设置动作按 setting. 前缀区分。 *@
         <CommandItem @key="id" Value="@id" Class="@RowClass" OnSelect="_ => Run(id)">
-            <div class="flex flex-1 flex-col">
+            <div class="flex min-w-0 flex-1 flex-col">
                 <text class="truncate text-sm">@TitleFor(id)</text>
-                <text class="text-xs text-muted-foreground">@GroupFor(id)</text>
-            </div>
-            <KbdGroup>
-                @foreach (var part in ChordParts(id))
+                @if (GroupFor(id).Length > 0)
                 {
-                    <Kbd @key="id + part">@part</Kbd>
+                    <text class="truncate text-xs text-muted-foreground">@GroupFor(id)</text>
                 }
-            </KbdGroup>
+            </div>
+            @if (SettingActionCatalog.IsSettingAction(id) && actionById.TryGetValue(id, out var action))
+            {
+                @if (action.StateText.Length > 0)
+                {
+                    <text class="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">@action.StateText</text>
+                }
+            }
+            else
+            {
+                <KbdGroup>
+                    @foreach (var part in ChordParts(id))
+                    {
+                        <Kbd @key="id + part">@part</Kbd>
+                    }
+                </KbdGroup>
+            }
         </CommandItem>
     }
-    <CommandEmpty Class="p-4 text-left text-sm text-muted-foreground">@TFormat("No commands match “{0}”", Query)</CommandEmpty>
+    <CommandEmpty Class="p-4 text-left text-sm text-muted-foreground">@T("No matching commands")</CommandEmpty>
 </CommandPicker>
 
 @code {
-    // 由 MainPage 传入的候选命令 id，顺序即显示顺序。
+    // 由 MainPage 传入的候选命令 id，顺序即显示顺序；设置动作由 SettingActionCatalog 追加在末尾。
     public IReadOnlyList<string> CommandIds { get; set; } = [];
+
+    // 设为 false 时只显示命令目录，不追加设置动作（例如纯命令面板场景）。
+    public bool IncludeSettingActions { get; set; } = true;
 
     // 可由外部提供按键描述；缺省时取 ShortcutStore 的首个生效快捷键。
     public Func<string, string>? Describe { get; set; }
@@ -38,12 +60,19 @@
     public Action? OnClose { get; set; }
 
     [State] string _language = LanguageService.Current;
-    [State] string _query = string.Empty;
-
-    readonly Ref<Element> _searchInput = new();
 
     // 高亮行与悬停行沿用浮层材质，覆盖 CommandItem 默认的 accent 选中态。
     const string RowClass = "min-h-11 cursor-pointer gap-2.5 rounded-lg px-2.5 py-1.5 hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-foreground/12 data-[selected=true]:text-popover-foreground";
+
+    IReadOnlyList<string> Candidates()
+    {
+        _ = Language;
+        if (!IncludeSettingActions) return CommandIds;
+        var ids = new List<string>(CommandIds.Count + SettingActionCatalog.All.Count);
+        ids.AddRange(CommandIds);
+        foreach (var action in SettingActionCatalog.All) ids.Add(action.Id);
+        return ids;
+    }
 
     string T(string source)
     {
@@ -55,32 +84,42 @@
 
     string TitleFor(string id)
     {
+        if (SettingActionCatalog.IsSettingAction(id))
+            return SettingActionCatalog.Find(id)?.Label ?? id;
+        if (ShellLabelFor(id) is { } shellLabel)
+            return TFormat("Open New Tab: {0}", T(shellLabel));
         var def = CommandCatalog.Find(id);
         return def is null ? id : T(def.Title);
     }
 
     string GroupFor(string id)
     {
+        if (SettingActionCatalog.IsSettingAction(id))
+            return SettingActionCatalog.Find(id)?.Group ?? string.Empty;
+        if (ShellLabelFor(id) is not null) return T("Tab");
         var def = CommandCatalog.Find(id);
         return def is null ? string.Empty : T(def.Group);
     }
 
-    static bool Matches(CommandDef? def, string id, string q, string language)
+    // 动态 shell 项（menu.shell.<id>）不在 CommandCatalog 里，从 ShellCatalog 取标签。
+    string? ShellLabelFor(string id)
     {
-        if (id.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
-        if (def is null) return false;
-        string title = LanguageService.Translate(def.Title, language);
-        string group = LanguageService.Translate(def.Group, language);
-        if (def.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            title.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
-        if (def.Group.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            group.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
-        if (def.Note is not null && (def.Note.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            LanguageService.Translate(def.Note, language).Contains(q, StringComparison.OrdinalIgnoreCase))) return true;
-        if (def.Keywords is not null)
-            foreach (var keyword in def.Keywords)
-            if (keyword.Contains(q, StringComparison.OrdinalIgnoreCase)) return true;
-        return false;
+        if (!id.StartsWith(AppMenuActions.MenuShellPrefix, StringComparison.Ordinal)) return null;
+        var shell = ShellCatalog.Find(id[AppMenuActions.MenuShellPrefix.Length..]);
+        return shell?.Label;
+    }
+
+    // 命中返回正分（越高越靠前），不命中返回 0；Command 的 Filter 把 0 视作 -1 过滤掉。
+    double ScoreOf(string value, string search)
+    {
+        if (SettingActionCatalog.IsSettingAction(value))
+            return SettingActionCatalog.SearchScore(value, search, Language);
+        if (ShellLabelFor(value) is { } shellLabel)
+        {
+            string title = TFormat("Open New Tab: {0}", T(shellLabel));
+            return CommandCatalog.SearchScore(null, title, search, Language);
+        }
+        return CommandCatalog.SearchScore(CommandCatalog.Find(value), value, search, Language);
     }
 
     string ChordDisplay(string id)
@@ -100,37 +139,9 @@
         return display.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
-    void OnQueryChanged(string? value) => Query = value ?? string.Empty;
-
     void Run(string id)
     {
         OnRun?.Invoke(id);
         OnClose?.Invoke();
-    }
-
-    protected override void OnMount()
-    {
-        base.OnMount();
-        if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
-        Root?.RequestAfterLayout(() => _searchInput.Current?.Focus());
-    }
-
-    protected override void OnUnmount()
-    {
-        if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
-        base.OnUnmount();
-    }
-
-    // 已处理的按键一律吞掉，避免继续传给终端或全局快捷键。
-    void OnKey(KeyEvent e)
-    {
-        switch (e.PhysicalKey)
-        {
-            case PhysicalKey.Escape:
-                e.PreventDefault();
-                e.StopPropagation();
-                OnClose?.Invoke();
-                break;
-        }
     }
 }

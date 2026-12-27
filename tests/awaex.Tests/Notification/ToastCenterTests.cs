@@ -449,15 +449,24 @@ public sealed class ToastCenterTests
 	public void TerminalAlertParser_detects_bell_and_osc_notifications()
 	{
 		var alerts = TerminalAlertParser.Scan(System.Text.Encoding.UTF8.GetBytes(
-			"hello\a\x1B]9;Build ready\a\x1B]777;notify;Deploy;Finished\a"));
+			"hello\a\x1B]9;Build ready\a\x1B]777;notify;Deploy;Finished\a\x1B]9;Tests passed\x1B\\"));
 		Assert.True(alerts.Bell);
-		Assert.Equal(2, alerts.Notifications.Count);
+		Assert.Equal(3, alerts.Notifications.Count);
 		Assert.Equal(("awaex", "Build ready"), alerts.Notifications[0]);
 		Assert.Equal(("Deploy", "Finished"), alerts.Notifications[1]);
+		Assert.Equal(("awaex", "Tests passed"), alerts.Notifications[2]);
 
 		var plain = TerminalAlertParser.Scan(System.Text.Encoding.UTF8.GetBytes("plain text"));
 		Assert.False(plain.Bell);
 		Assert.Empty(plain.Notifications);
+
+		// 真实数据流会把 ESC、']' 和正文拆成多块送达，扫描器需跨块拼接。
+		var stream = new TerminalAlertParser();
+		Assert.Empty(stream.Feed(new byte[] { 0x1B }).Notifications);
+		Assert.Empty(stream.Feed(System.Text.Encoding.UTF8.GetBytes("]9;Chunked")).Notifications);
+		var stDone = stream.Feed(new byte[] { 0x1B, (byte)'\\' });
+		Assert.False(stDone.Bell);
+		Assert.Equal(("awaex", "Chunked"), Assert.Single(stDone.Notifications));
 	}
 
 	[Fact]

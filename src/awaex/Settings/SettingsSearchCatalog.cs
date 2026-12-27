@@ -10,7 +10,17 @@ using awaex.Windowing;
 namespace awaex.Settings;
 
 // 可搜索的设置行；Id 与 settings-visibility.json 中的可见性 ID 一致。
-public sealed record SettingSearchEntry(string CategoryId, string Section, string Label, string Id, string Keywords = "");
+// ControlShape / ControlChoices / ControlChoiceIndex 是发现设置页时顺手读到的控件形态，
+// 供 SettingActionCatalog 生成“命令面板里直接切换设置”的动作，避免再挂载一次设置页。
+public sealed record SettingSearchEntry(
+  string CategoryId,
+  string Section,
+  string Label,
+  string Id,
+  string Keywords = "",
+  string ControlShape = "",
+  IReadOnlyList<string>? ControlChoices = null,
+  int ControlChoiceIndex = -1);
 
 // 从已渲染的 .awaui 设置页按 data-setting-id / awaex-set-section-title / awaex-set-label 契约自动发现条目，避免目录与实际界面脱节。
 // 同时匹配英文源文案与本地化文案（含中文组合查询）。
@@ -86,8 +96,50 @@ public static class SettingsSearchCatalog
     ("powershell", "PowerShell 终端 解释器"),
   ];
 
+  // 命令搜索别名：搜索框输入“命令面板”“打开设置”这类指令文案时，也能定位到对应快捷键行。
+  static readonly (string Needle, string Aliases)[] CommandAliases =
+  [
+    ("command palette", "命令面板 指令面板 搜索命令"),
+    ("settings", "设置 偏好设置"),
+    ("new window", "新建窗口 新窗口 新标签"),
+    ("new session", "新建会话 新会话"),
+    ("close window", "关闭窗口"),
+    ("change session", "切换会话 会话切换"),
+    ("toggle sidebar", "切换侧栏 侧栏"),
+    ("find", "查找 搜索"),
+    ("copy", "复制"),
+    ("paste", "粘贴"),
+    ("split", "分屏"),
+    ("zoom pane", "缩放面板 最大化面板"),
+    ("font", "字体 字号"),
+    ("full screen", "全屏"),
+    ("theme", "主题 配色"),
+    ("rename", "重命名"),
+    ("diagnostics", "诊断 开发者"),
+    ("reload plugins", "重载插件 刷新插件"),
+    ("refresh", "刷新"),
+    ("undo", "撤销 恢复关闭"),
+    ("move", "移动 交换"),
+    ("balance", "平衡 均分"),
+    ("float", "浮动 浮窗"),
+    ("scroll", "滚动"),
+    ("select all", "全选"),
+    ("activity", "活动 代理活动"),
+    ("appearance", "外观 深浅色"),
+    ("toolbar layout", "工具栏布局 侧栏布局"),
+    ("window", "窗口"),
+  ];
+
   static IReadOnlyList<SettingSearchEntry>? _entries;
   static string _indexedLanguage = string.Empty;
+
+  // 供 SettingActions 在离屏 UIRoot 里挂载并点击真实控件；分类 → 设置页组件的唯一映射。
+  public static Component? CreatePageFor(string categoryId)
+  {
+    foreach (var (id, factory) in PageFactories)
+      if (string.Equals(id, categoryId, StringComparison.Ordinal)) return factory();
+    return null;
+  }
 
   // 按当前语言缓存发现结果（含实时命令快捷键），切换语言时重建。
   public static IReadOnlyList<SettingSearchEntry> Entries
@@ -174,13 +226,64 @@ public static class SettingsSearchCatalog
       {
         string labelText = FindLabel(element) ?? section;
         if (labelText.Length > 0)
+        {
+          ReadControlShape(element, out string shape, out var choices, out int choiceIndex);
           into.Add(new SettingSearchEntry(categoryId, section,
-            LanguageService.SourceText(labelText), id));
+            LanguageService.SourceText(labelText), id,
+            ControlShape: shape, ControlChoices: choices, ControlChoiceIndex: choiceIndex));
+        }
       }
     }
 
     foreach (var child in element.ElementChildren)
       Discover(categoryId, child, ref section, into, seen);
+  }
+
+  // 行内控件形态：Shadcn Switch 渲染成 data-slot="switch" 的按钮，Select 的选项是 data-slot="select-item"。
+  static void ReadControlShape(Element row, out string shape, out IReadOnlyList<string>? choices, out int choiceIndex)
+  {
+    shape = string.Empty;
+    choices = null;
+    choiceIndex = -1;
+    var toggle = FindSlot(row, "switch");
+    if (toggle is not null)
+    {
+      shape = string.Equals(toggle.GetAttribute("data-state"), "checked", StringComparison.Ordinal)
+        ? "toggle:on" : "toggle:off";
+      return;
+    }
+    var list = new List<string>();
+    foreach (var item in FindSlots(row, "select-item"))
+    {
+      string text = Clean(item.TextContent);
+      if (text.Length == 0) continue;
+      list.Add(text);
+      if (string.Equals(item.GetAttribute("data-state"), "checked", StringComparison.Ordinal))
+        choiceIndex = list.Count - 1;
+    }
+    if (list.Count > 0)
+    {
+      shape = "select";
+      choices = list;
+    }
+  }
+
+  static Element? FindSlot(Element element, string slot)
+  {
+    if (string.Equals(element.GetAttribute("data-slot"), slot, StringComparison.Ordinal)) return element;
+    foreach (var child in element.ElementChildren)
+    {
+      var found = FindSlot(child, slot);
+      if (found is not null) return found;
+    }
+    return null;
+  }
+
+  static IEnumerable<Element> FindSlots(Element element, string slot)
+  {
+    if (string.Equals(element.GetAttribute("data-slot"), slot, StringComparison.Ordinal)) yield return element;
+    foreach (var child in element.ElementChildren)
+      foreach (var found in FindSlots(child, slot)) yield return found;
   }
 
   static string? FindLabel(Element element)
@@ -197,7 +300,7 @@ public static class SettingsSearchCatalog
 
   static string Clean(string text)
   {
-    var sb = new StringBuilder(text.Length);
+    var sb = new System.Text.StringBuilder(text.Length);
     bool whitespace = false;
     foreach (char ch in text)
     {
@@ -216,6 +319,11 @@ public static class SettingsSearchCatalog
     foreach (var (needle, words) in ChineseAliases)
       if (text.Contains(needle, StringComparison.Ordinal))
         aliases.Add(words);
+    // shortcuts.commands.* 行的标签是命令标题，补充命令侧的中文别名（不依赖英文原文）。
+    if (categoryId == "shortcuts" && label.StartsWith("shortcuts.commands.", StringComparison.Ordinal))
+      foreach (var (needle, words) in CommandAliases)
+        if (text.Contains(needle, StringComparison.Ordinal))
+          aliases.Add(words);
     return string.Join(' ', aliases) + (extra.Length > 0 ? " " + extra : string.Empty);
   }
 
@@ -275,7 +383,7 @@ public static class SettingsSearchCatalog
 
   static string Compact(string source)
   {
-    var sb = new StringBuilder(source.Length);
+    var sb = new System.Text.StringBuilder(source.Length);
     foreach (char ch in source)
       if (!char.IsWhiteSpace(ch)) sb.Append(char.ToLowerInvariant(ch));
     return sb.ToString();

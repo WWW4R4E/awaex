@@ -1,0 +1,131 @@
+@namespace awaex.UI
+
+@if (PaletteOpen)
+{
+    <Dialog Open="PaletteOpen" OnOpenChange="_ => OnClosePalette()">
+        <DialogPortal ZOrder="40">
+            <DialogOverlay Class="@OverlayScrimClass" />
+            <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                <DialogTitle Class="sr-only">命令面板</DialogTitle>
+                <div class="pointer-events-auto">
+                    <CommandPalette CommandIds="@PaletteCommandIds" Describe="@DescribeChord" OnRun="OnRunCommandFromPalette" OnClose="OnClosePalette" />
+                </div>
+            </DialogContent>
+        </DialogPortal>
+    </Dialog>
+}
+@if (ActivityOpen && !SidebarOpen)
+{
+    <Dialog Open="ActivityOpen" OnOpenChange="_ => OnCloseActivity()">
+        <DialogPortal ZOrder="40">
+            <DialogOverlay Class="@OverlayScrimClass" />
+            <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                <DialogTitle Class="sr-only">Agent 活动</DialogTitle>
+                <div class="pointer-events-auto">
+                    <ActivityPopover Windows="@Windows" OnSelect="OnSelectActivityWindow" OnClose="OnCloseActivity" />
+                </div>
+            </DialogContent>
+        </DialogPortal>
+    </Dialog>
+}
+@if (MenuOpen)
+{
+    <div class="absolute inset-[0] z-[55]" @onclick="OnCloseMenu"></div>
+    <AppMenu Describe="@DescribeChord" OnCommand="OnRunMenuCommand" OnClose="OnCloseMenu" OnAbout="OnOpenAbout" Windows="@Windows" Sessions="@Sessions" ActiveWindowId="@ActiveWindowId" CurrentSessionId="@CurrentSessionId" OnSelectWindow="OnSelectActivityWindow" OnSelectSession="OnSelectSession" />
+}
+@if (AboutOpen)
+{
+    <Dialog Open="AboutOpen" OnOpenChange="_ => OnCloseAbout()">
+        <DialogPortal ZOrder="65">
+            <DialogOverlay Class="@OverlayScrimClass" />
+            <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                <DialogTitle Class="sr-only">关于 awaex</DialogTitle>
+                <div class="pointer-events-auto">
+                    <AboutDialog OnCheckUpdates="OnCheckUpdates" />
+                </div>
+            </DialogContent>
+        </DialogPortal>
+    </Dialog>
+}
+@if (SessionSwitcherOpen)
+{
+    <Dialog Open="SessionSwitcherOpen" OnOpenChange="_ => OnCloseSessionSwitcher()">
+        <DialogPortal ZOrder="40">
+            <DialogOverlay Class="@OverlayScrimClass" />
+            <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                <DialogTitle Class="sr-only">切换会话</DialogTitle>
+                <div class="pointer-events-auto">
+                    <SessionSwitcher Sessions="@Sessions" CurrentSessionId="@CurrentSessionId" OnSelect="OnSelectSession" OnNewSession="OnNewSession" OnClose="OnCloseSessionSwitcher" />
+                </div>
+            </DialogContent>
+        </DialogPortal>
+    </Dialog>
+}
+@if (TabSwitcherOpen)
+{
+    <Dialog Open="TabSwitcherOpen" OnOpenChange="_ => OnCloseTabSwitcher()">
+        <DialogPortal ZOrder="40">
+            <DialogOverlay Class="@OverlayScrimClass" />
+            <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                <DialogTitle Class="sr-only">切换标签</DialogTitle>
+                <div class="pointer-events-auto">
+                    <TabSwitcher Sessions="@Sessions" Windows="@Windows" CurrentSessionId="@CurrentSessionId" ActiveWindowId="@ActiveWindowId" OnSelect="OnSelectTab" OnClose="OnCloseTabSwitcher" />
+                </div>
+            </DialogContent>
+        </DialogPortal>
+    </Dialog>
+}
+@if (AddHostOpen)
+{
+    <Dialog Open="AddHostOpen" OnOpenChange="_ => OnCloseAddHost()">
+        <DialogPortal ZOrder="40">
+            <DialogOverlay Class="@OverlayScrimClass" />
+            <DialogContent ShowCloseButton="false" Class="@OverlayPanelClass">
+                <DialogTitle Class="sr-only">添加远程主机</DialogTitle>
+                <div class="pointer-events-auto">
+                    <AddHostDialog OnAdd="OnAddHost" OnClose="OnCloseAddHost" />
+                </div>
+            </DialogContent>
+        </DialogPortal>
+    </Dialog>
+}
+
+@code {
+    // ── Props ──
+    public bool PaletteOpen { get; set; }
+    public bool ActivityOpen { get; set; }
+    public bool MenuOpen { get; set; }
+    public bool AboutOpen { get; set; }
+    public bool SessionSwitcherOpen { get; set; }
+    public bool TabSwitcherOpen { get; set; }
+    public bool AddHostOpen { get; set; }
+    public bool SidebarOpen { get; set; }
+
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+    public IReadOnlyList<RexSessionEntryInfo> Sessions { get; set; } = [];
+    public string CurrentSessionId { get; set; } = string.Empty;
+    public string ActiveWindowId { get; set; } = string.Empty;
+    public IReadOnlyList<string> PaletteCommandIds { get; set; } = [];
+
+    public string OverlayScrimClass { get; set; } = string.Empty;
+    public string OverlayPanelClass { get; set; } = string.Empty;
+    public Func<string, string> DescribeChord { get; set; } = _ => string.Empty;
+
+    // ── Events ──
+    public Action? OnClosePalette { get; set; }
+    public Action<string>? OnRunCommandFromPalette { get; set; }
+    public Action? OnCloseActivity { get; set; }
+    public Action<string>? OnSelectActivityWindow { get; set; }
+    public Action? OnCloseMenu { get; set; }
+    public Action<string>? OnRunMenuCommand { get; set; }
+    public Action? OnOpenAbout { get; set; }
+    public Action? OnCloseAbout { get; set; }
+    public Action? OnCheckUpdates { get; set; }
+    public Action? OnCloseSessionSwitcher { get; set; }
+    public Action<string>? OnSelectSession { get; set; }
+    public Action? OnNewSession { get; set; }
+    public Action? OnCloseTabSwitcher { get; set; }
+    public Action<string, string>? OnSelectTab { get; set; }
+    public Action? OnCloseAddHost { get; set; }
+    public Action<string, IReadOnlyList<string>>? OnAddHost { get; set; }
+}

@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AwAUI.Platform;
+using awaex.I18n;
 using awaex.Settings;
-using awaex;
 
 namespace awaex.Commands;
 
@@ -20,7 +20,7 @@ public sealed record CommandDef(
 public static class CommandCatalog
 {
   public static IReadOnlyList<string> Groups { get; } =
-    ["Window", "App", "Session", "Tab", "Pane", "Edit", "Find", "View"];
+  ["Window", "App", "Session", "Tab", "Pane", "Edit", "Find", "View", "Preferences", "Server"];
 
   public static IReadOnlyList<CommandDef> All { get; } =
   [
@@ -145,6 +145,33 @@ public static class CommandCatalog
       Keywords: ["dark", "light", "theme"]),
     new("view.changeTheme", "Change Theme…", "View", null, null,
       Keywords: ["theme", "colors"]),
+    // 菜单专属动作也进目录：菜单与命令面板共用一份 id，RunCommand 统一派发。
+    new("menu.theme.dark", "Theme: Dark", "Preferences", null, null,
+      Keywords: ["theme", "appearance", "dark"]),
+    new("menu.theme.light", "Theme: Light", "Preferences", null, null,
+      Keywords: ["theme", "appearance", "light"]),
+    new("menu.theme.auto", "Theme: Auto", "Preferences", null, null,
+      Keywords: ["theme", "appearance", "auto"]),
+    new("menu.view.zoomIn", "Zoom In", "View", null, null,
+      Keywords: ["ui scale", "zoom", "bigger"]),
+    new("menu.view.zoomOut", "Zoom Out", "View", null, null,
+      Keywords: ["ui scale", "zoom", "smaller"]),
+    new("menu.view.resetZoom", "Reset Zoom", "View", null, null,
+      Keywords: ["ui scale", "zoom", "reset"]),
+    new("menu.config.edit", "Edit Config File", "Preferences", null, null,
+      Keywords: ["config", "config.ini", "settings file"]),
+    new("menu.config.openFolder", "Open Config File Folder", "Preferences", null, null,
+      Keywords: ["config", "folder", "reveal"]),
+    new("menu.session.closeOthers", "Close Other Sessions", "Session", null, null,
+      Keywords: ["sessions", "close"]),
+    new("menu.session.addRemoteHost", "Add Remote Host…", "Session", null, null,
+      Keywords: ["remote", "host", "ssh"]),
+    new("menu.server.restart", "Restart Server…", "Server", null, null,
+      Keywords: ["rex server", "restart"]),
+    new("menu.server.stop", "Stop Server…", "Server", null, null,
+      Keywords: ["rex server", "stop"]),
+    new("menu.server.start", "Start Server", "Server", null, null,
+      Keywords: ["rex server", "start"]),
   ];
 
   public static CommandDef? Find(string id) => All.FirstOrDefault(c => c.Id == id);
@@ -258,6 +285,92 @@ public static class CommandCatalog
       "cmd" => "Cmd",
       _ => p.Length == 1 ? p.ToUpperInvariant() : char.ToUpperInvariant(p[0]) + p[1..],
     }));
+  }
+
+  // 命令面板 / 会话切换 / 标签浮窗共用的候选匹配：按空格拆词，每个词都要命中标题、分组、备注、关键字、id 或快捷键之一。
+  // 支持本地化文案与按顺序子序列（"tp" → "Type", "gt" → "Go to"），返回 0 表示不命中。
+  public static double SearchScore(CommandDef? def, string id, string? query, string language)
+  {
+    var q = (query ?? string.Empty).Trim();
+    if (q.Length == 0) return 1;
+    if (def is null) return id.Contains(q, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+
+    string title = LanguageService.Translate(def.Title, language);
+    string group = LanguageService.Translate(def.Group, language);
+    string note = def.Note is null ? string.Empty : LanguageService.Translate(def.Note, language);
+    var chords = new List<string>();
+    foreach (var key in ShortcutStore.EffectiveKeys(def))
+    {
+      chords.Add(key);
+      chords.Add(Display(key));
+    }
+
+    double total = 0;
+    foreach (var token in q.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+      double score = TokenScore(token, id, def.Title, title, def.Group, group,
+        def.Note ?? string.Empty, note, def.Keywords, chords);
+      if (score <= 0) return 0;
+      total += score;
+    }
+    return total;
+  }
+
+  static double TokenScore(string token, string id, string titleSrc, string title, string groupSrc, string group,
+    string noteSrc, string note, string[]? keywords, IReadOnlyList<string> chords)
+  {
+    if (id.Equals(token, StringComparison.OrdinalIgnoreCase) ||
+        titleSrc.Equals(token, StringComparison.OrdinalIgnoreCase) ||
+        title.Equals(token, StringComparison.OrdinalIgnoreCase)) return 100;
+    double best = Contains(id, token, 80, titleSrc, title, groupSrc, group, noteSrc, note);
+
+    // 快捷键反查：输入 "ctrl+shift+p" 或 "cmd" 能定位到对应命令。
+    string normalized = Normalize(token);
+    foreach (var chord in chords)
+    {
+      if (normalized.Length > 0 && chord.Equals(normalized, StringComparison.OrdinalIgnoreCase)) return Math.Max(best, 90);
+      if (chord.Contains(token, StringComparison.OrdinalIgnoreCase)) best = Math.Max(best, 75);
+    }
+
+    if (keywords is not null)
+      foreach (var keyword in keywords)
+        if (keyword.Contains(token, StringComparison.OrdinalIgnoreCase)) { best = Math.Max(best, 70); break; }
+
+    if (best > 0) return best;
+    return Fuzzy(token, id) ? 50 : 0;
+  }
+
+  // 单个词出现在多处时取最相关的得分：精确子串（越靠前越高）> 子序列。
+  static double Contains(string id, string token, double baseScore, string titleSrc, string title,
+    string groupSrc, string group, string noteSrc, string note)
+  {
+    double score = 0;
+    if (title.Equals(token, StringComparison.OrdinalIgnoreCase)) score = baseScore + 20;
+    else if (titleSrc.Equals(token, StringComparison.OrdinalIgnoreCase)) score = baseScore + 20;
+    else if (title.StartsWith(token, StringComparison.OrdinalIgnoreCase) ||
+             titleSrc.StartsWith(token, StringComparison.OrdinalIgnoreCase))
+      score = baseScore + 10;
+    else if (title.Contains(token, StringComparison.OrdinalIgnoreCase) ||
+             titleSrc.Contains(token, StringComparison.OrdinalIgnoreCase)) score = baseScore;
+    else if (group.Contains(token, StringComparison.OrdinalIgnoreCase) ||
+             groupSrc.Contains(token, StringComparison.OrdinalIgnoreCase)) score = 40;
+    else if (id.Contains(token, StringComparison.OrdinalIgnoreCase)) score = 35;
+    else if (note.Contains(token, StringComparison.OrdinalIgnoreCase) ||
+             noteSrc.Contains(token, StringComparison.OrdinalIgnoreCase)) score = 20;
+    return score;
+  }
+
+  // 子序列匹配仍要求足够贴合：优先按词边界起步，避免 "e" 这种短词命中几乎全部命令。
+  static bool Fuzzy(string token, string id)
+  {
+    if (token.Length == 0) return false;
+    int at = 0;
+    foreach (var ch in id)
+    {
+      if (at >= token.Length) break;
+      if (char.ToLowerInvariant(ch) == char.ToLowerInvariant(token[at])) at++;
+    }
+    return at >= token.Length;
   }
 }
 
