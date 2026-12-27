@@ -14,7 +14,7 @@
                 {
                     @foreach (var p in Panes)
                     {
-                        <div @key="p.BlockId" id="awaex-pane-@p.BlockId" class="@PaneClass(p)" style="@PaneStyle(p)" @onpointerenter="() => OnPanePointerEnter(p.BlockId)" @onpointerdown="OnPanePointerDown" @onpointermove="OnPanePointerMove" @onpointerup="OnPanePointerUp" @onpointercancel="OnPanePointerCancel">
+                        <div @key="p.BlockId" id="awaex-pane-@p.BlockId" class="@PaneClass(p)" style="@PaneStyle(p)" @onpointerenter="() => HandlePanePointerEnter(p.BlockId)" @onpointerdown="OnPanePointerDown" @onpointermove="OnPanePointerMove" @onpointerup="OnPanePointerUp" @onpointercancel="OnPanePointerCancel">
                             @if (p.Float is not null)
                             {
                                 <div id="awaex-float-header-@p.BlockId" class="absolute top-0 right-0 left-0 z-[2] box-border flex h-[22px] w-auto cursor-grab touch-none items-center justify-between gap-[6px] border-b border-border bg-card p-[0_6px] text-foreground select-none active:cursor-grabbing awaex-float-header" @onpointerdown="OnFloatHeaderPointerDown" @onpointermove="OnFloatHeaderPointerMove" @onpointerup="OnFloatHeaderPointerUp" @onpointercancel="OnFloatHeaderPointerCancel">
@@ -88,20 +88,22 @@
         </div>
     </ContextMenuTrigger>
     <ContextMenuContent ZOrder="70" Class="min-w-55 flex-col flex gap-0.5 p-1.5 @PopupMenuClass awaex-context-menu">
-        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.copy"))"><text>Copy</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.copy")</ContextMenuShortcut></ContextMenuItem>
-        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.paste"))"><text>Paste</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.paste")</ContextMenuShortcut></ContextMenuItem>
-        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.selectAll"))"><text>Select All</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.selectAll")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => RunContextCommand("pane.copy"))"><text>Copy</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.copy")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => RunContextCommand("pane.paste"))"><text>Paste</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.paste")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => RunContextCommand("pane.selectAll"))"><text>Select All</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("pane.selectAll")</ContextMenuShortcut></ContextMenuItem>
         <ContextMenuSeparator Class="mx-1 my-1" />
-        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("find.find"))"><text>Find…</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("find.find")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => RunContextCommand("find.find"))"><text>Find…</text><ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("find.find")</ContextMenuShortcut></ContextMenuItem>
         <ContextMenuSeparator Class="mx-1 my-1" />
-        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.clear"))"><text>Clear Terminal</text></ContextMenuItem>
-        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => OnRunContextCommand("pane.reset"))"><text>Reset Terminal</text></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => RunContextCommand("pane.clear"))"><text>Clear Terminal</text></ContextMenuItem>
+        <ContextMenuItem Class="@ContextRowClass" OnSelect="@(_ => RunContextCommand("pane.reset"))"><text>Reset Terminal</text></ContextMenuItem>
     </ContextMenuContent>
 </ContextMenu>
 
 @code {
     public const string TerminalHostKey = "awaex-terminal-host focus:outline-none";
     void StopPointer(PointerEvent e) => e.StopPropagation();
+    void HandlePanePointerEnter(string id) => OnPanePointerEnter?.Invoke(id);
+    void RunContextCommand(string id) => OnRunContextCommand?.Invoke(id);
 
     // ── Props (数据) ──
     public IReadOnlyList<TerminalPane> Panes { get; set; } = [];

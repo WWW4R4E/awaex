@@ -1,8 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
-import { toast } from 'solid-sonner';
 import { Badge } from '~/components/ui/badge';
-import { Button } from '~/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Separator } from '~/components/ui/separator';
 import { Toaster } from '~/components/ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -22,13 +20,9 @@ import {
 import { Icon } from './demo/icons';
 import { foregroundForHex } from './demo/themes';
 
-// Click areas centered on the icons in the full-window screenshots in public/.
 const SHOT_HOTSPOTS = {
-  // Gear icon center: (75.8%, 96.8%) in awaex-main.png.
   openSettings: { left: '73.8%', top: '93.8%', width: '4%', height: '6%' },
-  // Bounds of the settings window in awaex-settings.png; clicks outside dismiss it.
   settingsWindow: { left: '5.1%', top: '1.7%', width: '89.7%', height: '96.8%' },
-  // Close (×) icon center: (91.5%, 5.3%) in awaex-settings.png.
   closeSettings: { left: '89.5%', top: '2.3%', width: '4%', height: '6%' },
 };
 
@@ -80,7 +74,6 @@ export default function App() {
     /^#[0-9a-fA-F]{6}$/.test(accentOverride()) ? accentOverride() : activeTheme().palette.primary,
   );
 
-  // Auto follows the OS preference, like ThemePalette.ForMode / CommonSettings.ResolveDark.
   onSettled(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -133,11 +126,6 @@ export default function App() {
     },
   );
 
-  const copyCommand = () => {
-    navigator.clipboard?.writeText('dotnet run --project src/awaex.Desktop').catch(() => { });
-    toast.success('已复制运行命令', { description: 'dotnet run --project src/awaex.Desktop' });
-  };
-
   return (
     <div class="awaex-page min-h-screen w-full overflow-x-hidden text-foreground">
       <div class="awaex-ambient pointer-events-none fixed inset-0 -z-10" />
@@ -147,23 +135,13 @@ export default function App() {
           <img src={`${import.meta.env.BASE_URL}awaex-icon.png`} alt="awaex" width="34" height="34" class="rounded-[10px]" />
           <div class="flex items-center gap-2.5">
             <span class="text-lg font-semibold tracking-tight">awaex</span>
-            <Badge variant="secondary">Rex 跨平台客户端</Badge>
+            <Badge variant="secondary">Rex的第三方跨平台客户端</Badge>
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={copyCommand}>
-          <Icon name="copy" size={14} /> 运行命令
-        </Button>
       </header>
 
       <main class="mx-auto max-w-7xl px-6 pb-20">
         <section class="mb-10 max-w-2xl">
-          <div class="mb-3 flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground">
-            <span class="awaex-accent-dot" />
-            AwAUI 0.3.20 · Tailwind CSS v4 · .NET 11
-          </div>
-          <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">
-            连接 Rex，回到你的终端。
-          </h1>
           <p class="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
             恢复 <code class="awaex-code">GHOSTSNP</code> 快照，用 <code class="awaex-code">libghostty-vt</code> 渲染实时 VT 流；
             多 pane、浮动层、Find Bar、Kitty 图形、init.lua 插件与 {ALL_THEMES.length} 套 base16 主题，全部由纯 C# 驱动。
@@ -171,7 +149,6 @@ export default function App() {
         </section>
 
         <div class="grid items-start gap-8">
-          {/* ── Real awaex window screenshot ── */}
           <section class="min-w-0">
             <div
               class="awaex-stage flex items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card/30 p-3 sm:p-5"
@@ -215,15 +192,12 @@ export default function App() {
             </div>
           </section>
 
-          {/* ── Implemented appearance features ── */}
           <aside>
             <Card class="awaex-control-card">
               <CardHeader class="pb-3">
                 <CardTitle class="flex items-center gap-2 text-sm">
                   <Icon name="palette" size={15} /> 外观
-                  <Badge variant="secondary" class="ml-auto text-[10px]">已实现</Badge>
                 </CardTitle>
-                <CardDescription>awaex 内置 base16 主题与窗口配置</CardDescription>
               </CardHeader>
               <CardContent class="pt-0">
                 <Tabs defaultValue="themes">
@@ -346,11 +320,6 @@ export default function App() {
             </Card>
           </aside>
         </div>
-
-        <footer class="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-6 text-xs text-muted-foreground">
-          <span>awaex 真实截图展示 · Solid 2 + Solid UI + Tailwind CSS v4</span>
-          <span>替换截图见 <code class="awaex-code">SCREENSHOTS.md</code></span>
-        </footer>
       </main>
       <Toaster position="bottom-right" richColors />
     </div>

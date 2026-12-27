@@ -17,45 +17,43 @@
     </div>
     @foreach (var group in CommandCatalog.Groups)
     {
-        @if (SettingsVisibility.IsVisible("shortcuts.commands." + group.ToLowerInvariant()))
+        var rows = RowsFor(group);
+        @if (SettingsVisibility.IsVisible("shortcuts.commands." + group.ToLowerInvariant()) && rows.Count > 0)
         {
             <SettingsSection @key="group" Title="@T(group)">
-                @foreach (var c in RowsFor(group))
+                @foreach (var c in rows)
                 {
-                    @if (SettingsVisibility.IsVisible("shortcuts.commands." + c.Id))
-                    {
-                        <SettingsStackedRow @key="c.Id" Label="@T(c.Title)" data-setting-id="@("shortcuts.commands." + c.Id)">
-                            <Hint>
-                                @if (!string.IsNullOrEmpty(c.Note))
-                                {
-                                    <SettingsHint>@T(c.Note)</SettingsHint>
-                                }
-                                @if (Recording == c.Id)
-                                {
-                                    <SettingsHint>@T("Press a shortcut… (Esc cancels, Backspace unbinds)")</SettingsHint>
-                                }
-                            </Hint>
-                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="@ChipClass(c)" @onclick="() => BeginRecording(c.Id)">
-                                <text class="text-center font-mono">@ChordText(c)</text>
-                            </Button>
-                            @if (ShortcutStore.IsCustomized(c.Id))
+                    <SettingsStackedRow @key="c.Id" Label="@T(c.Title)" data-setting-id="@("shortcuts.commands." + c.Id)">
+                        <Hint>
+                            @if (!string.IsNullOrEmpty(c.Note))
                             {
-                                <SettingsAction @onclick="() => Revert(c.Id)">
-                                    <text>@T("Revert to Default")</text>
-                                </SettingsAction>
+                                <SettingsHint>@T(c.Note)</SettingsHint>
                             }
-                            else
+                            @if (Recording == c.Id)
                             {
-                                <text class="text-xs whitespace-nowrap text-muted-foreground opacity-65 awaex-shortcut-default">@T("Default")</text>
+                                <SettingsHint>@T("Press a shortcut… (Esc cancels, Backspace unbinds)")</SettingsHint>
                             }
-                            @if (!ShortcutStore.IsUnbound(c.Id))
-                            {
-                                <SettingsAction @onclick="() => UnbindCommand(c.Id)">
-                                    <text>@T("Unbind")</text>
-                                </SettingsAction>
-                            }
-                        </SettingsStackedRow>
-                    }
+                        </Hint>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="@ChipClass(c)" @onclick="() => BeginRecording(c.Id)">
+                            <text class="text-center font-mono">@ChordText(c)</text>
+                        </Button>
+                        @if (ShortcutStore.IsCustomized(c.Id))
+                        {
+                            <SettingsAction @onclick="() => Revert(c.Id)">
+                                <text>@T("Revert to Default")</text>
+                            </SettingsAction>
+                        }
+                        else
+                        {
+                            <text class="text-xs whitespace-nowrap text-muted-foreground opacity-65 awaex-shortcut-default">@T("Default")</text>
+                        }
+                        @if (!ShortcutStore.IsUnbound(c.Id))
+                        {
+                            <SettingsAction @onclick="() => UnbindCommand(c.Id)">
+                                <text>@T("Unbind")</text>
+                            </SettingsAction>
+                        }
+                    </SettingsStackedRow>
                 }
             </SettingsSection>
         }
@@ -149,7 +147,7 @@
     {
         var rows = new List<CommandDef>();
         foreach (var c in VisibleCommands)
-            if (c.Group == group) rows.Add(c);
+            if (c.Group == group && SettingsVisibility.IsVisible("shortcuts.commands." + c.Id)) rows.Add(c);
         return rows;
     }
 
