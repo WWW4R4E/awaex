@@ -47,36 +47,13 @@
             }
             <Footer>
                 <SettingsActions data-setting-id="remote-hosts.hosts.add_remote_host">
-                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="ToggleAddHost">@T("Add Remote Host…")</Button>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="RequestAddHost">@T("Add Remote Host…")</Button>
                     @if (SettingsVisibility.IsVisible("remote-hosts.hosts.refresh"))
                     {
                         <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="RefreshHosts">@T("Refresh")</Button>
                     }
                 </SettingsActions>
                 <SettingsHint>@Hint</SettingsHint>
-            </Footer>
-        </SettingsSection>
-    }
-    @if (AddingHost && SettingsVisibility.IsVisible("remote-hosts.add-host"))
-    {
-        <SettingsSection Title="@T("Add Host")">
-            @if (SettingsVisibility.IsVisible("remote-hosts.add-host.label"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("remote-hosts.add-host.label")" data-setting-id="remote-hosts.add-host.label">
-                    <Input Value="@NewLabel" ValueChanged="SetNewLabel" Placeholder="@T("My remote machine")" Class="w-47.5 min-w-0 awaex-set-select" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("remote-hosts.add-host.endpoints"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("remote-hosts.add-host.endpoints")" data-setting-id="remote-hosts.add-host.endpoints">
-                    <Input Value="@NewEndpoints" ValueChanged="SetNewEndpoints" Placeholder="user@host:22; ssh://other-host" Class="w-47.5 min-w-0 font-mono text-xs awaex-set-select" />
-                </SettingsRow>
-            }
-            <Footer>
-                <SettingsActions>
-                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="AddHost">@T("Add")</Button>
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="ToggleAddHost">@T("Cancel")</Button>
-                </SettingsActions>
             </Footer>
         </SettingsSection>
     }
@@ -111,9 +88,6 @@
 @code {
     [State] string _language = LanguageService.Current;
     [State] IReadOnlyList<RexHostInfo> _hosts = HostCatalog.Hosts;
-    [State] bool _addingHost;
-    [State] string _newLabel = string.Empty;
-    [State] string _newEndpoints = string.Empty;
     [State] string _hint = string.Empty;
     [State] string _activeEndpoint = HostCatalog.ActiveEndpoint;
     [State] string _sshAgent = SettingsStore.GetString("remote_hosts.ssh_agent");
@@ -124,9 +98,6 @@
         base.OnMount();
         LanguageService.Changed += OnServiceLanguageChanged;
         _ = Language;
-        if (SettingsBridge.PendingSettingFocusId.StartsWith("remote-hosts.add-host.", StringComparison.Ordinal))
-            AddingHost = true;
-        SettingsBridge.SettingFocusRequested += OnSettingFocusRequested;
         HostCatalog.Changed += OnHostCatalogChanged;
         ReloadHosts();
         _ = RunAsync(HostBridge.Refresh?.Invoke());
@@ -135,17 +106,17 @@
     protected override void OnUnmount()
     {
         LanguageService.Changed -= OnServiceLanguageChanged;
-        SettingsBridge.SettingFocusRequested -= OnSettingFocusRequested;
         HostCatalog.Changed -= OnHostCatalogChanged;
         base.OnUnmount();
     }
 
     void OnHostCatalogChanged() => ReloadHosts();
 
-    void OnSettingFocusRequested(string settingId)
+    // 关掉设置窗口，交给主窗口打开同一套连接浮层。
+    void RequestAddHost()
     {
-        if (settingId.StartsWith("remote-hosts.add-host.", StringComparison.Ordinal))
-            AddingHost = true;
+        SettingsBridge.CloseSettingsWindow?.Invoke();
+        SettingsBridge.RequestRemoteConnect?.Invoke();
     }
 
     void ReloadHosts() => Hosts = HostCatalog.Hosts;
@@ -186,39 +157,11 @@
         _ = RunAsync(HostBridge.Remove?.Invoke(id));
     }
 
-    void AddHost()
-    {
-        var label = Reactive.Untrack(() => NewLabel).Trim();
-        var endpoints = ParseEndpoints(Reactive.Untrack(() => NewEndpoints));
-        if (label.Length == 0 || endpoints.Count == 0)
-        {
-            Hint = T("Enter a label and at least one endpoint.");
-            return;
-        }
-        var task = HostBridge.Add?.Invoke(label, endpoints);
-        Hint = task is null ? T("Host bridge is unavailable.") : TFormat("Adding {0}…", label);
-        Reactive.Batch(() =>
-        {
-            NewLabel = string.Empty;
-            NewEndpoints = string.Empty;
-            AddingHost = false;
-        });
-        _ = RunAsync(task);
-    }
-
-    void ToggleAddHost() => AddingHost = !AddingHost;
-
-    void SetNewLabel(string? value) => NewLabel = value ?? string.Empty;
-    void SetNewEndpoints(string? value) => NewEndpoints = value ?? string.Empty;
-
     void SetSshAgent(string value)
     {
         SshAgent = value;
         SettingsStore.SetString("remote_hosts.ssh_agent", value);
     }
-
-    static IReadOnlyList<string> ParseEndpoints(string value) =>
-        value.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     static string? EndpointOf(RexHostInfo h) =>
         h.Endpoints is null ? null : HostCatalog.PreferredEndpoint(h);

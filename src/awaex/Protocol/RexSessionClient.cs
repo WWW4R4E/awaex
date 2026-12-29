@@ -15,23 +15,53 @@ using Awaex;
 
 namespace Awaex.Protocol;
 
-public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
+public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRexStreamRefresh
 {
   private readonly RexControlClient _control;
   private readonly SemaphoreSlim _connectGate = new(1, 1);
   private readonly CancellationTokenSource _lifetime = new();
-  private readonly Dictionary<string, PaneStream> _streams = new(StringComparer.Ordinal);
+  private readonly Dictionary<string, BlockStream> _streams = new(StringComparer.Ordinal);
   private readonly object _streamsGate = new();
   private string? _endpoint;
   private string? _sessionId;
   private string? _blockId;
   private string? _activeWindowId;
   private string? _title;
-  private long _viewRevision = long.MinValue;
+  // revision 只在单个会话内递增，各会话互不可比；按 session_id 分别记录，避免切到 revision 较小的会话时被当成旧视图丢弃。
+  private readonly Dictionary<string, long> _viewRevisions = new(StringComparer.Ordinal);
+  private readonly object _viewRevisionGate = new();
   private RexConnectionState _controlState = RexConnectionState.Disconnected;
   private RexConnectionState _dataState = RexConnectionState.Disconnected;
   private int _refreshInFlight;
   private int _disposed;
+
+  // 用户主动切 tab 的待确认状态：在服务端确认前不让心跳或旧事件覆盖选中窗口。
+  private sealed class FocusOperation
+  {
+    public string SessionId { get; init; } = string.Empty;
+    public string WindowId { get; init; } = string.Empty;
+    public TaskCompletionSource<bool> Confirmed { get; } =
+      new(TaskCreationOptions.RunContinuationsAsynchronously);
+  }
+
+  private readonly object _focusGate = new();
+  private FocusOperation? _pendingFocus;
+
+  private long RevisionFor(string? sid)
+  {
+    if (sid is null) return long.MinValue;
+    lock (_viewRevisionGate) return _viewRevisions.TryGetValue(sid, out var rev) ? rev : long.MinValue;
+  }
+
+  private void RememberRevision(string? sid, long revision)
+  {
+    if (sid is null) return;
+    lock (_viewRevisionGate)
+    {
+      if (!_viewRevisions.TryGetValue(sid, out var current) || revision > current)
+        _viewRevisions[sid] = revision;
+    }
+  }
 
   public event Action<RexConnectionState, string>? StateChanged;
   public event Action<string>? SessionTitleChanged;
@@ -44,11 +74,11 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
   public event Action<IReadOnlyList<RexSessionEntryInfo>>? SessionListChanged;
   public event Action<IReadOnlyList<RexHostInfo>>? HostListChanged;
   public event Action<RexActivityState>? ActivityChanged;
-  public event Action<string, byte[]>? PaneSnapshotReceived;
-  public event Action<string, byte[]>? PaneVtDataReceived;
-  public event Action<string, RexTerminalGridSize>? PaneGridSizeChanged;
-  public event Action<string, RexTerminalColors>? PaneColorsChanged;
-  public event Action<string, int>? PaneChildExited;
+  public event Action<string, byte[]>? BlockSnapshotReceived;
+  public event Action<string, byte[]>? BlockVtDataReceived;
+  public event Action<string, RexTerminalGridSize>? BlockGridSizeChanged;
+  public event Action<string, RexTerminalColors>? BlockColorsChanged;
+  public event Action<string, int>? BlockChildExited;
 
   public RexSessionClient() : this(awaex.AppVersion.Current)
   {
@@ -72,8 +102,9 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     {
       try { await Task.Delay(2000, ct).ConfigureAwait(false); }
       catch { return; }
-      if (Volatile.Read(ref _sessionId) is null) continue;
-      try { await RefreshViewCoreAsync(ct).ConfigureAwait(false); } catch { }
+      if (Volatile.Read(ref _sessionId) is null || HasPendingFocus()) continue;
+      // 心跳只刷新标题/进程/状态等详情，不重读布局与活动焦点。
+      try { await RefreshSessionViewAsync(Volatile.Read(ref _sessionId)!, ct).ConfigureAwait(false); } catch { }
     }
   }
 
@@ -105,7 +136,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     catch (Exception ex)
     {
       _controlState = RexConnectionState.Error;
-      ReportState(ex.Message);
+      ReportState(ConnectionErrors.Describe(endpoint, ex));
       throw;
     }
     finally
@@ -130,11 +161,11 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     if (sid is null) { ReportState("已连接到服务器，等待会话"); return; }
 
     var window = RexBootstrapResult.SelectActiveWindow(boot.View);
-    var blockIds = CollectWindowBlockIds(window, boot.View);
+    var blockIds = CollectSessionBlockIds(boot.View);
     if (blockIds.Count == 0) { ReportState("已连接到服务器，暂无终端块"); return; }
 
     string? bid = Volatile.Read(ref _blockId);
-    if (string.IsNullOrEmpty(bid) && blockIds.Count > 0) Volatile.Write(ref _blockId, blockIds[0]);
+    if (string.IsNullOrEmpty(bid)) Volatile.Write(ref _blockId, boot.BlockId ?? blockIds[0]);
 
     try
     {
@@ -143,7 +174,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     catch (Exception ex)
     {
       // A block-level stream failure is local; the service connection stays up.
-      ReportState("终端流暂不可用: " + ex.Message);
+      ReportState(awaex.I18n.LanguageService.Format("error.terminal.stream", ex.Message));
       return;
     }
     ReportState("");
@@ -154,8 +185,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     if (updateSession) Volatile.Write(ref _sessionId, boot.SessionId);
     Volatile.Write(ref _blockId, boot.BlockId);
     Volatile.Write(ref _activeWindowId, boot.ActiveWindowId);
-    long revision = boot.View?.Revision ?? long.MinValue;
-    if (revision > _viewRevision) _viewRevision = revision;
+    RememberRevision(boot.SessionId, boot.View?.Revision ?? long.MinValue);
     ServerCatalog.PublishStatus(boot.Payload.ServerStatus);
     _ = RefreshServerDetailsAsync();
     UpdateTitle(boot.Title);
@@ -250,10 +280,11 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     if (view.Windows is null) return windows;
     foreach (var w in view.Windows)
     {
+      string? creatorName = null;
       string? flavor = null;
       string? hostId = null;
       string? firstBlockId = null;
-      var panes = new System.Collections.Generic.List<RexWindowPane>();
+      var blocks = new System.Collections.Generic.List<RexWindowBlock>();
       if (w.Layers is not null)
       {
         foreach (var layer in w.Layers)
@@ -263,15 +294,17 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
           {
             if (string.IsNullOrEmpty(b.BlockId)) continue;
             firstBlockId ??= b.BlockId;
+            creatorName ??= b.CreatorName;
             flavor ??= b.Flavor;
             hostId ??= b.HostId;
-            panes.Add(new RexWindowPane(b.BlockId!, b.Label, null, null, null, null));
+            blocks.Add(new RexWindowBlock(b.BlockId!, b.Label, null, null, null, null,
+              b.CreatorName, b.Flavor));
           }
         }
       }
 
       RexLayoutNode? layout = null;
-      var floats = new List<RexFloatInfo>();
+      var floats = new List<RexLayerInfo>();
       if (w.Layers is not null)
       {
         // The tiled layer is first (kind "tiled"); layers are ordered back to front and
@@ -282,11 +315,11 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
             string.Equals(layer.Kind, "tiled", StringComparison.OrdinalIgnoreCase);
           if (isTiled)
           {
-            if (layout is null) layout = PaneLayout.ParseLayout(layer.Layout);
+            if (layout is null) layout = BlockLayout.ParseLayout(layer.Layout);
           }
           else
           {
-            var f = ParseFloatLayer(layer, floats.Count);
+            var f = ParseLayerInfo(layer, floats.Count);
             if (f is not null) floats.Add(f);
           }
         }
@@ -297,7 +330,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
             bool isTiled = string.IsNullOrEmpty(layer.Kind) ||
               string.Equals(layer.Kind, "tiled", StringComparison.OrdinalIgnoreCase);
             if (!isTiled) continue;
-            layout = PaneLayout.ParseLayout(layer.Layout);
+            layout = BlockLayout.ParseLayout(layer.Layout);
             if (layout is not null) break;
           }
         }
@@ -309,27 +342,28 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
         w.WindowId ?? string.Empty,
         string.IsNullOrEmpty(w.Label) ? "~" : w.Label!,
         focused,
+        CreatorName: creatorName,
         Flavor: flavor,
         HostId: hostId,
-        BlockCount: panes.Count,
-        Panes: panes,
+        BlockCount: blocks.Count,
+        Blocks: blocks,
         Layout: layout,
         ZoomedBlockId: zoomedBlockId,
         Zoomed: zoomedBlockId is not null,
-        Floats: floats.Count > 0 ? floats : null));
+        Layers: floats.Count > 0 ? floats : null));
     }
     return windows;
   }
 
   // 解析 session.view 的浮动层：bounds 优先，缺失时回退 layout.rect；
   // z 为浮动层从后到前的序号，minimized 状态与多块布局 id 一并保留。
-  public static RexFloatInfo? ParseFloatLayer(RexLayerView layer, int z = 0)
+  public static RexLayerInfo? ParseLayerInfo(RexLayerView layer, int z = 0)
   {
-    var layout = PaneLayout.ParseLayout(layer.Layout);
+    var layout = BlockLayout.ParseLayout(layer.Layout);
     var ids = new List<string>();
     if (layout is not null)
     {
-      foreach (var id in PaneLayout.BlockIds(layout))
+      foreach (var id in BlockLayout.BlockIds(layout))
         if (!string.IsNullOrEmpty(id) && !ids.Contains(id, StringComparer.Ordinal)) ids.Add(id);
     }
     if (layer.Blocks is not null)
@@ -357,7 +391,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     x = Math.Clamp(x, 0.0, 1.0 - w);
     y = Math.Clamp(y, 0.0, 1.0 - h);
     bool minimized = string.Equals(layer.State, "minimized", StringComparison.OrdinalIgnoreCase);
-    return new RexFloatInfo(layer.LayerId, ids[0], x, y, w, h, minimized, z, layout, ids);
+    return new RexLayerInfo(layer.LayerId, ids[0], x, y, w, h, minimized, z, layout, ids);
   }
 
   private static bool TryReadBounds(JsonElement? bounds, out double x, out double y, out double w, out double h)
@@ -569,13 +603,13 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       ApplyBootstrap(boot);
       var sid = Volatile.Read(ref _sessionId);
       var window = RexBootstrapResult.SelectActiveWindow(boot.View);
-      var blockIds = CollectWindowBlockIds(window, boot.View);
+      var blockIds = CollectSessionBlockIds(boot.View);
       if (sid is not null && blockIds.Count > 0)
       {
         if (string.IsNullOrEmpty(Volatile.Read(ref _blockId)))
-          Volatile.Write(ref _blockId, blockIds[0]);
+          Volatile.Write(ref _blockId, boot.BlockId ?? blockIds[0]);
         // Data streams resume independently via their own reconnect tokens; this
-        // creates streams for any new panes and releases streams of gone panes.
+        // creates streams for any new blocks and releases streams of gone blocks.
         await SyncStreamsAsync(sid, window, boot.View, blockIds, boot, ct).ConfigureAwait(false);
       }
     }
@@ -614,9 +648,9 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     }
   }
 
-  // ─────────────────────────── Per-pane data streams ───────────────────────────
+  // ─────────────────────────── Per-block data streams ───────────────────────────
 
-  private sealed class PaneStream
+  private sealed class BlockStream
   {
     public string BlockId { get; }
     public RexDataClient Data { get; }
@@ -626,14 +660,25 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     public RexTerminalGridSize? GridSize;
     public RexTerminalColors? Colors;
 
-    public PaneStream(string blockId, Func<CancellationToken, Task<string>> ticketProvider)
+    public BlockStream(string blockId, Func<CancellationToken, Task<string>> ticketProvider)
     {
       BlockId = blockId;
       Data = new RexDataClient(ticketProvider);
     }
   }
 
-  private static IReadOnlyList<string> CollectWindowBlockIds(RexWindowView? window, RexSessionView? view)
+  // 数据流按整个会话保活：切 tab 只切换焦点与画布，不销毁重建 SSH/WebSocket 连接。
+  private static IReadOnlyList<string> CollectSessionBlockIds(RexSessionView? view)
+  {
+    var ids = new List<string>();
+    if (view?.Windows is null) return ids;
+    foreach (var window in view.Windows)
+      foreach (var id in CollectWindowBlockIds(window))
+        if (!ids.Contains(id, StringComparer.Ordinal)) ids.Add(id);
+    return ids;
+  }
+
+  private static IReadOnlyList<string> CollectWindowBlockIds(RexWindowView? window)
   {
     var ids = new List<string>();
     if (window is not null)
@@ -642,7 +687,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       {
         foreach (var layer in window.Layers)
         {
-          var fromLayout = PaneLayout.BlockIds(PaneLayout.ParseLayout(layer.Layout));
+          var fromLayout = BlockLayout.BlockIds(BlockLayout.ParseLayout(layer.Layout));
           foreach (var id in fromLayout)
             if (!ids.Contains(id, StringComparer.Ordinal)) ids.Add(id);
           if (layer.Blocks is not null)
@@ -661,9 +706,10 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     return ids;
   }
 
-  private PaneStream CreateStream(string blockId)
+  private BlockStream CreateStream(string blockId)
   {
-    var stream = new PaneStream(blockId, ct => RequestFreshTicketForBlockAsync(blockId, ct));
+    var stream = new BlockStream(blockId, ct => RequestFreshTicketForBlockAsync(blockId, ct));
+    stream.Data.SnapshotComplete = AppServices.SnapshotCompleteProbe;
     stream.Data.SnapshotReceived += bytes => OnStreamSnapshot(stream, bytes);
     stream.Data.VtDataReceived += bytes => OnStreamVtData(stream, bytes);
     stream.Data.ResizeReceived += size => OnStreamResize(stream, size);
@@ -681,28 +727,28 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     return stream;
   }
 
-  private void OnStreamSnapshot(PaneStream stream, byte[] bytes)
+  private void OnStreamSnapshot(BlockStream stream, byte[] bytes)
   {
-    try { PaneSnapshotReceived?.Invoke(stream.BlockId, bytes); } catch { }
+    try { BlockSnapshotReceived?.Invoke(stream.BlockId, bytes); } catch { }
     if (stream.BlockId == Volatile.Read(ref _blockId))
     {
       try { SnapshotReceived?.Invoke(bytes); } catch { }
     }
   }
 
-  private void OnStreamVtData(PaneStream stream, byte[] bytes)
+  private void OnStreamVtData(BlockStream stream, byte[] bytes)
   {
-    try { PaneVtDataReceived?.Invoke(stream.BlockId, bytes); } catch { }
+    try { BlockVtDataReceived?.Invoke(stream.BlockId, bytes); } catch { }
     if (stream.BlockId == Volatile.Read(ref _blockId))
     {
       try { VtDataReceived?.Invoke(bytes); } catch { }
     }
   }
 
-  private void OnStreamResize(PaneStream stream, RexTerminalGridSize size)
+  private void OnStreamResize(BlockStream stream, RexTerminalGridSize size)
   {
     stream.GridSize = size;
-    try { PaneGridSizeChanged?.Invoke(stream.BlockId, size); } catch { }
+    try { BlockGridSizeChanged?.Invoke(stream.BlockId, size); } catch { }
     if (stream.BlockId == Volatile.Read(ref _blockId))
     {
       _gridSize = size;
@@ -710,10 +756,10 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     }
   }
 
-  private void OnStreamTheme(PaneStream stream, RexTerminalColors colors)
+  private void OnStreamTheme(BlockStream stream, RexTerminalColors colors)
   {
     stream.Colors = colors;
-    try { PaneColorsChanged?.Invoke(stream.BlockId, colors); } catch { }
+    try { BlockColorsChanged?.Invoke(stream.BlockId, colors); } catch { }
     if (stream.BlockId == Volatile.Read(ref _blockId))
     {
       _colors = colors;
@@ -721,50 +767,86 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     }
   }
 
-  private void OnStreamChildExited(PaneStream stream, int code)
+  private void OnStreamChildExited(BlockStream stream, int code)
   {
-    try { PaneChildExited?.Invoke(stream.BlockId, code); } catch { }
+    try { BlockChildExited?.Invoke(stream.BlockId, code); } catch { }
     if (stream.BlockId == Volatile.Read(ref _blockId))
     {
       try { ChildExited?.Invoke(code); } catch { }
     }
   }
 
-  private void OnStreamStateChanged(PaneStream stream, RexConnectionState state, string detail)
+  private void OnStreamStateChanged(BlockStream stream, RexConnectionState state, string detail)
   {
     if (stream.BlockId != Volatile.Read(ref _blockId)) return;
     _dataState = state;
     ReportState(detail);
   }
 
-  // 活动窗口内每个块对应一个 RexDataClient；票据优先取自 bootstrap 的 data_tickets，否则调 data.connect。
+  // 后台设备重新成为活动设备时，重开该会话的数据流以取得最新完整快照。
+  public async Task RefreshActiveStreamsAsync(CancellationToken ct = default)
+  {
+    var sid = Volatile.Read(ref _sessionId);
+    if (sid is null || _endpoint is null || ct.IsCancellationRequested) return;
+    try
+    {
+      var result = await _control.CallAsync("session.view", new JsonObject { ["session_id"] = sid }, ct)
+        .ConfigureAwait(false);
+      var view = RexJson.Deserialize(result, RexJsonContext.Default.RexSessionView);
+      if (view is null) return;
+      var window = RexBootstrapResult.SelectActiveWindow(view);
+      var blockIds = CollectSessionBlockIds(view);
+      if (blockIds.Count == 0) return;
+      await SyncStreamsAsync(sid, window, view, blockIds, null, ct, restart: true).ConfigureAwait(false);
+    }
+    catch { }
+  }
+
+  // 会话内每个块对应一个 RexDataClient；票据优先取自 bootstrap 的 data_tickets，否则调 data.connect。
   private async Task SyncStreamsAsync(string sid, RexWindowView? window, RexSessionView? view,
-    IReadOnlyList<string> blockIds, RexBootstrapResult? boot, CancellationToken ct)
+    IReadOnlyList<string> blockIds, RexBootstrapResult? boot, CancellationToken ct, bool restart = false)
   {
     if (_endpoint is null) return;
-    var toDispose = new List<PaneStream>();
-    var toStart = new List<PaneStream>();
+    var toDispose = new List<BlockStream>();
+    var toStart = new List<BlockStream>();
     lock (_streamsGate)
     {
-      var wanted = new HashSet<string>(blockIds, StringComparer.Ordinal);
-      foreach (var key in _streams.Keys.ToArray())
+      if (restart)
       {
-        if (wanted.Contains(key)) continue;
-        if (_streams.Remove(key, out var removed)) toDispose.Add(removed);
-      }
-      foreach (var blockId in blockIds)
-      {
-        if (_streams.TryGetValue(blockId, out var existing))
+        toDispose.AddRange(_streams.Values);
+        _streams.Clear();
+        foreach (var blockId in blockIds)
         {
-          if (!existing.Started) toStart.Add(existing);
-          continue;
+          var created = CreateStream(blockId);
+          _streams[blockId] = created;
+          toStart.Add(created);
         }
-        var created = CreateStream(blockId);
-        _streams[blockId] = created;
-        toStart.Add(created);
+      }
+      else
+      {
+        var wanted = new HashSet<string>(blockIds, StringComparer.Ordinal);
+        foreach (var key in _streams.Keys.ToArray())
+        {
+          if (wanted.Contains(key)) continue;
+          if (_streams.Remove(key, out var removed)) toDispose.Add(removed);
+        }
+        foreach (var blockId in blockIds)
+        {
+          if (_streams.TryGetValue(blockId, out var existing))
+          {
+            if (!existing.Started) toStart.Add(existing);
+            continue;
+          }
+          var created = CreateStream(blockId);
+          _streams[blockId] = created;
+          toStart.Add(created);
+        }
       }
     }
-    foreach (var stream in toDispose) _ = DisposeStreamAsync(stream);
+    if (restart)
+      await Task.WhenAll(toDispose.Select(DisposeStreamAsync)).ConfigureAwait(false);
+    else
+      foreach (var stream in toDispose) _ = DisposeStreamAsync(stream);
     if (toStart.Count == 0) return;
 
     var tasks = new List<Task>(toStart.Count);
@@ -776,7 +858,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       throw new RexProtocolException("stream_unavailable", "Active terminal stream could not start.", 503);
   }
 
-  private async Task StartStreamAsync(string sid, PaneStream stream, RexBootstrapResult? boot, CancellationToken ct)
+  private async Task StartStreamAsync(string sid, BlockStream stream, RexBootstrapResult? boot, CancellationToken ct)
   {
     if (stream.Started) return;
     long now = Environment.TickCount64;
@@ -792,7 +874,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     }
     catch
     {
-      // A missing/non-terminal block must not tear down the other panes.
+      // A missing/non-terminal block must not tear down the other blocks.
     }
     finally
     {
@@ -802,7 +884,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 
   private void RemoveStream(string blockId)
   {
-    PaneStream? removed = null;
+    BlockStream? removed = null;
     lock (_streamsGate)
     {
       if (_streams.Remove(blockId, out var s)) removed = s;
@@ -812,7 +894,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 
   private void ClearStreams()
   {
-    List<PaneStream> removed;
+    List<BlockStream> removed;
     lock (_streamsGate)
     {
       removed = _streams.Values.ToList();
@@ -821,9 +903,44 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     foreach (var stream in removed) _ = DisposeStreamAsync(stream);
   }
 
-  private static async Task DisposeStreamAsync(PaneStream stream)
+  private static async Task DisposeStreamAsync(BlockStream stream)
   {
     try { await stream.Data.DisposeAsync().ConfigureAwait(false); } catch { }
+  }
+
+  private bool HasPendingFocus()
+  {
+    lock (_focusGate) return _pendingFocus is not null;
+  }
+
+  private void CompleteFocusIfMatches(string? sessionId, string? windowId)
+  {
+    if (string.IsNullOrEmpty(windowId)) return;
+    FocusOperation? pending;
+    lock (_focusGate) pending = _pendingFocus;
+    if (pending is null || !string.Equals(sessionId, pending.SessionId, StringComparison.Ordinal) ||
+        !string.Equals(windowId, pending.WindowId, StringComparison.Ordinal)) return;
+    pending.Confirmed.TrySetResult(true);
+  }
+
+  // 待确认期间服务端若先广播旧窗口，忽略它以免覆盖刚发起的切 tab。
+  private bool IsStaleActiveChange(string? sessionId, string? windowId)
+  {
+    if (string.IsNullOrEmpty(windowId)) return false;
+    FocusOperation? pending;
+    lock (_focusGate) pending = _pendingFocus;
+    return pending is not null &&
+      string.Equals(sessionId, pending.SessionId, StringComparison.Ordinal) &&
+      !string.Equals(windowId, pending.WindowId, StringComparison.Ordinal);
+  }
+
+  private void ClearPendingFocus(FocusOperation pending)
+  {
+    lock (_focusGate)
+    {
+      if (ReferenceEquals(_pendingFocus, pending)) _pendingFocus = null;
+    }
+    pending.Confirmed.TrySetResult(false);
   }
 
   private void OnControlEvent(RexControlEvent ev)
@@ -846,6 +963,20 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       case "session_label_changed":
         _ = ListSessionsAsync();
         break;
+      case "active_window_changed":
+        // 协议保证 active_window_changed 先于 session_view_changed 到达；
+        // 后者的 revision 可能已被 bootstrap 追平，因此必须直接按事件重读视图。
+        var activeChangedSid = ev.SessionId;
+        string? changedWindowId = ev.TryGetProperty("window_id", out var activeWid) &&
+          activeWid.ValueKind == JsonValueKind.String ? activeWid.GetString() : null;
+        CompleteFocusIfMatches(activeChangedSid, changedWindowId);
+        if (IsStaleActiveChange(activeChangedSid, changedWindowId)) break;
+        if (string.IsNullOrEmpty(activeChangedSid) ||
+            string.Equals(activeChangedSid, Volatile.Read(ref _sessionId), StringComparison.Ordinal))
+          _ = RefreshViewCoreAsync(_lifetime.Token);
+        else
+          _ = RefreshSessionViewAsync(activeChangedSid!, _lifetime.Token);
+        break;
       case "session_view_changed":
         if (ev.TryGetProperty("revision", out var rev) &&
           rev.ValueKind == JsonValueKind.Number &&
@@ -858,7 +989,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
           {
             _ = RefreshSessionViewAsync(eventSid!, _lifetime.Token);
           }
-          else if (newRevision > _viewRevision)
+          else if (newRevision > RevisionFor(eventSid))
           {
             _ = RefreshViewCoreAsync();
           }
@@ -874,7 +1005,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
             RemoveStream(id);
           }
           // Never poison _controlState here: it reflects the control WebSocket only.
-          // A closed pane/window is normal and the session keeps running.
+          // A closed block/window is normal and the session keeps running.
           if (id == Volatile.Read(ref _blockId)) _ = RecoverFromBlockClosedAsync();
           else _ = RefreshViewCoreAsync();
         }
@@ -905,17 +1036,11 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
               var id = beBid.GetString();
               if (id is not null) _details.TryRemove(id, out _);
             }
-            var eventSid = ev.SessionId;
-            var activeSid = Volatile.Read(ref _sessionId);
-            if (!string.IsNullOrEmpty(eventSid) &&
-              !string.Equals(eventSid, activeSid, StringComparison.Ordinal))
-            {
-              _ = RefreshSessionViewAsync(eventSid!, _lifetime.Token);
-            }
-            else
-            {
-              _ = RefreshViewCoreAsync();
-            }
+            // 元数据变化只刷新侧栏详情，不重读布局、焦点或重绑数据流。
+            string? detailSid = !string.IsNullOrEmpty(ev.SessionId)
+              ? ev.SessionId : Volatile.Read(ref _sessionId);
+            if (!string.IsNullOrEmpty(detailSid))
+              _ = RefreshSessionViewAsync(detailSid!, _lifetime.Token);
             if (kind is "program_status_changed" or "activity_changed")
             {
               string? beBlock = null;
@@ -982,14 +1107,14 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
   {
     switch (action)
     {
-      case "pane.split":
-      case "pane.splitRight": await NewSplitAsync("horizontal").ConfigureAwait(false); return true;
-      case "pane.splitDown": await NewSplitAsync("vertical").ConfigureAwait(false); return true;
-      case "pane.focusLeft": await FocusDirectionAsync("left").ConfigureAwait(false); return true;
-      case "pane.focusRight": await FocusDirectionAsync("right").ConfigureAwait(false); return true;
-      case "pane.focusUp": await FocusDirectionAsync("up").ConfigureAwait(false); return true;
-      case "pane.focusDown": await FocusDirectionAsync("down").ConfigureAwait(false); return true;
-      case "pane.zoom": await ZoomBlockAsync(null, null).ConfigureAwait(false); return true;
+      case "block.split":
+      case "block.splitRight": await NewSplitAsync("horizontal").ConfigureAwait(false); return true;
+      case "block.splitDown": await NewSplitAsync("vertical").ConfigureAwait(false); return true;
+      case "block.focusLeft": await FocusDirectionAsync("left").ConfigureAwait(false); return true;
+      case "block.focusRight": await FocusDirectionAsync("right").ConfigureAwait(false); return true;
+      case "block.focusUp": await FocusDirectionAsync("up").ConfigureAwait(false); return true;
+      case "block.focusDown": await FocusDirectionAsync("down").ConfigureAwait(false); return true;
+      case "block.zoom": await ZoomBlockAsync(null, null).ConfigureAwait(false); return true;
       case "tab.new": await NewWindowAsync().ConfigureAwait(false); return true;
       case "session.new": await CreateSessionAsync().ConfigureAwait(false); return true;
       default: return false;
@@ -1093,20 +1218,26 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     catch { }
   }
 
+  private int _refreshPending;
+
   private async Task RefreshViewCoreAsync(CancellationToken ct = default)
   {
-    if (Interlocked.Exchange(ref _refreshInFlight, 1) != 0) return;
+    if (Interlocked.Exchange(ref _refreshInFlight, 1) != 0)
+    {
+      // 事件在重读期间到达时标记补读一次，避免丢掉 active_window_changed。
+      Interlocked.Exchange(ref _refreshPending, 1);
+      return;
+    }
     try
     {
-      // Heartbeat/view-event refresh only rebinds to what exists; it must NOT create
-      // windows on every tick (that would respawn shells endlessly). Tab recreation is
-      // an explicit recovery action in RefreshViewAndRebindAsync.
-      await ReadViewAndRebindAsync(ct).ConfigureAwait(false);
+      do
+      {
+        Interlocked.Exchange(ref _refreshPending, 0);
+        await ReadViewAndRebindAsync(ct).ConfigureAwait(false);
+      } while (Volatile.Read(ref _refreshPending) != 0 && !ct.IsCancellationRequested);
     }
     catch
-    {
-      // View refresh is opportunistic; events/state are re-read on the next heartbeat.
-    }
+    {}
     finally
     {
       Interlocked.Exchange(ref _refreshInFlight, 0);
@@ -1251,6 +1382,17 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     ThrowIfDisposed();
     if (string.IsNullOrEmpty(windowId)) return false;
     var sid = RequireSession();
+    string? emittedActive;
+    lock (_viewGate) emittedActive = _lastEmittedView?.ActiveWindowId;
+    // 协议规定目标窗口已激活时 session.focus_window 不改变任何状态；跳过无意义 RPC。
+    if (string.Equals(windowId, Volatile.Read(ref _activeWindowId), StringComparison.Ordinal) &&
+        string.Equals(windowId, emittedActive, StringComparison.Ordinal))
+    {
+      return true;
+    }
+
+    var pending = new FocusOperation { SessionId = sid, WindowId = windowId };
+    lock (_focusGate) _pendingFocus = pending;
     try
     {
       await _control.CallOrderedAsync("session.focus_window", new JsonObject
@@ -1258,10 +1400,19 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
         ["session_id"] = sid,
         ["window_id"] = windowId,
       }, ct).ConfigureAwait(false);
-      await RefreshViewAndRebindAsync(ct).ConfigureAwait(false);
+      using var confirmCts = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
+      confirmCts.CancelAfter(TimeSpan.FromSeconds(3));
+      try { await pending.Confirmed.Task.WaitAsync(confirmCts.Token).ConfigureAwait(false); }
+      catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
       return true;
     }
     catch { return false; }
+    finally
+    {
+      ClearPendingFocus(pending);
+      // 确认或超时后与服务端权威状态对齐；revision 未变时重读会直接跳过。
+      if (!ct.IsCancellationRequested) _ = RefreshViewCoreAsync();
+    }
   }
 
   public async Task<bool> CycleWindowAsync(bool next, CancellationToken ct = default)
@@ -1284,16 +1435,16 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 
   // 重读 session.view，并在聚焦块变化时重启数据流；会话无窗口时只补建一个标签页，
   // 避免 shell 在后台运行却没有可见标签页。
-  private async Task<bool> RefreshViewAndRebindAsync(CancellationToken ct)
+  private async Task<bool> RefreshViewAndRebindAsync(CancellationToken ct, bool force = false)
   {
-    if (await ReadViewAndRebindAsync(ct).ConfigureAwait(false)) return true;
+    if (await ReadViewAndRebindAsync(ct, force).ConfigureAwait(false)) return true;
     var sid = Volatile.Read(ref _sessionId);
     if (sid is null) return false;
     if (!await EnsureWindowAsync(sid, ct).ConfigureAwait(false)) return false;
-    return await ReadViewAndRebindAsync(ct).ConfigureAwait(false);
+    return await ReadViewAndRebindAsync(ct, force: true).ConfigureAwait(false);
   }
 
-  private async Task<bool> ReadViewAndRebindAsync(CancellationToken ct)
+  private async Task<bool> ReadViewAndRebindAsync(CancellationToken ct, bool force = false)
   {
     var sid = Volatile.Read(ref _sessionId);
     if (sid is null)
@@ -1306,7 +1457,20 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       .ConfigureAwait(false);
     var view = RexJson.Deserialize(result, RexJsonContext.Default.RexSessionView);
     if (view is null) return false;
-    if (view.Revision is long rev && rev > _viewRevision) _viewRevision = rev;
+    FocusOperation? pending;
+    lock (_focusGate) pending = _pendingFocus;
+    bool focusLocked = !force && pending is not null &&
+      string.Equals(pending.SessionId, sid, StringComparison.Ordinal);
+    // 用户刚点了目标 tab 但服务端仍是旧窗口：保持乐观状态，不推进 revision，
+    // 待 active_window_changed 确认或超时后再接受权威视图。
+    if (focusLocked && !string.Equals(view.ActiveWindowId, pending!.WindowId, StringComparison.Ordinal))
+      return true;
+    if (view.Revision is long rev)
+    {
+      long known = RevisionFor(sid);
+      if (!force && (rev < known || rev == known)) return true;
+      RememberRevision(sid, rev);
+    }
     var window = RexBootstrapResult.SelectActiveWindow(view);
     Volatile.Write(ref _activeWindowId, window?.WindowId ?? view.ActiveWindowId);
     UpdateTitle(!string.IsNullOrEmpty(window?.Label) ? window!.Label : view.Label);
@@ -1325,7 +1489,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       return false;
     }
     Volatile.Write(ref _blockId, bid);
-    var blockIds = CollectWindowBlockIds(window, view).ToList();
+    var blockIds = CollectSessionBlockIds(view).ToList();
     if (!blockIds.Contains(bid!, StringComparer.Ordinal)) blockIds.Add(bid!);
     try
     {
@@ -1333,7 +1497,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     }
     catch (Exception ex)
     {
-      ReportState("终端流暂不可用: " + ex.Message);
+      ReportState(awaex.I18n.LanguageService.Format("error.terminal.stream", ex.Message));
     }
     return true;
   }
@@ -1406,10 +1570,10 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     EmitEmptyView(null);
   }
 
-  // shell flavor 接受 options.cwd 和 options.shell，分别取默认目录与指定 shell，缺省回退启动项配置。
+  // 用 flavor 而不是 creator 来创建 block；shell flavor 接受 options.cwd / options.shell。
   public static JsonObject ShellBlock(string? flavor = null, string? shellPath = null)
   {
-    var block = new JsonObject { ["flavor"] = string.IsNullOrEmpty(flavor) ? "com.superlogical.terminal.shell" : flavor };
+    var block = new JsonObject { ["flavor"] = string.IsNullOrEmpty(flavor) ? RexJson.TerminalShellFlavor : flavor };
     if (!string.IsNullOrEmpty(flavor)) return block;
     var options = new JsonObject();
     var cwd = CommonSettings.ResolveDefaultFolder();
@@ -1571,7 +1735,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     catch { }
   }
 
-  public async Task<bool> FocusNextPaneAsync(bool previous = false, CancellationToken ct = default)
+  public async Task<bool> FocusNextBlockAsync(bool previous = false, CancellationToken ct = default)
   {
     ThrowIfDisposed();
     var sid = RequireSession();
@@ -1661,7 +1825,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     catch { return false; }
   }
 
-  public async Task<bool> ResizePaneAsync(string sessionId, string beforeBlockId, string afterBlockId,
+  public async Task<bool> ResizeBlockAsync(string sessionId, string beforeBlockId, string afterBlockId,
     string direction, double ratio, CancellationToken ct = default)
   {
     ThrowIfDisposed();
@@ -1777,7 +1941,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     catch { return null; }
   }
 
-  public async Task<string?> FloatBlockAsync(string blockId, double x, double y, double w, double h,
+  public async Task<string?> LayerBlockAsync(string blockId, double x, double y, double w, double h,
     CancellationToken ct = default)
   {
     ThrowIfDisposed();
@@ -1896,6 +2060,19 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
 
   public Task RefreshViewAsync(CancellationToken ct = default) => RefreshViewCoreAsync(ct);
 
+  public void PublishCurrentState()
+  {
+    IReadOnlyList<RexSessionEntryInfo> sessions;
+    lock (_sessionsGate) sessions = _sessions;
+    try { SessionListChanged?.Invoke(sessions); } catch { }
+    RexSessionInfo? view;
+    lock (_viewGate) view = _lastEmittedView;
+    if (view is not null)
+    {
+      try { SessionViewChanged?.Invoke(view); } catch { }
+    }
+  }
+
   // ─────────────────────────── Service-level objects: sessions ───────────────────────────
 
   private static IReadOnlyList<RexSessionEntryInfo> ParseSessions(JsonElement? result)
@@ -1959,8 +2136,12 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
       // session.attach starts receiving this session's events and returns its view.
       await _control.CallAsync("session.attach",
         new JsonObject { ["session_id"] = sessionId }, ct).ConfigureAwait(false);
+      FocusOperation? stale;
+      lock (_focusGate) { stale = _pendingFocus; _pendingFocus = null; }
+      stale?.Confirmed.TrySetResult(false);
       Volatile.Write(ref _sessionId, sessionId);
-      await RefreshViewAndRebindAsync(ct).ConfigureAwait(false);
+      // 切会话必须强制重读：目标会话的 revision 通常小于当前会话，不能沿用去重判断。
+      await RefreshViewAndRebindAsync(ct, force: true).ConfigureAwait(false);
       try { SessionListChanged?.Invoke(_sessions); } catch { }
       ReportState("");
       return true;
@@ -2103,17 +2284,37 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     catch { return false; }
   }
 
-  public async Task<bool> MoveWindowAsync(string windowId, string? beforeWindowId, CancellationToken ct = default)
+  public async Task<bool> MoveSessionAsync(string sessionId, string? beforeSessionId, CancellationToken ct = default)
   {
     ThrowIfDisposed();
-    var sid = Volatile.Read(ref _sessionId);
-    if (sid is null || string.IsNullOrEmpty(windowId)) return false;
+    if (string.IsNullOrEmpty(sessionId)) return false;
     try
     {
-      var payload = new JsonObject { ["session_id"] = sid, ["window_id"] = windowId };
+      var payload = new JsonObject { ["session_id"] = sessionId };
+      if (!string.IsNullOrEmpty(beforeSessionId)) payload["before_session_id"] = beforeSessionId;
+      await _control.CallOrderedAsync("session.move", payload, ct).ConfigureAwait(false);
+      await ListSessionsAsync(ct).ConfigureAwait(false);
+      return true;
+    }
+    catch { return false; }
+  }
+
+  public Task<bool> MoveWindowAsync(string windowId, string? beforeWindowId, CancellationToken ct = default)
+    => MoveWindowAsync(Volatile.Read(ref _sessionId) ?? string.Empty, windowId, beforeWindowId, ct);
+
+  public async Task<bool> MoveWindowAsync(string sessionId, string windowId, string? beforeWindowId, CancellationToken ct = default)
+  {
+    ThrowIfDisposed();
+    if (string.IsNullOrEmpty(sessionId) || string.IsNullOrEmpty(windowId)) return false;
+    try
+    {
+      var payload = new JsonObject { ["session_id"] = sessionId, ["window_id"] = windowId };
       if (!string.IsNullOrEmpty(beforeWindowId)) payload["before_window_id"] = beforeWindowId;
       await _control.CallOrderedAsync("session.move_window", payload, ct).ConfigureAwait(false);
-      await RefreshViewCoreAsync(ct).ConfigureAwait(false);
+      if (string.Equals(sessionId, Volatile.Read(ref _sessionId), StringComparison.Ordinal))
+        await RefreshViewCoreAsync(ct).ConfigureAwait(false);
+      else
+        await RefreshSessionViewAsync(sessionId, ct).ConfigureAwait(false);
       return true;
     }
     catch { return false; }
@@ -2187,7 +2388,6 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     var brief = ProgramStatusCatalog.BriefOf(records);
     var state = new RexActivityState(blockId, windowId, Volatile.Read(ref _sessionId), records, tone, brief);
     try { ActivityChanged?.Invoke(state); } catch { }
-    _ = RefreshViewCoreAsync(ct);
   }
 
   public Task ResizeAsync(int cols, int rows, int cellWidthPx, int cellHeightPx, CancellationToken ct = default)
@@ -2226,10 +2426,10 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     }, ct).ConfigureAwait(false);
 
     var size = new RexTerminalGridSize(c, r, w, h);
-    PaneStream? stream = null;
+    BlockStream? stream = null;
     lock (_streamsGate) _streams.TryGetValue(blockId, out stream);
     if (stream is not null) stream.GridSize = size;
-    try { PaneGridSizeChanged?.Invoke(blockId, size); } catch { }
+    try { BlockGridSizeChanged?.Invoke(blockId, size); } catch { }
     if (blockId == Volatile.Read(ref _blockId))
     {
       _gridSize = size;
@@ -2264,10 +2464,10 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
     }, ct).ConfigureAwait(false);
 
     var colors = new RexTerminalColors(fg, bg, cursor, scheme);
-    PaneStream? stream = null;
+    BlockStream? stream = null;
     lock (_streamsGate) _streams.TryGetValue(blockId, out stream);
     if (stream is not null) stream.Colors = colors;
-    try { PaneColorsChanged?.Invoke(blockId, colors); } catch { }
+    try { BlockColorsChanged?.Invoke(blockId, colors); } catch { }
     if (blockId == Volatile.Read(ref _blockId))
     {
       _colors = colors;
@@ -2380,7 +2580,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl
   {
     if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
     _lifetime.Cancel();
-    List<PaneStream> streams;
+    List<BlockStream> streams;
     lock (_streamsGate)
     {
       streams = _streams.Values.ToList();

@@ -95,7 +95,7 @@
                         else if (cat == "interface")
                         {
                             <InterfaceWindowSettings @key="@(cat + ":window")" />
-                            <InterfacePaneSettings @key="@(cat + ":pane")" />
+                            <InterfaceBlockSettings @key="@(cat + ":block")" />
                             <InterfaceAppSettings @key="@(cat + ":app")" />
                         }
                         else if (cat == "themes")
@@ -228,6 +228,7 @@
         if (!SettingsIcons.IsCategoryVisible(SettingsCategory))
             SettingsCategory = "general";
         SettingsStore.Platform = Platform;
+        SettingsBridge.CloseSettingsWindow = () => HostWindow?.Close();
         if (Root is not null)
         {
             Root.LayoutCompleted += OnLayoutCompleted;
@@ -264,6 +265,7 @@
         }
         // Closing the owned settings window must return focus to the main window.
         WindowManager?.MainWindow?.Activate();
+        SettingsBridge.CloseSettingsWindow = null;
         SettingsStore.Platform = null;
         base.OnUnmount();
     }

@@ -40,15 +40,15 @@ public sealed class LiveResizeTests
 		AppServices.RexClientFactory = () => client;
 		AppServices.TerminalEngineFactory = () => engine;
 		AppServices.TerminalCanvasFactory = () => canvas;
-		AppServices.PaneTerminalEngineFactory = () => new KeyboardRoutingTests.RecordingEngine();
-		AppServices.PaneTerminalCanvasFactory = _ => new MeasuredCanvas();
+		AppServices.BlockTerminalEngineFactory = () => new KeyboardRoutingTests.RecordingEngine();
+		AppServices.BlockTerminalCanvasFactory = _ => new MeasuredCanvas();
 
 		var controller = new SessionController(AppPreferences.Load());
 		await controller.ConnectAsync("unix:///test");
 		var layout = new RexSplitLayout(RexLayoutAxis.Horizontal,
-			new[] { new RexLayoutChild(1, new RexPaneLayout(BlockId)) });
+			new[] { new RexLayoutChild(1, new RexBlockLayout(BlockId)) });
 		var win = new RexWindowInfo("w1", "Window", BlockId, Layout: layout,
-			Panes: new[] { new RexWindowPane(BlockId, "shell", null, null, null, null) });
+			Blocks: new[] { new RexWindowBlock(BlockId, "shell", null, null, null, null) });
 		client.RaiseView(new RexSessionInfo("S", null, new[] { win },
 			Array.Empty<RexSessionEntryInfo>(), "session:s1")
 		{ ActiveWindowId = "w1" });
@@ -60,8 +60,8 @@ public sealed class LiveResizeTests
 		AppServices.RexClientFactory = null;
 		AppServices.TerminalEngineFactory = null;
 		AppServices.TerminalCanvasFactory = null;
-		AppServices.PaneTerminalEngineFactory = null;
-		AppServices.PaneTerminalCanvasFactory = null;
+		AppServices.BlockTerminalEngineFactory = null;
+		AppServices.BlockTerminalCanvasFactory = null;
 	}
 
 	[Fact]
@@ -70,8 +70,8 @@ public sealed class LiveResizeTests
 		var prevClient = AppServices.RexClientFactory;
 		var prevEngine = AppServices.TerminalEngineFactory;
 		var prevCanvas = AppServices.TerminalCanvasFactory;
-		var prevPaneEngine = AppServices.PaneTerminalEngineFactory;
-		var prevPaneCanvas = AppServices.PaneTerminalCanvasFactory;
+		var prevBlockEngine = AppServices.BlockTerminalEngineFactory;
+		var prevBlockCanvas = AppServices.BlockTerminalCanvasFactory;
 		try
 		{
 			var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -101,7 +101,7 @@ public sealed class LiveResizeTests
 				Assert.Single(client.ResizeCalls);
 
 				// A stale echo for an earlier frame must not reflow the local engine backwards.
-				client.RaisePaneGridSize(BlockId, new RexTerminalGridSize(firstCols, firstRows, 8, 18));
+				client.RaiseBlockGridSize(BlockId, new RexTerminalGridSize(firstCols, firstRows, 8, 18));
 				Assert.Equal((finalCols, finalRows), engine.Resizes[^1]);
 
 				gate.SetResult();
@@ -120,19 +120,19 @@ public sealed class LiveResizeTests
 			AppServices.RexClientFactory = prevClient;
 			AppServices.TerminalEngineFactory = prevEngine;
 			AppServices.TerminalCanvasFactory = prevCanvas;
-			AppServices.PaneTerminalEngineFactory = prevPaneEngine;
-			AppServices.PaneTerminalCanvasFactory = prevPaneCanvas;
+			AppServices.BlockTerminalEngineFactory = prevBlockEngine;
+			AppServices.BlockTerminalCanvasFactory = prevBlockCanvas;
 		}
 	}
 
 	[Fact]
-	public async Task PreviewLayoutShares_reflows_panes_live_before_commit()
+	public async Task PreviewLayoutShares_reflows_blocks_live_before_commit()
 	{
 		var prevClient = AppServices.RexClientFactory;
 		var prevEngine = AppServices.TerminalEngineFactory;
 		var prevCanvas = AppServices.TerminalCanvasFactory;
-		var prevPaneEngine = AppServices.PaneTerminalEngineFactory;
-		var prevPaneCanvas = AppServices.PaneTerminalCanvasFactory;
+		var prevBlockEngine = AppServices.BlockTerminalEngineFactory;
+		var prevBlockCanvas = AppServices.BlockTerminalCanvasFactory;
 		try
 		{
 			var client = new KeyboardRoutingTests.FakeClient();
@@ -141,27 +141,27 @@ public sealed class LiveResizeTests
 			AppServices.RexClientFactory = () => client;
 			AppServices.TerminalEngineFactory = () => primaryEngine;
 			AppServices.TerminalCanvasFactory = () => new MeasuredCanvas();
-			AppServices.PaneTerminalEngineFactory = () =>
+			AppServices.BlockTerminalEngineFactory = () =>
 			{
 				var e = new KeyboardRoutingTests.RecordingEngine();
 				engines.Add(e);
 				return e;
 			};
-			AppServices.PaneTerminalCanvasFactory = _ => new MeasuredCanvas();
+			AppServices.BlockTerminalCanvasFactory = _ => new MeasuredCanvas();
 
 			using var controller = new SessionController(AppPreferences.Load());
 			await controller.ConnectAsync("unix:///test");
 			const string b1 = "block:b1", b2 = "block:b2";
 			var layout = new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 			{
-				new RexLayoutChild(0.5, new RexPaneLayout(b1)),
-				new RexLayoutChild(0.5, new RexPaneLayout(b2)),
+				new RexLayoutChild(0.5, new RexBlockLayout(b1)),
+				new RexLayoutChild(0.5, new RexBlockLayout(b2)),
 			});
 			var win = new RexWindowInfo("w1", "Window", b1, Layout: layout,
-				Panes: new[]
+				Blocks: new[]
 				{
-					new RexWindowPane(b1, "shell", null, null, null, null),
-					new RexWindowPane(b2, "shell", null, null, null, null),
+					new RexWindowBlock(b1, "shell", null, null, null, null),
+					new RexWindowBlock(b2, "shell", null, null, null, null),
 				});
 			client.RaiseView(new RexSessionInfo("S", null, new[] { win },
 				Array.Empty<RexSessionEntryInfo>(), "session:s1")
@@ -173,9 +173,9 @@ public sealed class LiveResizeTests
 			Assert.Equal(halfCols, engines[0].Resizes[^1].Cols);
 			Assert.Equal(halfCols, engines[1].Resizes[^1].Cols);
 
-			// Dragging the divider previews 75% / 25% before any session.resize_pane commit.
+			// Dragging the divider previews 75% / 25% before any session.resize_block commit.
 			controller.PreviewLayoutShares(Array.Empty<int>(), new[] { 0.75, 0.25 });
-			Assert.Equal(0, client.ResizePaneCalls);
+			Assert.Equal(0, client.ResizeBlockCalls);
 			Assert.Equal((int)Math.Floor(600 / cw), engines[0].Resizes[^1].Cols);
 			Assert.Equal((int)Math.Floor(200 / cw), engines[1].Resizes[^1].Cols);
 		}
@@ -185,8 +185,8 @@ public sealed class LiveResizeTests
 			AppServices.RexClientFactory = prevClient;
 			AppServices.TerminalEngineFactory = prevEngine;
 			AppServices.TerminalCanvasFactory = prevCanvas;
-			AppServices.PaneTerminalEngineFactory = prevPaneEngine;
-			AppServices.PaneTerminalCanvasFactory = prevPaneCanvas;
+			AppServices.BlockTerminalEngineFactory = prevBlockEngine;
+			AppServices.BlockTerminalCanvasFactory = prevBlockCanvas;
 		}
 	}
 
@@ -196,8 +196,8 @@ public sealed class LiveResizeTests
 		var prevClient = AppServices.RexClientFactory;
 		var prevEngine = AppServices.TerminalEngineFactory;
 		var prevCanvas = AppServices.TerminalCanvasFactory;
-		var prevPaneEngine = AppServices.PaneTerminalEngineFactory;
-		var prevPaneCanvas = AppServices.PaneTerminalCanvasFactory;
+		var prevBlockEngine = AppServices.BlockTerminalEngineFactory;
+		var prevBlockCanvas = AppServices.BlockTerminalCanvasFactory;
 		try
 		{
 			var (client, engine, controller, canvas) = await CreateController();
@@ -227,8 +227,8 @@ public sealed class LiveResizeTests
 			AppServices.RexClientFactory = prevClient;
 			AppServices.TerminalEngineFactory = prevEngine;
 			AppServices.TerminalCanvasFactory = prevCanvas;
-			AppServices.PaneTerminalEngineFactory = prevPaneEngine;
-			AppServices.PaneTerminalCanvasFactory = prevPaneCanvas;
+			AppServices.BlockTerminalEngineFactory = prevBlockEngine;
+			AppServices.BlockTerminalCanvasFactory = prevBlockCanvas;
 		}
 	}
 }

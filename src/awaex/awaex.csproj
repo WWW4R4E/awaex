@@ -8,17 +8,20 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- 标记生成器在 sealed 组件里为 @inject 生成 protected 成员 -->
+    <NoWarn>$(NoWarn);CS0628</NoWarn>
     <!-- libc geteuid() via [LibraryImport] for Linux personal-server socket discovery -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AwAUIMarkupBuiltInNamespaces>none</AwAUIMarkupBuiltInNamespaces>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AwAUI" Version="0.3.27" />
-    <PackageReference Include="AwAUI.Markup" Version="0.3.27" />
-    <PackageReference Include="AwAUI.Shadcn" Version="0.3.27" />
-    <PackageReference Include="AwAUI.Tailwind" Version="0.3.27" />
-    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.27" />
+    <PackageReference Include="AwAUI" Version="0.3.32" />
+    <PackageReference Include="AwAUI.Mvvm" Version="0.3.32" />
+    <PackageReference Include="AwAUI.Markup" Version="0.3.32" />
+    <PackageReference Include="AwAUI.Shadcn" Version="0.3.32" />
+    <PackageReference Include="AwAUI.Tailwind" Version="0.3.32" />
+    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.32" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,6 +32,7 @@
     <EmbeddedResource Include="Assets/icons/MacTahoe/apps/index.tsv" LogicalName="awaex.Assets.icons.MacTahoe.apps.index.tsv" />
     <EmbeddedResource Include="Settings/default_config.ini" LogicalName="awaex.Settings.default_config.ini" />
     <EmbeddedResource Include="Settings/settings-visibility.json" LogicalName="awaex.Settings.settings-visibility.json" />
+    <EmbeddedResource Include="..\..\docs\agents\rex-api.json" LogicalName="awaex.Protocol.rex-api.json" />
     <EmbeddedResource Include="Platform/rex-runtime.json" LogicalName="awaex.Platform.rex-runtime.json" />
   </ItemGroup>
 

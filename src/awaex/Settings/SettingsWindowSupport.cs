@@ -44,7 +44,7 @@ public static class SettingsIcons
   public static readonly IReadOnlyList<SettingCategory> Categories =
   [
     new("server", "Server",
-      "Connect Rex to the internet so you can reach this computer from other devices.",
+      "Connect Rex to the internet so you can reach this computer from other hosts.",
       Server),
     new("general", "General",
       "Check for updates, choose how awaex starts, and how this computer appears to Rex servers.",
@@ -53,7 +53,7 @@ public static class SettingsIcons
       "Manage the Rex servers on other computers you're connected to.",
       LucideIcons.Folder),
     new("interface", "Interface",
-      "Change how windows, tabs and panes look and how awaex works.",
+      "Change how windows, tabs and blocks look and how awaex works.",
       LucideIcons.LayoutDashboard),
     new("themes", "Themes",
       "Choose the theme and color palette used in your terminals.",
@@ -65,7 +65,7 @@ public static class SettingsIcons
       "Configure the shells available for new sessions.",
       Shells),
     new("shortcuts", "Shortcuts",
-      "The working window, pane, clipboard and terminal key bindings.",
+      "The working window, block, clipboard and terminal key bindings.",
       LucideIcons.GripVertical),
     new("integrations", "Integrations",
       "Connect external tools and services.",
@@ -166,6 +166,10 @@ public static class SettingsBridge
   public static string PendingSettingFocusId { get; set; } = string.Empty;
   // 打开设置窗口时指定的分类（如从应用菜单进入）。
   public static string PendingCategory { get; set; } = string.Empty;
+  // 设置页「添加主机…」→ 主窗口关闭设置、回到主窗口并打开远程连接浮层。
+  public static Action? RequestRemoteConnect { get; set; }
+  // 由设置页注册：关掉自己那个窗口，让主窗口拿回焦点。
+  public static Action? CloseSettingsWindow { get; set; }
 
   private static Action<string>? _settingFocusRequested;
   public static event Action<string>? SettingFocusRequested

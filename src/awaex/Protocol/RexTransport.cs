@@ -32,6 +32,15 @@ public readonly struct RexTransportMessage
   public static RexTransportMessage FromBinary(byte[] binary) => new(false, string.Empty, binary);
 }
 
+// ssh 还没有口令：调用方应就地提示输入，再用同一次连接重试。
+public sealed class RexSshSecretRequiredException : Exception
+{
+  public string Target { get; }
+
+  public RexSshSecretRequiredException(string target)
+    : base("The SSH host " + target + " needs a secret.") => Target = target;
+}
+
 public sealed class RexTransportClosedException : Exception
 {
   public int Status { get; }
@@ -63,8 +72,8 @@ public sealed class RexTransport : IAsyncDisposable
   public bool IsConnected => Volatile.Read(ref _disposed) == 0 && _webSocket is not null &&
                  (_webSocket.State == WebSocketState.Open || _webSocket.State == WebSocketState.CloseReceived);
 
-  // endpoint 支持 unix:///path、/absolute/path、Windows 命名管道 npipe:////./pipe/name、ws:// 与 wss://；
-  // path 如 /api/control、/api/data；subprotocol 如 rex.control.v1。
+  // endpoint 支持 unix:///path、/absolute/path、Windows 命名管道 npipe:////./pipe/name、ws://、wss://
+  // 与 ssh://user@host[:port]（ssh -L 转发远端 Rex Server 的监听 socket）；path 如 /api/control、/api/data。
   public async Task ConnectAsync(string endpoint, string path, string subprotocol, CancellationToken ct = default)
   {
     ThrowIfDisposed();
@@ -87,6 +96,10 @@ public sealed class RexTransport : IAsyncDisposable
     {
       await ConnectTcpAsync(endpoint, path, subprotocol, ct).ConfigureAwait(false);
     }
+    else if (endpoint.StartsWith("ssh://", StringComparison.OrdinalIgnoreCase))
+    {
+      await ConnectSshAsync(endpoint, path, subprotocol, ct).ConfigureAwait(false);
+    }
     else
     {
       throw new ArgumentException(DescribeUnsupportedEndpoint(endpoint));
@@ -98,20 +111,19 @@ public sealed class RexTransport : IAsyncDisposable
     string? hint = null;
     if (endpoint.StartsWith("npipe://", StringComparison.OrdinalIgnoreCase) && !OperatingSystem.IsWindows())
     {
-      hint = "Windows 命名管道只能在 Windows 上连接；当前平台请使用本机 Unix 套接字或 ws:// / wss:// 地址。";
+      hint = awaex.I18n.LanguageService.T("error.endpoint.npipeOnUnix");
     }
     else if (OperatingSystem.IsWindows() &&
          (endpoint.StartsWith("unix:///run/user/", StringComparison.OrdinalIgnoreCase) ||
           endpoint.StartsWith("/run/user/", StringComparison.OrdinalIgnoreCase)))
     {
-      hint = "这是 Linux 的默认路径，Windows 上不存在。修复：运行 `rex whoami` 查看本机端点，" +
-           "或在设置 / REX_SERVER 中留空以自动使用本机命名管道。";
+      hint = awaex.I18n.LanguageService.T("error.endpoint.unixOnWindows");
     }
 
     var formats = OperatingSystem.IsWindows()
       ? "npipe:////./pipe/<name>、ws://... 或 wss://..."
       : "unix:///path、/absolute/path、ws://... 或 wss://...";
-    return $"不支持的服务器地址：{endpoint}。当前平台支持 {formats}" +
+    return awaex.I18n.LanguageService.Format("error.endpoint.unsupported", endpoint, formats) +
          (hint is null ? string.Empty : " " + hint);
   }
 
@@ -176,6 +188,25 @@ public sealed class RexTransport : IAsyncDisposable
     }
   }
 
+  // ssh:// 与官方 Rex.app 对齐：把远端 Rex Server 的监听 socket 通过 ssh -L 转到本机端口，
+  // 再按普通 ws:// 连接那台 Server；口令仍由 awaex 的 askpass 助手从内存提供。
+  // 等 Rex Server 统一接管主机连接后可整块移除。
+  private async Task ConnectSshAsync(string endpoint, string path, string subprotocol, CancellationToken ct)
+  {
+    string localEndpoint = await SshTunnelPool.GetAsync(endpoint, ct).ConfigureAwait(false);
+    try
+    {
+      await ConnectAsync(localEndpoint, path, subprotocol, ct).ConfigureAwait(false);
+    }
+    catch
+    {
+      // 隧道空闲后可能被对端关闭而 ssh 进程尚未退出：失效重建一次即可。
+      await SshTunnelPool.InvalidateAsync(endpoint).ConfigureAwait(false);
+      localEndpoint = await SshTunnelPool.GetAsync(endpoint, ct).ConfigureAwait(false);
+      await ConnectAsync(localEndpoint, path, subprotocol, ct).ConfigureAwait(false);
+    }
+  }
+
   private async Task ConnectUnixAsync(string socketPath, string path, string subprotocol, CancellationToken ct)
   {
     var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -214,7 +245,7 @@ public sealed class RexTransport : IAsyncDisposable
       }
       catch (TimeoutException)
       {
-        throw new IOException($"本机 Rex 服务未响应（{pipeName}）。请运行 `rex server start` 或打开 Rex 应用启动本地服务。");
+        throw new IOException(awaex.I18n.LanguageService.Format("error.local.notResponding", pipeName));
       }
       await ConnectStreamAsync(pipe, path, subprotocol, ct).ConfigureAwait(false);
       _pipeStream = pipe;

@@ -20,6 +20,7 @@ public sealed class KeyboardRoutingTests
 {
 	internal sealed class FakeClient : IRexSessionClient
 	{
+		public string? SessionId { get; set; }
 		public readonly List<(string BlockId, int Cols, int Rows, int CellW, int CellH)> ResizeCalls = new();
 		public Func<string, int, int, int, int, Task>? ResizeBlockHandler;
 		public int NewWindowCalls;
@@ -30,10 +31,10 @@ public sealed class KeyboardRoutingTests
 		public int TextCalls;
 		public int FocusBlockCalls;
 		public int ZoomCalls;
-		public int ResizePaneCalls;
+		public int ResizeBlockCalls;
 		public int SwapCalls;
 		public int MoveCalls;
-		public int FocusNextPaneCalls;
+		public int FocusNextBlockCalls;
 		public string? LastKey;
 
 		public event Action<RexConnectionState, string>? StateChanged;
@@ -47,11 +48,11 @@ public sealed class KeyboardRoutingTests
 		public event Action<IReadOnlyList<RexSessionEntryInfo>>? SessionListChanged;
 		public event Action<IReadOnlyList<RexHostInfo>>? HostListChanged;
 		public event Action<RexActivityState>? ActivityChanged;
-		public event Action<string, byte[]>? PaneSnapshotReceived;
-		public event Action<string, byte[]>? PaneVtDataReceived;
-		public event Action<string, RexTerminalGridSize>? PaneGridSizeChanged;
-		public event Action<string, RexTerminalColors>? PaneColorsChanged;
-		public event Action<string, int>? PaneChildExited;
+		public event Action<string, byte[]>? BlockSnapshotReceived;
+		public event Action<string, byte[]>? BlockVtDataReceived;
+		public event Action<string, RexTerminalGridSize>? BlockGridSizeChanged;
+		public event Action<string, RexTerminalColors>? BlockColorsChanged;
+		public event Action<string, int>? BlockChildExited;
 
 		public string? ActiveBlockId => null;
 
@@ -93,10 +94,10 @@ public sealed class KeyboardRoutingTests
 			FocusBlockCalls++;
 			return Task.FromResult(true);
 		}
-		public Task<bool> ResizePaneAsync(string sessionId, string beforeBlockId, string afterBlockId,
+		public Task<bool> ResizeBlockAsync(string sessionId, string beforeBlockId, string afterBlockId,
 			string direction, double ratio, CancellationToken ct = default)
 		{
-			ResizePaneCalls++;
+			ResizeBlockCalls++;
 			return Task.FromResult(true);
 		}
 		public Task<bool> ZoomBlockAsync(string? blockId = null, bool? zoom = null, CancellationToken ct = default)
@@ -117,7 +118,7 @@ public sealed class KeyboardRoutingTests
 		}
 		public Task<string?> NewLayerAsync(double x, double y, double w, double h, string? flavor = null,
 			bool focus = true, CancellationToken ct = default) => Task.FromResult<string?>(null);
-		public Task<string?> FloatBlockAsync(string blockId, double x, double y, double w, double h,
+		public Task<string?> LayerBlockAsync(string blockId, double x, double y, double w, double h,
 			CancellationToken ct = default) => Task.FromResult<string?>(null);
 		public Task<bool> ResizeLayerAsync(string layerId, double x, double y, double w, double h,
 			CancellationToken ct = default) => Task.FromResult(true);
@@ -130,6 +131,7 @@ public sealed class KeyboardRoutingTests
 			CancellationToken ct = default) => Task.FromResult(true);
 		public Task UndoCloseAsync(CancellationToken ct = default) => Task.CompletedTask;
 		public Task RefreshViewAsync(CancellationToken ct = default) => Task.CompletedTask;
+		public void PublishCurrentState() { }
 		public Task ResizeAsync(int cols, int rows, int cw, int ch, CancellationToken ct = default) => Task.CompletedTask;
 		public Task ResizeBlockAsync(string blockId, int cols, int rows, int cw, int ch, CancellationToken ct = default)
 		{
@@ -148,14 +150,16 @@ public sealed class KeyboardRoutingTests
 		public Task<bool> PutHostAsync(string? id, string label, IReadOnlyList<string> endpoints, CancellationToken ct = default) => Task.FromResult(true);
 		public Task<bool> RemoveHostAsync(string id, CancellationToken ct = default) => Task.FromResult(true);
 		public Task<bool> RenameWindowAsync(string id, string label, CancellationToken ct = default) => Task.FromResult(true);
+		public Task<bool> MoveSessionAsync(string id, string? before, CancellationToken ct = default) => Task.FromResult(true);
 		public Task<bool> MoveWindowAsync(string id, string? before, CancellationToken ct = default) => Task.FromResult(true);
+		public Task<bool> MoveWindowAsync(string sessionId, string id, string? before, CancellationToken ct = default) => Task.FromResult(true);
 		public Task<bool> CloseOtherWindowsAsync(string keep, CancellationToken ct = default) => Task.FromResult(true);
 		public Task<IReadOnlyList<RexProgramStatusRecord>> GetProgramStatusAsync(string id, CancellationToken ct = default) =>
 			Task.FromResult<IReadOnlyList<RexProgramStatusRecord>>(Array.Empty<RexProgramStatusRecord>());
 		public Task SubscribeActivityAsync(CancellationToken ct = default) => Task.CompletedTask;
-		public Task<bool> FocusNextPaneAsync(bool previous = false, CancellationToken ct = default)
+		public Task<bool> FocusNextBlockAsync(bool previous = false, CancellationToken ct = default)
 		{
-			FocusNextPaneCalls++;
+			FocusNextBlockCalls++;
 			return Task.FromResult(true);
 		}
 		public Task CloseBlockAsync(string blockId, bool undoable = true, CancellationToken ct = default) => Task.CompletedTask;
@@ -172,8 +176,8 @@ public sealed class KeyboardRoutingTests
 		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
 		public void RaiseView(RexSessionInfo info) => SessionViewChanged?.Invoke(info);
-		public void RaisePaneVt(string blockId, byte[] data) => PaneVtDataReceived?.Invoke(blockId, data);
-		public void RaisePaneGridSize(string blockId, RexTerminalGridSize size) => PaneGridSizeChanged?.Invoke(blockId, size);
+		public void RaiseBlockVt(string blockId, byte[] data) => BlockVtDataReceived?.Invoke(blockId, data);
+		public void RaiseBlockGridSize(string blockId, RexTerminalGridSize size) => BlockGridSizeChanged?.Invoke(blockId, size);
 		public void RaiseLegacyVt(byte[] data) => VtDataReceived?.Invoke(data);
 	}
 
@@ -294,7 +298,7 @@ public sealed class KeyboardRoutingTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 			root.Input.DispatchKey(Down(PhysicalKey.KeyN, KeyModifiers.Control | KeyModifiers.Shift));
 			Assert.True(client.SessionCalls > 0, "Ctrl+Shift+N never reached IRexSessionClient.CreateSessionAsync");
@@ -311,7 +315,7 @@ public sealed class KeyboardRoutingTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 			root.Input.DispatchKey(Down(PhysicalKey.KeyD, KeyModifiers.Control | KeyModifiers.Shift));
 			Assert.True(client.SplitCalls > 0, "Ctrl+Shift+D never reached IRexSessionClient.NewSplitAsync");
@@ -328,7 +332,7 @@ public sealed class KeyboardRoutingTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 			root.Input.DispatchKey(Down(PhysicalKey.KeyZ, KeyModifiers.Control | KeyModifiers.Alt));
 			Assert.True(client.ZoomCalls > 0, "Ctrl+Alt+Z never reached IRexSessionClient.ZoomBlockAsync");
@@ -345,7 +349,7 @@ public sealed class KeyboardRoutingTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 			var button = Find(root.RootElement, e => e.Classes.Contains("inline-flex"));
 			Assert.NotNull(button);
@@ -369,7 +373,7 @@ public sealed class KeyboardRoutingTests
 	}
 
 	[Fact]
-	public void CtrlAltBracketRight_dispatches_FocusNextPane()
+	public void CtrlAltBracketRight_dispatches_FocusNextBlock()
 	{
 		var client = new FakeClient();
 		var previous = AppServices.RexClientFactory;
@@ -377,10 +381,10 @@ public sealed class KeyboardRoutingTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 			root.Input.DispatchKey(Down(PhysicalKey.BracketRight, KeyModifiers.Control | KeyModifiers.Alt));
-			Assert.True(client.FocusNextPaneCalls > 0, "Ctrl+Alt+] never reached FocusNextPaneAsync");
+			Assert.True(client.FocusNextBlockCalls > 0, "Ctrl+Alt+] never reached FocusNextBlockAsync");
 		}
 		finally { AppServices.RexClientFactory = previous; }
 	}
@@ -396,7 +400,7 @@ public sealed class KeyboardRoutingTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 			root.Input.DispatchKey(Down(PhysicalKey.KeyC, KeyModifiers.Control));
 			Assert.Equal("ctrl+c", client.LastKey);
@@ -409,9 +413,9 @@ public sealed class KeyboardRoutingTests
 	}
 
 	[Fact]
-	public async Task Duplicate_pane_and_legacy_VT_delivery_is_written_only_once()
+	public async Task Duplicate_block_and_legacy_VT_delivery_is_written_only_once()
 	{
-		// Regression: RexSessionClient raises both PaneVtDataReceived and the legacy
+		// Regression: RexSessionClient raises both BlockVtDataReceived and the legacy
 		// VtDataReceived for the active block. RexDataClient emits escape sequences as
 		// byte-split chunks (ESC, '[', rest), so writing every chunk twice turns ESC[
 		// into ESC ESC [ [ and prints the rest of the sequence as literal text.
@@ -420,21 +424,21 @@ public sealed class KeyboardRoutingTests
 		var prevClient = AppServices.RexClientFactory;
 		var prevEngine = AppServices.TerminalEngineFactory;
 		var prevCanvas = AppServices.TerminalCanvasFactory;
-		var prevPaneEngine = AppServices.PaneTerminalEngineFactory;
-		var prevPaneCanvas = AppServices.PaneTerminalCanvasFactory;
+		var prevBlockEngine = AppServices.BlockTerminalEngineFactory;
+		var prevBlockCanvas = AppServices.BlockTerminalCanvasFactory;
 		AppServices.RexClientFactory = () => client;
 		AppServices.TerminalEngineFactory = () => engine;
 		AppServices.TerminalCanvasFactory = () => new NullCanvas();
-		AppServices.PaneTerminalEngineFactory = () => new RecordingEngine();
-		AppServices.PaneTerminalCanvasFactory = _ => new NullCanvas();
+		AppServices.BlockTerminalEngineFactory = () => new RecordingEngine();
+		AppServices.BlockTerminalCanvasFactory = _ => new NullCanvas();
 		try
 		{
 			using var controller = new SessionController(AppPreferences.Load());
 			await controller.ConnectAsync("unix:///test");
 			var layout = new RexSplitLayout(RexLayoutAxis.Horizontal,
-				new[] { new RexLayoutChild(1, new RexPaneLayout("block:b1")) });
+				new[] { new RexLayoutChild(1, new RexBlockLayout("block:b1")) });
 			var win = new RexWindowInfo("w1", "Window", "block:b1", Layout: layout,
-				Panes: new[] { new RexWindowPane("block:b1", "shell", null, null, null, null) });
+				Blocks: new[] { new RexWindowBlock("block:b1", "shell", null, null, null, null) });
 			client.RaiseView(new RexSessionInfo("S", null, new[] { win },
 				Array.Empty<RexSessionEntryInfo>(), "session:s1")
 			{ ActiveWindowId = "w1" });
@@ -447,7 +451,7 @@ public sealed class KeyboardRoutingTests
 			};
 			foreach (var chunk in chunks)
 			{
-				client.RaisePaneVt("block:b1", chunk);
+				client.RaiseBlockVt("block:b1", chunk);
 				client.RaiseLegacyVt(chunk);
 			}
 
@@ -460,13 +464,13 @@ public sealed class KeyboardRoutingTests
 			AppServices.RexClientFactory = prevClient;
 			AppServices.TerminalEngineFactory = prevEngine;
 			AppServices.TerminalCanvasFactory = prevCanvas;
-			AppServices.PaneTerminalEngineFactory = prevPaneEngine;
-			AppServices.PaneTerminalCanvasFactory = prevPaneCanvas;
+			AppServices.BlockTerminalEngineFactory = prevBlockEngine;
+			AppServices.BlockTerminalCanvasFactory = prevBlockCanvas;
 		}
 	}
 
 	[Fact]
-	public void Pane_selectAll_invokes_engine_and_copy_reads_engine_selection()
+	public void Block_selectAll_invokes_engine_and_copy_reads_engine_selection()
 	{
 		var client = new FakeClient();
 		var engine = new RecordingEngine();
@@ -479,7 +483,7 @@ public sealed class KeyboardRoutingTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 
 			root.Input.DispatchKey(Down(PhysicalKey.KeyA, KeyModifiers.Control | KeyModifiers.Shift));
@@ -489,7 +493,7 @@ public sealed class KeyboardRoutingTests
 			engine.SelectedText = "engine selection";
 			root.Input.DispatchKey(Down(PhysicalKey.KeyC, KeyModifiers.Control | KeyModifiers.Shift));
 			Assert.True(engine.GetSelectedTextCalls > 0,
-				"pane.copy must prefer the terminal engine selection over DOM selection");
+				"block.copy must prefer the terminal engine selection over DOM selection");
 		}
 		finally
 		{
@@ -552,7 +556,7 @@ public sealed class KeyboardRoutingTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 
 			root.Input.DispatchKey(Down(PhysicalKey.KeyF, KeyModifiers.Control | KeyModifiers.Shift));
@@ -588,3 +592,4 @@ public sealed class KeyboardRoutingTests
 		}
 	}
 }
+

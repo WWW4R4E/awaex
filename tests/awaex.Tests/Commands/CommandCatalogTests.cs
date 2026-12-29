@@ -45,8 +45,8 @@ public sealed class CommandCatalogTests : IDisposable
 		Assert.Equal("app.settings", ShortcutStore.Resolve("ctrl+,"));
 		Assert.Equal("tab.new", ShortcutStore.Resolve("ctrl+shift+t"));
 		Assert.Equal("session.new", ShortcutStore.Resolve("ctrl+shift+n"));
-		Assert.Equal("pane.splitRight", ShortcutStore.Resolve("ctrl+shift+d"));
-		Assert.Equal("pane.splitDown", ShortcutStore.Resolve("ctrl+shift+e"));
+		Assert.Equal("block.splitRight", ShortcutStore.Resolve("ctrl+shift+d"));
+		Assert.Equal("block.splitDown", ShortcutStore.Resolve("ctrl+shift+e"));
 		Assert.Equal("app.undoClose", ShortcutStore.Resolve("ctrl+shift+z"));
 		Assert.Null(ShortcutStore.Resolve("ctrl+c")); // plain Ctrl+letter belongs to the terminal
 	}
@@ -60,19 +60,19 @@ public sealed class CommandCatalogTests : IDisposable
 		Assert.Equal("tab.moveForward", ShortcutStore.Resolve("ctrl+shift+pagedown"));
 		Assert.Equal("session.next", ShortcutStore.Resolve("ctrl+alt+pagedown"));
 		Assert.Equal("session.previous", ShortcutStore.Resolve("ctrl+alt+pageup"));
-		Assert.Equal("pane.splitLeft", ShortcutStore.Resolve("ctrl+shift+left"));
-		Assert.Equal("pane.splitUp", ShortcutStore.Resolve("ctrl+shift+up"));
-		Assert.Equal("pane.splitBestFit", ShortcutStore.Resolve("ctrl+shift+enter"));
-		Assert.Equal("pane.focusNext", ShortcutStore.Resolve("ctrl+alt+]"));
-		Assert.Equal("pane.focusPrevious", ShortcutStore.Resolve("ctrl+alt+["));
-		Assert.Equal("pane.moveLeft", ShortcutStore.Resolve("ctrl+alt+shift+left"));
-		Assert.Equal("pane.scrollTop", ShortcutStore.Resolve("ctrl+shift+home"));
-		Assert.Equal("pane.scrollBottom", ShortcutStore.Resolve("ctrl+shift+end"));
-		Assert.Equal("pane.pageUp", ShortcutStore.Resolve("shift+pageup"));
-		Assert.Equal("pane.pageDown", ShortcutStore.Resolve("shift+pagedown"));
-		Assert.Equal("pane.selectAll", ShortcutStore.Resolve("ctrl+shift+a"));
+		Assert.Equal("block.splitLeft", ShortcutStore.Resolve("ctrl+shift+left"));
+		Assert.Equal("block.splitUp", ShortcutStore.Resolve("ctrl+shift+up"));
+		Assert.Equal("block.splitBestFit", ShortcutStore.Resolve("ctrl+shift+enter"));
+		Assert.Equal("block.focusNext", ShortcutStore.Resolve("ctrl+alt+]"));
+		Assert.Equal("block.focusPrevious", ShortcutStore.Resolve("ctrl+alt+["));
+		Assert.Equal("block.moveLeft", ShortcutStore.Resolve("ctrl+alt+shift+left"));
+		Assert.Equal("block.scrollTop", ShortcutStore.Resolve("ctrl+shift+home"));
+		Assert.Equal("block.scrollBottom", ShortcutStore.Resolve("ctrl+shift+end"));
+		Assert.Equal("block.pageUp", ShortcutStore.Resolve("shift+pageup"));
+		Assert.Equal("block.pageDown", ShortcutStore.Resolve("shift+pagedown"));
+		Assert.Equal("block.selectAll", ShortcutStore.Resolve("ctrl+shift+a"));
 		Assert.Equal("app.diagnostics", ShortcutStore.Resolve("ctrl+shift+,"));
-		Assert.Equal("pane.paste", ShortcutStore.Resolve("shift+insert"));
+		Assert.Equal("block.paste", ShortcutStore.Resolve("shift+insert"));
 	}
 
 	[Fact]
@@ -85,7 +85,7 @@ public sealed class CommandCatalogTests : IDisposable
 			{
 				if (!seen.TryGetValue(key, out var owner)) { seen[key] = c.Id; continue; }
 				// Only the documented shared close key (window.close) may share a chord.
-				Assert.True(c.Id == "pane.close" || owner == "pane.close",
+				Assert.True(c.Id == "block.close" || owner == "block.close",
 					$"Chord '{key}' is claimed by both '{owner}' and '{c.Id}'");
 			}
 		}

@@ -10,9 +10,9 @@ public sealed class WindowPresentationTests
 {
 	static RexWindowInfo Window(
 		string? title = null, string? cwd = null, string? process = null,
-		string? status = null, int panes = 1, string label = "Shell") =>
+		string? status = null, int blocks = 1, string label = "Shell") =>
 		new("window:1", label, "block:1", Title: title, Cwd: cwd, Process: process,
-			Status: status, BlockCount: panes);
+			Status: status, BlockCount: blocks);
 
 	[Fact]
 	public void Shell_at_prompt_uses_folder_name_and_parent_path()
@@ -69,9 +69,9 @@ public sealed class WindowPresentationTests
 		=> Assert.Equal(expected, WindowPresentation.ActivityTone(status));
 
 	[Fact]
-	public void PaneChips_are_stable_and_capped_at_three()
+	public void BlockChips_are_stable_and_capped_at_three()
 	{
-		var chips = WindowPresentation.PaneChips(Window(process: "opencode", panes: 5));
+		var chips = WindowPresentation.BlockChips(Window(process: "opencode", blocks: 5));
 		Assert.Equal(3, chips.Count);
 		Assert.Equal(chips.Count, chips.Select(c => c.Id).Distinct().Count());
 		Assert.Contains("opencode", chips.Select(c => c.Kind));

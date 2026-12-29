@@ -281,7 +281,8 @@ public static class ToastCenter
   {
     ToastKind.Blocked => ToastVariant.Warning,
     ToastKind.Error => ToastVariant.Error,
-    ToastKind.Working => ToastVariant.Loading,
+    // Loading 变体永不自动关闭；连接中提示同样需要有界存活，避免异常路径漏关后常驻。
+    ToastKind.Working => ToastVariant.Info,
     ToastKind.Done => ToastVariant.Success,
     ToastKind.Success => ToastVariant.Success,
     _ => ToastVariant.Info,

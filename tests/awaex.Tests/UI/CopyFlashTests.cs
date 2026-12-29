@@ -21,60 +21,60 @@ public sealed class CopyFlashTests
 	}
 
 	[Fact]
-	public async Task FlashSelection_targets_focused_pane_canvas()
+	public async Task FlashSelection_targets_focused_block_canvas()
 	{
 		var prevClient = AppServices.RexClientFactory;
 		var prevEngine = AppServices.TerminalEngineFactory;
 		var prevCanvas = AppServices.TerminalCanvasFactory;
-		var prevPaneEngine = AppServices.PaneTerminalEngineFactory;
-		var prevPaneCanvas = AppServices.PaneTerminalCanvasFactory;
+		var prevBlockEngine = AppServices.BlockTerminalEngineFactory;
+		var prevBlockCanvas = AppServices.BlockTerminalCanvasFactory;
 		try
 		{
 			var client = new KeyboardRoutingTests.FakeClient();
 			var primaryCanvas = new FlashingCanvas();
-			var paneCanvas = new FlashingCanvas();
+			var blockCanvas = new FlashingCanvas();
 			AppServices.RexClientFactory = () => client;
 			AppServices.TerminalEngineFactory = () => new KeyboardRoutingTests.RecordingEngine();
 			AppServices.TerminalCanvasFactory = () => primaryCanvas;
-			AppServices.PaneTerminalEngineFactory = () => new KeyboardRoutingTests.RecordingEngine();
-			AppServices.PaneTerminalCanvasFactory = _ => paneCanvas;
+			AppServices.BlockTerminalEngineFactory = () => new KeyboardRoutingTests.RecordingEngine();
+			AppServices.BlockTerminalCanvasFactory = _ => blockCanvas;
 
 			using var controller = new SessionController(AppPreferences.Load());
 			await controller.ConnectAsync("unix:///test");
 			const string b1 = "block:b1", b2 = "block:b2";
 			var layout = new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 			{
-				new RexLayoutChild(0.5, new RexPaneLayout(b1)),
-				new RexLayoutChild(0.5, new RexPaneLayout(b2)),
+				new RexLayoutChild(0.5, new RexBlockLayout(b1)),
+				new RexLayoutChild(0.5, new RexBlockLayout(b2)),
 			});
 			var win = new RexWindowInfo("w1", "Window", b1, Layout: layout,
-				Panes: new[]
+				Blocks: new[]
 				{
-					new RexWindowPane(b1, "shell", null, null, null, null),
-					new RexWindowPane(b2, "shell", null, null, null, null),
+					new RexWindowBlock(b1, "shell", null, null, null, null),
+					new RexWindowBlock(b2, "shell", null, null, null, null),
 				});
 			client.RaiseView(new RexSessionInfo("S", null, new[] { win },
 				Array.Empty<RexSessionEntryInfo>(), "session:s1")
 			{ ActiveWindowId = "w1" });
 			await controller.ResizeToViewport(800, 400);
 
-			await controller.FocusPaneAsync(b2);
+			await controller.FocusBlockAsync(b2);
 			controller.FlashSelection();
-			Assert.Equal(1, paneCanvas.FlashCalls);
+			Assert.Equal(1, blockCanvas.FlashCalls);
 			Assert.Equal(0, primaryCanvas.FlashCalls);
 
-			await controller.FocusPaneAsync(b1);
+			await controller.FocusBlockAsync(b1);
 			controller.FlashSelection();
 			Assert.Equal(1, primaryCanvas.FlashCalls);
-			Assert.Equal(1, paneCanvas.FlashCalls);
+			Assert.Equal(1, blockCanvas.FlashCalls);
 		}
 		finally
 		{
 			AppServices.RexClientFactory = prevClient;
 			AppServices.TerminalEngineFactory = prevEngine;
 			AppServices.TerminalCanvasFactory = prevCanvas;
-			AppServices.PaneTerminalEngineFactory = prevPaneEngine;
-			AppServices.PaneTerminalCanvasFactory = prevPaneCanvas;
+			AppServices.BlockTerminalEngineFactory = prevBlockEngine;
+			AppServices.BlockTerminalCanvasFactory = prevBlockCanvas;
 		}
 	}
 }

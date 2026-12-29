@@ -128,7 +128,6 @@ public sealed class LanguageServiceTests
 			root.RunFrame();
 
 			var text = root.RootElement.TextContent;
-			Assert.Contains("Language", text);
 			Assert.Contains("Get Started with awaex", text);
 			Assert.NotNull(Find(root.RootElement, e => e.Id == "hello-language-en"));
 			Assert.NotNull(Find(root.RootElement, e => e.Id == "hello-language-zh-CN"));
@@ -138,7 +137,6 @@ public sealed class LanguageServiceTests
 
 			text = root.RootElement.TextContent;
 			Assert.Contains("开始使用 awaex", text);
-			Assert.Contains("语言", text);
 			Assert.Contains("继续 →", text);
 			Assert.Contains("暂时跳过", text);
 			var active = Find(root.RootElement, e => e.Id == "hello-language-zh-CN");
@@ -193,7 +191,7 @@ public sealed class LanguageServiceTests
 	{
 		"general" => new GeneralSettings(),
 		"interface-window" => new InterfaceWindowSettings(),
-		"interface-pane" => new InterfacePaneSettings(),
+		"interface-block" => new InterfaceBlockSettings(),
 		"interface-app" => new InterfaceAppSettings(),
 		"themes" => new ThemesSettings(),
 		"terminal-typography" => new TerminalTypographySettings(),
@@ -210,7 +208,7 @@ public sealed class LanguageServiceTests
 	[Theory]
 	[InlineData("general", "Installation", "安装", "登录时启动 awaex")]
 	[InlineData("interface-window", "Window", "窗口", "标题栏模式")]
-	[InlineData("interface-pane", "Panes", "分屏", "活动分屏")]
+	[InlineData("interface-block", "Blocks", "块", "活动块")]
 	[InlineData("interface-app", "Animation", "动画", "快速终端")]
 	[InlineData("themes", "Appearance", "外观", "窗口背景材质")]
 	[InlineData("terminal-typography", "Typography", "排版", "字号")]

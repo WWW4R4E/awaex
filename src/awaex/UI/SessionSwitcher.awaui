@@ -1,38 +1,15 @@
 @namespace awaex.UI
-@using awaex.Commands
+@using System
+@using System.Collections.Generic
 
-@* 会话切换弹层：外壳、搜索、上下键 / Enter / Escape 交给 CommandPicker，数字键直选走 Root 级 PreviewKeyDown。 *@
-@{
-    var visible = Filter(Query);
-}
-<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Filter or create…" PanelClass="w-105 max-w-[calc(100%_-_32px)]" Filter="RowFilter" OnClose="@OnClose">
-    @foreach (var s in visible)
-    {
-        @* Value 用换行拼接 Label 与 Id，过滤时逐行匹配。 *@
-        <CommandItem @key="s.Id" Value="@(s.Label + "\n" + s.Id)" Class="@RowClass" OnSelect="_ => Select(s.Id)">
-            <text class="min-w-0 flex-1 truncate">@(s.Label ?? string.Empty)</text>
-            @if (IsCurrent(s.Id))
-            {
-                <Icon Document="@LucideIcons.Check" Size="16px" Class="shrink-0 text-muted-foreground" />
-            }
-        </CommandItem>
-    }
-    @if (visible.Count == 0)
-    {
-        <text class="block px-3 py-3.5 text-sm text-muted-foreground">@EmptyTextOf(Query)</text>
-    }
-    <CommandSeparator Class="mx-1 my-1.5 h-px bg-foreground/12" />
-    @* 末尾固定的 "New Session" 行：ForceMount 让它在任何过滤词下都保留。 *@
-    <CommandItem @key="@("awaex-switcher-new")" ForceMount="true" Class="@RowClass" OnSelect="_ => NewSession()">
-        <text class="min-w-0 flex-1 truncate">@NewSessionTitleOf(visible.Count, Query)</text>
-        @if (NewSessionShortcut.Length > 0)
-        {
-            <Kbd>@NewSessionShortcut</Kbd>
-        }
-    </CommandItem>
-</CommandPicker>
+@* 会话切换弹层：外壳、过滤、上下键 / Enter / Escape 交给 CommandPicker，数字键直选走 Root 级 PreviewKeyDown。 *@
+<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="Filter or create…"
+               Items="@BuildItems()" PanelClass="w-105 max-w-[calc(100%_-_32px)]"
+               EmptyText="@EmptyTextOf(Query)" OnSelect="Choose" OnClose="@OnClose" />
 
 @code {
+    const string NewSessionId = "awaex-switcher-new";
+
     public IReadOnlyList<RexSessionEntryInfo> Sessions { get; set; } = [];
 
     public string CurrentSessionId { get; set; } = string.Empty;
@@ -47,52 +24,20 @@
 
     [Computed] string NewSessionShortcut => ShortcutOf("session.new");
 
-    // 与命令面板同一套行高亮：悬停 / 键盘选中的行都用同一底色，覆盖 CommandItem 默认的 accent 选中态。
-    const string RowClass = "min-h-10 cursor-pointer gap-2.5 rounded-md px-3 py-2 hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-foreground/12 data-[selected=true]:font-semibold data-[selected=true]:text-popover-foreground";
-
-    // 作为 Command.Filter 使用：文本是 "Label\nId"，命中返回恒定正分，否则 -1（保持原顺序）。
-    static double RowFilter(string text, string search)
+    IReadOnlyList<PickerItem> BuildItems()
     {
-        var q = search.Trim();
-        if (q.Length == 0) return 1;
-        foreach (var line in text.Split('\n'))
-            if (line.Contains(q, StringComparison.OrdinalIgnoreCase) || IsSubsequence(q, line)) return 1;
-        return -1;
-    }
-
-    // 对 Label / Id 做不区分大小写的子串或按顺序子序列匹配。
-    IReadOnlyList<RexSessionEntryInfo> Filter(string? query)
-    {
-        var sessions = Sessions ?? [];
-        var q = query?.Trim() ?? string.Empty;
-        var result = new List<RexSessionEntryInfo>();
-        foreach (var s in sessions)
+        var items = new List<PickerItem>();
+        foreach (var s in Sessions ?? [])
         {
             if (s is null) continue;
-            if (q.Length == 0 || Matches(s, q)) result.Add(s);
+            var label = s.Label ?? string.Empty;
+            items.Add(new PickerItem(s.Id, label, FilterText: label + "\n" + s.Id, Checked: IsCurrent(s.Id)));
         }
-        return result;
-    }
-
-    static bool Matches(RexSessionEntryInfo s, string q)
-    {
-        var label = s.Label ?? string.Empty;
-        var id = s.Id ?? string.Empty;
-        return label.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || id.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || IsSubsequence(q, label)
-            || IsSubsequence(q, id);
-    }
-
-    static bool IsSubsequence(string q, string text)
-    {
-        int at = 0;
-        foreach (var ch in text)
-        {
-            if (at >= q.Length) return true;
-            if (char.ToLowerInvariant(ch) == char.ToLowerInvariant(q[at])) at++;
-        }
-        return at >= q.Length;
+        // 末尾固定的「新建会话」行：ForceMount 让它在任何过滤词下都保留。
+        items.Add(PickerItem.Separator("awaex-switcher-separator"));
+        items.Add(new PickerItem(NewSessionId, NewSessionTitleOf(VisibleSessionCount(), Query),
+            Keys: NewSessionShortcut.Length > 0 ? [NewSessionShortcut] : null, ForceMount: true));
+        return items;
     }
 
     static string ShortcutOf(string id)
@@ -115,33 +60,46 @@
         return q.Length == 0 ? "No sessions yet" : "No sessions match \"" + q + "\"";
     }
 
+    // 只数会话行，末尾的「新建会话」不参与「有没有可选会话」的判断。
+    int VisibleSessionCount()
+    {
+        var query = (Query ?? string.Empty).Trim();
+        if (query.Length == 0) return Sessions?.Count ?? 0;
+        int count = 0;
+        foreach (var s in Sessions ?? [])
+        {
+            if (s is null) continue;
+            if (PickerFilter.MatchesText((s.Label ?? string.Empty) + "\n" + s.Id, query)) count++;
+        }
+        return count;
+    }
+
     bool IsCurrent(string? id)
         => (id?.Length ?? 0) > 0
         && string.Equals(id ?? string.Empty, CurrentSessionId ?? string.Empty, StringComparison.Ordinal);
 
     void OnQueryChanged(string value) => Query = value;
 
-    void Select(string? id)
+    // 关闭由 CommandPicker 统一负责，这里只做选择本身。
+    void Choose(string id)
     {
-        var value = id ?? string.Empty;
-        if (value.Length == 0) return;
-        OnSelect?.Invoke(value);
-        OnClose?.Invoke();
+        if (string.Equals(id, NewSessionId, StringComparison.Ordinal))
+        {
+            OnNewSession?.Invoke();
+            return;
+        }
+        if (string.IsNullOrEmpty(id)) return;
+        OnSelect?.Invoke(id);
     }
 
-    void NewSession()
-    {
-        OnNewSession?.Invoke();
-        OnClose?.Invoke();
-    }
-
-    // 数字键按可见顺序直接选中：自定义 Filter 不重排，所以本地过滤结果与 Command 的显示顺序一致。
+    // 数字键按可见顺序直接选中：与 CommandPicker 共用同一套过滤规则，顺序不会漂移。
     void SelectByNumber(int number)
     {
-        var rows = Filter(Reactive.Untrack(() => Query));
+        var rows = PickerFilter.Navigable(BuildItems(), Reactive.Untrack(() => Query));
         var index = number - 1;
         if (index < 0 || index >= rows.Count) return;
-        Select(rows[index].Id);
+        Choose(rows[index].Id);
+        OnClose?.Invoke();
     }
 
     protected override void OnMount()
@@ -160,7 +118,7 @@
     // 已处理的按键一律吞掉，避免继续传给终端或全局快捷键。
     void OnKey(KeyEvent e)
     {
-        // Escape / 上下键 / Enter 分别由 CommandPicker 与 CommandInput 处理，这里只接数字键直选。
+        // Escape / 上下键 / Enter 由 CommandPicker 处理，这里只接数字键直选。
         if (e.PhysicalKey is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit9)
         {
             e.PreventDefault();

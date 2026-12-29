@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
 using AwAUI.UI;
 using awaex.Plugins;
 using awaex;
@@ -19,14 +21,16 @@ public sealed record RexTerminalGridSize(int Columns, int Rows, int CellWidthPx,
 
 public sealed record RexTerminalColors(string? Foreground, string? Background, string? Cursor, string? Scheme);
 
-/// <summary>窗口内的单个分屏（Rex block），供侧栏分屏标签展示。</summary>
-public sealed record RexWindowPane(
+/// <summary>窗口内的单个块（Rex block），供侧栏标签展示。</summary>
+public sealed record RexWindowBlock(
   string Id,
   string? Label,
   string? Process,
   string? Cwd,
   string? Title,
-  string? Status);
+  string? Status,
+  string? CreatorName = null,
+  string? Flavor = null);
 
 /// <summary>分屏方向：Horizontal 为左右（before 在左 / after 在右），Vertical 为上下（before 在上 / after 在下）。</summary>
 public enum RexLayoutAxis
@@ -36,13 +40,13 @@ public enum RexLayoutAxis
 }
 
 public abstract record RexLayoutNode;
-public sealed record RexPaneLayout(string BlockId) : RexLayoutNode;
+public sealed record RexBlockLayout(string BlockId) : RexLayoutNode;
 public sealed record RexLayoutChild(double Share, RexLayoutNode Node);
 public sealed record RexSplitLayout(
   RexLayoutAxis Axis,
   IReadOnlyList<RexLayoutChild> Children,
   string? SplitId = null) : RexLayoutNode;
-public sealed record RexFloatInfo(
+public sealed record RexLayerInfo(
   string? LayerId,
   string? BlockId,
   double X,
@@ -68,15 +72,16 @@ public sealed record RexWindowInfo(
   string? Process = null,
   IReadOnlyList<string>? AncestorProcesses = null,
   string? Status = null,
+  string? CreatorName = null,
   string? Flavor = null,
   string? HostId = null,
   int BlockCount = 0,
   bool IsRemote = false,
-  IReadOnlyList<RexWindowPane>? Panes = null,
+  IReadOnlyList<RexWindowBlock>? Blocks = null,
   RexLayoutNode? Layout = null,
   string? ZoomedBlockId = null,
   bool Zoomed = false,
-  IReadOnlyList<RexFloatInfo>? Floats = null,
+  IReadOnlyList<RexLayerInfo>? Layers = null,
   IReadOnlyList<RexProgramStatusRecord>? ProgramStatus = null);
 
 public sealed record RexHostInfo(
@@ -166,9 +171,17 @@ public sealed record TerminalFrame(
   IReadOnlyList<TerminalImage>? Images = null,
   IReadOnlyList<TerminalSelectionSpan>? Selection = null);
 
+// 切回后台设备时重建活动窗口数据流，让服务端重发 GHOSTSNP 快照而不是只补增量 VT。
+public interface IRexStreamRefresh
+{
+  Task RefreshActiveStreamsAsync(CancellationToken ct = default);
+}
+
 // 协议层与 UI 之间的会话控制与数据通道，由平台宿主注入实现。
 public interface IRexSessionClient : IAsyncDisposable
 {
+  // 当前 attach 的会话，供切 tab 前按协议判断是否需要 session.attach。
+  string? SessionId { get; }
   event Action<RexConnectionState, string>? StateChanged;
   event Action<string>? SessionTitleChanged;
   event Action<RexSessionInfo>? SessionViewChanged;
@@ -184,17 +197,17 @@ public interface IRexSessionClient : IAsyncDisposable
   /// <summary>OSC 7501 程序状态变化（对应某个 block 或窗口）。</summary>
   event Action<RexActivityState>? ActivityChanged;
 
-  // ── Per-pane terminal streams (multi-pane) ──
+  // ── Per-block terminal streams (multi-block) ──
   /// <summary>收到指定 block 的 GHOSTSNP 终端快照。</summary>
-  event Action<string, byte[]>? PaneSnapshotReceived;
+  event Action<string, byte[]>? BlockSnapshotReceived;
   /// <summary>收到指定 block 的实时 VT 字节流。</summary>
-  event Action<string, byte[]>? PaneVtDataReceived;
+  event Action<string, byte[]>? BlockVtDataReceived;
   /// <summary>收到指定 block 的网格尺寸 APC。</summary>
-  event Action<string, RexTerminalGridSize>? PaneGridSizeChanged;
+  event Action<string, RexTerminalGridSize>? BlockGridSizeChanged;
   /// <summary>收到指定 block 的主题颜色 APC。</summary>
-  event Action<string, RexTerminalColors>? PaneColorsChanged;
+  event Action<string, RexTerminalColors>? BlockColorsChanged;
   /// <summary>指定 block 的子进程退出。</summary>
-  event Action<string, int>? PaneChildExited;
+  event Action<string, int>? BlockChildExited;
 
   // 当前绑定终端数据流的 block，用于帧缓存。
   string? ActiveBlockId { get; }
@@ -244,8 +257,8 @@ public interface IRexSessionClient : IAsyncDisposable
 
   Task FocusDirectionAsync(string direction, CancellationToken ct = default);
 
-  // 对应 session.focus_next_pane / session.focus_previous_pane。
-  Task<bool> FocusNextPaneAsync(bool previous = false, CancellationToken ct = default);
+  // 对应 session.focus_next_block / session.focus_previous_block。
+  Task<bool> FocusNextBlockAsync(bool previous = false, CancellationToken ct = default);
 
   // 对应 block.close；undoable 为 true 时保留 block 供 client.undo_close 恢复。
   Task CloseBlockAsync(string blockId, bool undoable = true, CancellationToken ct = default);
@@ -259,8 +272,8 @@ public interface IRexSessionClient : IAsyncDisposable
   // 对应 session.focus_block：激活所属窗口并将输入路由到该 block。
   Task<bool> FocusBlockAsync(string blockId, CancellationToken ct = default);
 
-  // 对应 session.resize_pane。
-  Task<bool> ResizePaneAsync(string sessionId, string beforeBlockId, string afterBlockId, string direction, double ratio, CancellationToken ct = default);
+  // 对应 session.resize_block。
+  Task<bool> ResizeBlockAsync(string sessionId, string beforeBlockId, string afterBlockId, string direction, double ratio, CancellationToken ct = default);
 
   // 对应 session.zoom_block；zoom 为 null 时切换。
   Task<bool> ZoomBlockAsync(string? blockId = null, bool? zoom = null, CancellationToken ct = default);
@@ -274,7 +287,7 @@ public interface IRexSessionClient : IAsyncDisposable
   // 创建带一个 shell block 的浮动层，返回新 layer id。
   Task<string?> NewLayerAsync(double x, double y, double w, double h, string? flavor = null, bool focus = true, CancellationToken ct = default);
   // 把平铺 block 移入新浮动层，返回新 layer id。
-  Task<string?> FloatBlockAsync(string blockId, double x, double y, double w, double h, CancellationToken ct = default);
+  Task<string?> LayerBlockAsync(string blockId, double x, double y, double w, double h, CancellationToken ct = default);
   // 边界参数为窗口尺寸的比例值。
   Task<bool> ResizeLayerAsync(string layerId, double x, double y, double w, double h, CancellationToken ct = default);
   // focus 为 true 时在同一次变更里置顶并聚焦。
@@ -290,6 +303,8 @@ public interface IRexSessionClient : IAsyncDisposable
 
   // 重新读取 session.view 并发布补充后的窗口列表。
   Task RefreshViewAsync(CancellationToken ct = default);
+  // 新订阅者（如切换活动设备）接入时补发当前快照；客户端自身的去重缓存不会重复广播。
+  void PublishCurrentState();
 
   Task SendFocusAsync(bool focused, CancellationToken ct = default);
 
@@ -314,9 +329,11 @@ public interface IRexSessionClient : IAsyncDisposable
   Task<bool> PutHostAsync(string? id, string label, IReadOnlyList<string> endpoints, CancellationToken ct = default);
   Task<bool> RemoveHostAsync(string id, CancellationToken ct = default);
 
-  // ── Tabs / windows (multi-tab editing) ──
+  // ── Sessions / tabs / windows (multi-tab editing) ──
+  Task<bool> MoveSessionAsync(string sessionId, string? beforeSessionId, CancellationToken ct = default);
   Task<bool> RenameWindowAsync(string windowId, string label, CancellationToken ct = default);
   Task<bool> MoveWindowAsync(string windowId, string? beforeWindowId, CancellationToken ct = default);
+  Task<bool> MoveWindowAsync(string sessionId, string windowId, string? beforeWindowId, CancellationToken ct = default);
   Task<bool> CloseOtherWindowsAsync(string keepWindowId, CancellationToken ct = default);
 
   // ── OSC 7501 program status ──
@@ -411,12 +428,15 @@ public static class AppServices
   public static Func<ITerminalCanvas>? TerminalCanvasFactory { get; set; }
 
   /// <summary>
-  /// 每个分屏独立的终端引擎工厂；为 null 时回退到 TerminalEngineFactory。
-  /// 共用单引擎的宿主必须提供此工厂，才能正确渲染多个分屏。
+  /// 每个 block 独立的终端引擎工厂；为 null 时回退到 TerminalEngineFactory。
+  /// 共用单引擎的宿主必须提供此工厂，才能正确渲染多个 block。
   /// </summary>
-  public static Func<ITerminalEngine>? PaneTerminalEngineFactory { get; set; }
+  public static Func<ITerminalEngine>? BlockTerminalEngineFactory { get; set; }
 
-  public static Func<ITerminalEngine, ITerminalCanvas>? PaneTerminalCanvasFactory { get; set; }
+  public static Func<ITerminalEngine, ITerminalCanvas>? BlockTerminalCanvasFactory { get; set; }
+
+  // 宿主提供的 GHOSTSNP 完整性探测；为 null 时数据流层回退到 resize APC 边界。
+  public static Func<byte[], bool>? SnapshotCompleteProbe { get; set; }
 
   // 宿主系统提示音回调，名称取 "Bell"、"Loading"、"Attention"、"Error"、"Success"。
   public static Action<string>? PlayNotificationSound { get; set; }

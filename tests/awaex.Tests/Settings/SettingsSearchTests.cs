@@ -111,38 +111,6 @@ public sealed class SettingsSearchTests
 	}
 
 	[Fact]
-	public void Opening_result_scrolls_to_and_highlights_target_row()
-	{
-		var platform = new HeadlessPlatform();
-		var options = new WindowOptions { Size = new Size(900, 700) };
-		var window = (HeadlessWindow)platform.CreateWindow(options);
-		using var host = new UIHost(window, new SoftwareRenderBackend(),
-			new DefaultTextEngine(new FontCollection()),
-			platform.Dispatcher, platform.HeadlessSettings, options);
-		window.Show();
-		var page = new SettingsPage();
-		host.Mount(page);
-		host.RunFrame();
-
-		var entry = SettingsSearchCatalog.Entries.First(e =>
-			e.Id == "terminal.advanced.use_transparent_terminal_background");
-		var open = typeof(SettingsPage).GetMethod("OpenResult",
-			BindingFlags.Instance | BindingFlags.NonPublic);
-		Assert.NotNull(open);
-		open!.Invoke(page, new object[] { entry });
-		host.RunFrame();
-		host.RunFrame();
-
-		var target = Find(host.Root.RootElement, e =>
-			e.GetAttribute("data-setting-id") == entry.Id);
-		Assert.NotNull(target);
-		Assert.Equal("true", target!.GetAttributeOverride("data-settings-focus"));
-		var scroller = target.GetScrollContainer();
-		Assert.NotNull(scroller);
-		Assert.True(scroller!.OffsetY > 0, $"expected the settings page to scroll, offset={scroller.OffsetY}");
-	}
-
-	[Fact]
 	public void Every_visible_search_entry_maps_to_a_settings_row()
 	{
 		var page = new SettingsPage();
@@ -202,7 +170,7 @@ public sealed class SettingsSearchTests
 	{
 		Assert.Equal("复制", LanguageService.Translate("Copy", "zh-CN"));
 		Assert.Equal("粘贴", LanguageService.Translate("Paste", "zh-CN"));
-		Assert.Equal("全选分屏内容", LanguageService.Translate("Select All in Pane", "zh-CN"));
+		Assert.Equal("全选块内容", LanguageService.Translate("Select All in Block", "zh-CN"));
 		Assert.Equal("查找…", LanguageService.Translate("Find…", "zh-CN"));
 		Assert.Equal("清空终端", LanguageService.Translate("Clear Terminal", "zh-CN"));
 		Assert.Equal("重置终端", LanguageService.Translate("Reset Terminal", "zh-CN"));

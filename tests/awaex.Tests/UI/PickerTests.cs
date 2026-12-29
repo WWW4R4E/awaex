@@ -50,7 +50,7 @@ public sealed class PickerTests
 		root.Mount(switcher);
 		root.RunUntilIdle();
 
-		Assert.Contains("Second", SelectedValue(root));
+		Assert.Contains("w2", SelectedValue(root));
 	}
 
 	[Fact]
@@ -67,7 +67,7 @@ public sealed class PickerTests
 		root.Input.DispatchTextInput("zoom");
 		root.RunUntilIdle();
 
-		Assert.Contains("Zoom Pane", root.RootElement.TextContent);
+		Assert.Contains("Zoom Block", root.RootElement.TextContent);
 	}
 
 	[Fact]

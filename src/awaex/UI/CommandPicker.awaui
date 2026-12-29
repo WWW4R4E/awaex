@@ -1,63 +1,235 @@
 @namespace awaex.UI
-@using awaex.Commands
-@using awaex.I18n
+@using System
+@using System.Collections.Generic
 
-@* 命令面板 / 会话切换 / 标签切换共用的选择器浮层：外壳材质、搜索框、Command 过滤、快捷提示行与 Esc 关闭都由这里负责。 *@
+@* 命令面板 / 会话切换 / 标签切换 / 远程连接共用的选择器浮层。
+   输入框与候选列表都由 awaex 自己维护（不再使用 Shadcn CommandInput）：过滤、上下键导航、
+   回车提交都在这里处理，前置图标由调用方传入（例如远程连接用历史记录图标）。 *@
+@{
+    var rows = VisibleRows();
+    var activeRow = ActiveRowId;
+}
 <div class="flex flex-col p-3 @PanelClass @PopupSurface.SurfaceClass" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
-    @* 自定义 Filter 命中返回恒定正分，得分相同即保持原顺序，不按相关度重排。 *@
-    <Command ShouldFilter="true" VimBindings="false" Filter="@Filter" Class="@CommandClass">
-        <CommandInput Value="@Value" ValueChanged="OnValueChanged" Placeholder="@Placeholder" Ref="_searchInput" Class="mb-2" />
-        <CommandList Class="@ListClass">@Children</CommandList>
-    </Command>
-    <div class="flex items-center gap-2 border-t border-border px-1 pt-1.5 pb-0 text-xs text-muted-foreground">
-        <KbdGroup>
-            <Kbd>↑</Kbd>
-            <Kbd>↓</Kbd>
-        </KbdGroup>
-        <text>@T("Navigate")</text>
-        <KbdGroup>
-            <Kbd>↵</Kbd>
-        </KbdGroup>
-        <text>@T("Run")</text>
-        <KbdGroup>
-            <Kbd>Esc</Kbd>
-        </KbdGroup>
-        <text>@T("Close")</text>
-    </div>
+    <PickerInput Value="@CurrentText" ValueChanged="OnInput" Placeholder="@Placeholder" InputType="@InputType" LeadingIcon="@(LeadingIcon ?? LucideIcons.Search)" InputRef="_input" Class="mb-2" />
+    @if (ShowList)
+    {
+        @if (EmptyText.Length > 0 && !HasMatchedRows())
+        {
+            <div class="px-2 py-3 text-sm text-muted-foreground">@EmptyText</div>
+        }
+        @if (rows.Count > 0)
+        {
+            <div class="@ListClass" role="listbox">
+                @foreach (var row in rows)
+                {
+                    @if (row.Kind == PickerItemKind.Separator)
+                    {
+                        <div @key="row.Id" class="mx-1 my-1.5 h-px bg-foreground/12"></div>
+                    }
+                    else
+                    {
+                        bool selected = string.Equals(row.Id, activeRow, StringComparison.Ordinal);
+                        <div @key="row.Id" role="option" aria-selected="@(selected ? "true" : "false")" data-value="@row.Id"
+                             class="@RowClass(selected)" @onclick="() => Activate(row.Id)" @onpointermove="() => ActiveId = row.Id">
+                            @if (row.LeadingText is not null)
+                            {
+                                <text class="shrink-0 font-mono text-sm text-muted-foreground">@row.LeadingText</text>
+                            }
+                            @if (row.LeadingIcon is not null)
+                            {
+                                <Icon Document="@row.LeadingIcon" Size="14px" Class="shrink-0 text-muted-foreground" />
+                            }
+                            <div class="flex min-w-0 flex-1 flex-col">
+                                <text class="min-w-0 truncate text-sm">@row.Text</text>
+                                @if (!string.IsNullOrEmpty(row.Detail))
+                                {
+                                    <text class="min-w-0 truncate text-xs text-muted-foreground">@row.Detail</text>
+                                }
+                            </div>
+                            @if (!string.IsNullOrEmpty(row.Badge))
+                            {
+                                <text class="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">@row.Badge</text>
+                            }
+                            @if (row.Keys is not null && row.Keys.Count > 0)
+                            {
+                                <KbdGroup>
+                                    @foreach (var part in row.Keys)
+                                    {
+                                        <Kbd @key="row.Id + part">@part</Kbd>
+                                    }
+                                </KbdGroup>
+                            }
+                            @if (row.Checked)
+                            {
+                                <Icon Document="@LucideIcons.Check" Size="16px" Class="shrink-0 text-muted-foreground" />
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        }
+    }
+    @if (Footer is not null)
+    {
+        @Footer
+    }
+    else if (ShowShortcuts)
+    {
+        <div class="flex items-center gap-2 border-t border-border px-1 pt-1.5 pb-0 text-xs text-muted-foreground">
+            <KbdGroup>
+                <Kbd>↑</Kbd>
+                <Kbd>↓</Kbd>
+            </KbdGroup>
+            <text>@T("Navigate")</text>
+            <KbdGroup>
+                <Kbd>↵</Kbd>
+            </KbdGroup>
+            <text>@T("Run")</text>
+            <KbdGroup>
+                <Kbd>Esc</Kbd>
+            </KbdGroup>
+            <text>@T("Close")</text>
+        </div>
+    }
 </div>
 
 @code {
-    // 传 null 表示非受控：搜索状态留在 Command 内部，父组件不用读 Query，避免每次输入重建整份候选列表。
+    // 候选行由调用方提供；过滤与高亮都留在本组件，只重建过滤后的行，不重建输入框。
+    public IReadOnlyList<PickerItem> Items { get; set; } = [];
+    public Action<string>? OnSelect { get; set; }
+    public Action? OnClose { get; set; }
+    public string Placeholder { get; set; } = string.Empty;
+    // 传 null 表示非受控（查询串留在组件内部）；传值则由调用方维护（如口令模式下切换文本）。
     public string? Value { get; set; }
     public Action<string>? ValueChanged { get; set; }
-    public string Placeholder { get; set; } = string.Empty;
+    // 需要口令输入时由调用方传 "password"。
+    public string? InputType { get; set; }
+    // 传值替换放大镜（如远程连接用历史记录图标）；缺省沿用搜索语义。
+    public SvgDocument? LeadingIcon { get; set; }
+    // 自定义打分：命中返回正分，<=0 视为过滤掉；缺省按 FilterText 做子串 / 子序列匹配。
     public Func<string, string, double>? Filter { get; set; }
     public string PanelClass { get; set; } = "w-105 max-w-[calc(100%_-_32px)]";
-    public string ListClass { get; set; } = "flex flex-col gap-0.5";
-    public string CommandClass { get; set; } = "h-auto gap-1 bg-transparent";
-    public Action? OnClose { get; set; }
-    // 初始高亮行的 Value（如标签浮窗定位当前标签）；缺省为 null，Command 默认选中第一个可导航项。
+    public string ListClass { get; set; } = "flex max-h-80 flex-col gap-0.5 overflow-y-auto";
+    // 行样式追加项，缺省与命令面板一致。
+    public string RowClassName { get; set; } = string.Empty;
+    public string EmptyText { get; set; } = string.Empty;
+    // 纯输入场景（如远程连接串）不需要候选列表与快捷键提示行，回车走 OnSubmit。
+    public bool ShowList { get; set; } = true;
+    // 纯输入场景（如远程连接）：未用方向键选中候选时回车提交输入，选中后才激活候选。
+    public bool EnterSubmitsInput { get; set; }
+    public bool ShowShortcuts { get; set; } = true;
+    public NodeList? Footer { get; set; }
+    public Action<string>? OnSubmit { get; set; }
+    // 初始高亮行的 Id（如标签浮窗定位当前标签）；缺省高亮第一条可导航行。
     public string? DefaultValue { get; set; }
-    public NodeList? Children { get; set; }
 
     [State] string _language = LanguageService.Current;
+    [State] string _text = string.Empty;
+    [State] string _activeId = string.Empty;
 
-    readonly Ref<Element> _searchInput = new();
+    readonly Ref<Element> _input = new();
 
     string T(string source) => LanguageService.Translate(source, Language);
 
-    void OnValueChanged(string? value) => ValueChanged?.Invoke(value ?? string.Empty);
+    string CurrentText => Value ?? Text;
+
+    void OnInput(string value)
+    {
+        var text = value ?? string.Empty;
+        Text = text;
+        ActiveId = string.Empty;
+        ValueChanged?.Invoke(text);
+    }
+
+    string RowClass(bool selected) => RowBase + (selected ? RowActive : RowIdle) + RowClassName;
+
+    string ActiveRowId
+    {
+        get
+        {
+            var rows = Navigable();
+            if (rows.Count == 0) return string.Empty;
+            var active = ActiveId;
+            if (active.Length > 0)
+            {
+                foreach (var row in rows)
+                    if (string.Equals(row.Id, active, StringComparison.Ordinal)) return active;
+            }
+            return rows[0].Id;
+        }
+    }
+
+    List<PickerItem> VisibleRows()
+    {
+        var query = (CurrentText ?? string.Empty).Trim();
+        var list = new List<PickerItem>(Items.Count);
+        foreach (var item in Items)
+        {
+            if (item.Kind == PickerItemKind.Separator)
+            {
+                if (list.Count > 0 && list[list.Count - 1].Kind != PickerItemKind.Separator) list.Add(item);
+                continue;
+            }
+            if (item.ForceMount || query.Length == 0 || Matches(item, query)) list.Add(item);
+        }
+        while (list.Count > 0 && list[list.Count - 1].Kind == PickerItemKind.Separator) list.RemoveAt(list.Count - 1);
+        return list;
+    }
+
+    List<PickerItem> Navigable()
+    {
+        var rows = VisibleRows();
+        var list = new List<PickerItem>(rows.Count);
+        foreach (var row in rows)
+            if (row.Kind == PickerItemKind.Row) list.Add(row);
+        return list;
+    }
+
+    bool HasMatchedRows()
+    {
+        var query = (CurrentText ?? string.Empty).Trim();
+        if (query.Length == 0) return true;
+        foreach (var item in Items)
+        {
+            if (item.Kind != PickerItemKind.Row || item.ForceMount) continue;
+            if (Matches(item, query)) return true;
+        }
+        return false;
+    }
+
+    bool Matches(PickerItem item, string query)
+    {
+        var text = item.FilterText ?? item.Text;
+        if (Filter is not null) return Filter(text, query) > 0;
+        return PickerFilter.MatchesText(text, query);
+    }
+
+    void Move(int delta)
+    {
+        var rows = Navigable();
+        if (rows.Count == 0) return;
+        string current = ActiveRowId;
+        int index = 0;
+        for (int i = 0; i < rows.Count; i++)
+            if (string.Equals(rows[i].Id, current, StringComparison.Ordinal)) { index = i; break; }
+        int next = (index + delta) % rows.Count;
+        if (next < 0) next += rows.Count;
+        ActiveId = rows[next].Id;
+    }
+
+    void Activate(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return;
+        OnSelect?.Invoke(id);
+        OnClose?.Invoke();
+    }
 
     protected override void OnMount()
     {
         base.OnMount();
+        if (!string.IsNullOrEmpty(DefaultValue)) ActiveId = DefaultValue!;
         if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
-        // 挂载帧提交后，Command 会按首帧状态把高亮初始化到第一项；这里在下一帧再改一次。
-        Root?.RequestAfterLayout(() =>
-        {
-            _searchInput.Current?.Focus();
-            if (!string.IsNullOrEmpty(DefaultValue)) SelectValue(DefaultValue!, 0);
-        });
+        Root?.RequestAfterLayout(() => _input.Current?.Focus());
     }
 
     protected override void OnUnmount()
@@ -66,60 +238,40 @@
         base.OnUnmount();
     }
 
-    // 把已激活项换成 DefaultValue 对应的行。Command 自身不暴露选中项接口，方向键是它唯一的键盘导航，
-    // 且 CommandInput 的 ArrowDown 每次只移动一格，所以逐格前进；每次派发后等下一帧确认状态。
-    void SelectValue(string value, int attempt)
-    {
-        var root = Root;
-        if (root is null || attempt > 64) return;
-        if (ActiveValue(root) == value) return;
-        if (!PressArrow(root)) return;
-        // 方向键只改 State，下一次帧提交后才反映到 DOM；不能在帧回调里再调 RunFrame，所以排到下一帧。
-        root.RequestAfterLayout(() => SelectValue(value, attempt + 1));
-    }
-
-    static Element? FindSelected(Element element)
-    {
-        foreach (var child in element.ElementChildren)
-        {
-            if (child.GetAttribute("aria-selected") == "true" && child.GetAttribute("data-value") is not null)
-                return child;
-            var found = FindSelected(child);
-            if (found is not null) return found;
-        }
-        return element.GetAttribute("aria-selected") == "true" && element.GetAttribute("data-value") is not null
-            ? element : null;
-    }
-
-    static string ActiveValue(UIRoot root)
-    {
-        var found = FindSelected(root.RootElement);
-        return found?.GetAttribute("data-value") ?? string.Empty;
-    }
-
-    // 走 Root 的输入队列：和真实按键一样经过 Root.Input，保证 CommandInput 收到。
-    static bool PressArrow(UIRoot root)
-    {
-        try
-        {
-            root.Input.DispatchKey(new RawKeyEvent(
-                RawKeyEventType.Down, PhysicalKey.ArrowDown, KeyModifiers.None, false, 0, TimeSpan.Zero,
-                "ArrowDown"));
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    // 上下键 / Enter 留给 CommandInput 自己处理，这里只接管 Esc 关闭浮层。
     void OnKey(KeyEvent e)
     {
-        if (e.PhysicalKey != PhysicalKey.Escape
-            && !string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase)) return;
+        bool Is(PhysicalKey key, string name) =>
+            e.PhysicalKey == key || string.Equals(e.Key, name, StringComparison.OrdinalIgnoreCase);
+
+        if (Is(PhysicalKey.Escape, "escape"))
+        {
+            e.PreventDefault();
+            e.StopPropagation();
+            OnClose?.Invoke();
+            return;
+        }
+        if (ShowList && Is(PhysicalKey.ArrowDown, "arrowdown"))
+        {
+            e.PreventDefault();
+            e.StopPropagation();
+            Move(1);
+            return;
+        }
+        if (ShowList && Is(PhysicalKey.ArrowUp, "arrowup"))
+        {
+            e.PreventDefault();
+            e.StopPropagation();
+            Move(-1);
+            return;
+        }
+        if (!Is(PhysicalKey.Enter, "enter") && !Is(PhysicalKey.NumpadEnter, "enter")) return;
         e.PreventDefault();
         e.StopPropagation();
-        OnClose?.Invoke();
+        if (ShowList && OnSelect is not null && (!EnterSubmitsInput || ActiveId.Length > 0)) Activate(ActiveRowId);
+        else OnSubmit?.Invoke(CurrentText ?? string.Empty);
     }
+
+    const string RowBase = "flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left";
+    const string RowIdle = "";
+    const string RowActive = " bg-foreground/12 text-popover-foreground";
 }

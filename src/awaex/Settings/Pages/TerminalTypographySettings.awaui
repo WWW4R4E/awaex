@@ -124,10 +124,10 @@
                 <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.cursor_style")" data-setting-id="terminal.cursor.cursor_style">
                     <Select Value="@CursorStyle" ValueChanged="SetCursorStyle">
                         <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Block")" />
+                            <SelectValue Placeholder="@T("Block Cursor")" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem Value="Block">@T("Block")</SelectItem>
+                            <SelectItem Value="Block">@T("Block Cursor")</SelectItem>
                             <SelectItem Value="Beam">@T("Beam")</SelectItem>
                             <SelectItem Value="Underline">@T("Underline")</SelectItem>
                         </SelectContent>

@@ -185,7 +185,8 @@ public sealed class RexControlClient : IAsyncDisposable
   private async Task ConnectOnceAsync(CancellationToken ct)
   {
     using var handshakeCts = CancellationTokenSource.CreateLinkedTokenSource(ct, _shutdown.Token);
-    handshakeCts.CancelAfter(TimeSpan.FromSeconds(10));
+    // 远程 SSH 隧道要经历认证、端口转发与 WebSocket 握手，10 秒容易误报超时。
+    handshakeCts.CancelAfter(TimeSpan.FromSeconds(30));
 
     var transport = new RexTransport();
     await transport.ConnectAsync(_endpoint!, "/api/control", RexJson.ControlProtocol, handshakeCts.Token)
@@ -220,7 +221,7 @@ public sealed class RexControlClient : IAsyncDisposable
       if (welcome.Limits is null || welcome.Limits.MaxMessageBytes < 65536)
         throw new RexProtocolException("protocol_error", "Server message limit is too small.", 1002);
       if (welcome.ApiRevision is > RexJson.ApiRevision)
-        throw new RexProtocolException("revision_too_low", "Server API revision is newer than client.", 400);
+        throw new RexProtocolException("revision_too_low", awaex.I18n.LanguageService.T("error.protocol.revision"), 400);
 
       // Keep newest reconnect token in memory only; never write it to logs/events.
       _reconnectToken = welcome.Client?.ReconnectToken ?? _reconnectToken;

@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using awaex.Platform.Updates;
+using awaex.UI.ViewModels;
 using awaex.Windowing;
 
 namespace awaex.UI;
@@ -9,18 +9,33 @@ public sealed partial class MainPage : INativeMenuTarget
 {
   NativeAppMenuBar.Entry? _nativeMenuEntry;
 
+  static MainViewModel? Vm => AppComposition.Main;
+  static RexAppService Server => AppComposition.RexApp;
+
   NativeMenuState INativeMenuTarget.MenuState => new(
-    Windows,
-    Sessions,
-    ActiveWindowId,
-    CurrentSessionId,
-    DescribeChord,
+    Server.Windows,
+    Server.Sessions,
+    Server.ActiveWindowId,
+    Server.CurrentSessionId,
+    UiPresentation.DescribeChord,
     UpdateService.HasUpdate);
 
-  void INativeMenuTarget.RunMenuCommand(string id) => RunMenuCommand(id);
-  void INativeMenuTarget.SelectWindow(string id) => SelectActivityWindow(id);
-  void INativeMenuTarget.SelectSession(string id) => SelectSession(id);
-  void INativeMenuTarget.CheckForUpdates() => CheckUpdatesFromAbout();
+  void INativeMenuTarget.RunMenuCommand(string id)
+  {
+    if (Vm is null) return;
+    if (!Vm.ExecuteCommand(id)) Vm.RunMenuActionAsync(id);
+  }
+  void INativeMenuTarget.SelectWindow(string id)
+  {
+    Vm?.Shell.CloseActivityCommand.Execute(null);
+    Vm?.Hosts.SelectWindowCommand.Execute(id);
+  }
+  void INativeMenuTarget.SelectSession(string id)
+  {
+    Vm?.Shell.CloseSessionSwitcherCommand.Execute(null);
+    Vm?.Hosts.SelectSessionCommand.Execute(id);
+  }
+  void INativeMenuTarget.CheckForUpdates() => Vm?.Shell.CheckUpdatesFromAbout();
   void INativeMenuTarget.DownloadUpdate() => _ = UpdateBridge.DownloadUpdate?.Invoke();
 
   void AttachNativeMenuBar()

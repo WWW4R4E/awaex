@@ -1,0 +1,944 @@
+@namespace awaex.UI
+@using AwAUI.Platform
+@using awaex.UI.ViewModels
+@inject MainViewModel VM
+
+<ContextMenu Open="@ContextMenuOpen.Value" OnOpenChange="VM.Shell.OnContextMenuOpenChange">
+    <ContextMenuTrigger AsChild="true" Class="select-text">
+        <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host" @ref="TerminalHostRef" tabindex="0" @onpointerdown="OnTerminalPointerDown" @onwheel="OnWheel">
+            @if (WelcomeSelected.Value)
+            {
+                <div class="absolute inset-[0] z-[30] overflow-y-auto overscroll-contain bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent awaex-hello-host">
+                    <HelloPage OnFinish="FinishHello" OnOpenSettings="OpenSettings" />
+                </div>
+            }
+            else
+            {
+                @if (Blocks.Value.Count > 0)
+                {
+                    @foreach (var p in Blocks.Value)
+                    {
+                        <div @key="p.BlockId" id="awaex-block-@p.BlockId" class="@UiPresentation.BlockClass(p, ComposeBlockId.Value, Blocks.Value.Count)" style="@UiPresentation.BlockStyle(p)" @onpointerenter="() => OnBlockPointerEnter(p.BlockId)" @onpointerdown="OnBlockPointerDown" @onpointermove="OnBlockPointerMove" @onpointerup="OnBlockPointerUp" @onpointercancel="OnBlockPointerCancel">
+                            @if (p.Layer is not null)
+                            {
+                                <div id="awaex-layer-header-@p.BlockId" class="absolute top-0 right-0 left-0 z-[2] box-border flex h-[22px] w-auto cursor-grab touch-none items-center justify-between gap-[6px] border-b border-border bg-card p-[0_6px] text-foreground select-none active:cursor-grabbing awaex-layer-header" @onpointerdown="OnLayerHeaderPointerDown" @onpointermove="OnLayerHeaderPointerMove" @onpointerup="OnLayerHeaderPointerUp" @onpointercancel="OnLayerHeaderPointerCancel">
+                                    <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap awaex-layer-title">@UiPresentation.LayerTitle(p)</text>
+                                    <div class="flex shrink-0 items-center gap-[2px]">
+                                        <Button Id="awaex-layer-min-@p.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointer" @onclick="OnLayerMinimizeClick" aria-label="最小化"><Icon Document="@LucideIcons.Minus" Size="12px" /></Button>
+                                        <Button Id="awaex-layer-close-@p.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointer" @onclick="OnLayerCloseClick" aria-label="关闭"><Icon Document="@LucideIcons.X" Size="12px" /></Button>
+                                    </div>
+                                </div>
+                                <div class="absolute top-[22px] right-0 bottom-0 left-0 h-auto w-auto overflow-hidden awaex-layer-body">
+                                    @(p.Canvas.Element)
+                                    @if (ShowBlockError.Value && p.IsFocused) { <BlockErrorBanner Message="@StatusMessage.Value" OnRetry="Reconnect" OnDismiss="DismissBlockError" /> }
+                                    @if (ComposeBlockId.Value == p.BlockId)
+                                    {
+                                        <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-block-compose-host">
+                                            <BlockComposeBox Text="@ComposeText.Value" BlockWidth="@p.Rect.W" Attachments="@ComposeAttachments.Value" OnTextChanged="OnComposeTextChanged" OnAttachmentsChanged="OnComposeAttachmentsChanged" OnSend="VM.Workspace.OnComposeSend" />
+                                        </div>
+                                    }
+                                </div>
+                                <div id="awaex-layer-grip-@p.BlockId" class="absolute right-0 bottom-0 z-[3] h-[14px] w-[14px] cursor-nwse-resize touch-none bg-[linear-gradient(135deg,transparent_50%,var(--muted-foreground)_50%,var(--muted-foreground)_62%,transparent_62%,transparent_75%,var(--muted-foreground)_75%,var(--muted-foreground)_87%,transparent_87%)] awaex-layer-resize-grip" @onpointerdown="OnLayerGripPointerDown" @onpointermove="OnLayerResizePointerMove" @onpointerup="OnLayerResizePointerUp" @onpointercancel="OnLayerResizePointerCancel"></div>
+                            }
+                            else
+                            {
+                                @(p.Canvas.Element)
+                                @if (UiPresentation.TiledCount(Blocks.Value) > 1)
+                                {
+                                    <div id="awaex-block-handle-@p.BlockId" class="absolute top-[2px] right-[2px] z-[5] h-[18px] w-[18px] cursor-grab touch-none rounded-[4px] bg-[#7f7f7f]/18 bg-[radial-gradient(rgba(160,160,160,0.9)_1px,transparent_1px)] bg-[length:5px_5px] opacity-55 hover:bg-[#7f7f7f]/32 hover:opacity-100 awaex-block-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel"></div>
+                                }
+                                @if (ShowBlockError.Value && p.IsFocused) { <BlockErrorBanner Message="@StatusMessage.Value" OnRetry="Reconnect" OnDismiss="DismissBlockError" /> }
+                                @if (ComposeBlockId.Value == p.BlockId)
+                                {
+                                    <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-block-compose-host">
+                                        <BlockComposeBox Text="@ComposeText.Value" BlockWidth="@p.Rect.W" Attachments="@ComposeAttachments.Value" OnTextChanged="OnComposeTextChanged" OnAttachmentsChanged="OnComposeAttachmentsChanged" OnSend="VM.Workspace.OnComposeSend" />
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                    @foreach (var d in Dividers.Value)
+                    {
+                      <div @key="@(string.Join(".", d.Path))" id="awaex-divider-@(string.Join(".", d.Path))" class="@UiPresentation.DividerClass(d)" style="@UiPresentation.DividerStyle(d)" @onpointerdown="OnDividerPointerDown" @onpointermove="OnDividerPointerMove" @onpointerup="OnDividerPointerUp" @onpointercancel="OnDividerPointerCancel"></div>
+                    }
+                }
+                else if (CanvasReady.Value)
+                {
+                    <div class="absolute overflow-hidden awaex-terminal-block" style="left:0;top:0;width:100%;height:100%;"></div>
+                }
+
+                <div @ref="DragGuideRef" class="pointer-events-none absolute z-[210] hidden bg-ring"></div>
+                <div @ref="DockGuideRef" class="pointer-events-none absolute z-[220] box-border hidden border border-ring bg-ring/28"></div>
+
+                @foreach (var f in Layers.Value)
+                {
+                    if (f.Minimized && !string.IsNullOrEmpty(f.BlockId))
+                    {
+                        <div @key="f.LayerId" class="absolute top-[6px] right-[6px] z-[230] flex max-w-55 items-center gap-1 rounded-md border border-border bg-card px-1.5 py-1 text-foreground shadow-[0_4px_12px_rgba(0,_0,_0,_0.25)] awaex-layer-minimized-chip">
+                            <text class="min-w-0 overflow-hidden text-xs leading-4 text-ellipsis whitespace-nowrap">@UiPresentation.LayerLabel(f)</text>
+                            <Button Id="awaex-layer-restore-@f.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnLayerRestoreClick"><Icon Document="@LucideIcons.Copy" Size="12px" /></Button>
+                            <Button Id="awaex-layer-close-@f.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnLayerCloseClick"><Icon Document="@LucideIcons.X" Size="12px" /></Button>
+                        </div>
+                    }
+                }
+
+                @if (FindOpen.Value)
+                {
+                    <div class="absolute top-2 right-3 z-[6] awaex-findbar-host">
+                        <FindBar Query="@FindQuery.Value" Total="@FindTotal.Value" Selected="@FindSelected.Value" Regex="@FindRegex.Value" CaseSensitive="@FindCaseSensitive.Value" QueryChanged="OnFindQueryChanged" Next="FindNext" Previous="FindPrevious" Close="CloseFind" RegexChanged="OnFindRegexChanged" CaseSensitiveChanged="OnFindCaseSensitiveChanged" />
+                    </div>
+                }
+            }
+        </div>
+    </ContextMenuTrigger>
+    <ContextMenuContent ZOrder="70" Class="min-w-55 flex-col flex gap-0.5 p-1.5 @PopupSurface.MenuClass awaex-context-menu">
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.copy"))"><text>Copy</text><ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("block.copy")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.paste"))"><text>Paste</text><ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("block.paste")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.selectAll"))"><text>Select All</text><ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("block.selectAll")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuSeparator Class="mx-1 my-1" />
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("find.find"))"><text>Find…</text><ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("find.find")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuSeparator Class="mx-1 my-1" />
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.clear"))"><text>Clear Terminal</text></ContextMenuItem>
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.reset"))"><text>Reset Terminal</text></ContextMenuItem>
+    </ContextMenuContent>
+</ContextMenu>
+
+@code {
+    public const string TerminalHostKey = "awaex-terminal-host focus:outline-none";
+    void StopPointer(PointerEvent e) => e.StopPropagation();
+    void RunContextCommand(string id)
+    {
+        VM.Shell.CloseContextMenuCommand.Execute(null);
+        VM.ExecuteCommand(id);
+    }
+
+    readonly ViewModelBindings _bindings = new();
+
+    // 共享状态投影：模板与交互逻辑读取 ViewModel 的响应式 State<T>。
+    State<IReadOnlyList<TerminalBlock>> Blocks => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.Blocks), () => VM.Workspace.Blocks);
+    State<IReadOnlyList<DividerRect>> Dividers => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.Dividers), () => VM.Workspace.Dividers);
+    State<IReadOnlyList<RexLayerInfo>> Layers => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.Layers), () => VM.Workspace.Layers);
+    State<string> FocusedBlockId => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FocusedBlockId), () => VM.Workspace.FocusedBlockId);
+    State<bool> ShowBlockError => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.ShowBlockError), () => VM.Workspace.ShowBlockError);
+    State<bool> CanvasReady => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.CanvasReady), () => VM.Workspace.CanvasReady);
+    State<CommonSettings.TerminalOptions> TerminalOptions => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.TerminalOptions), () => VM.Workspace.TerminalOptions);
+    State<string> ComposeBlockId => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.ComposeBlockId), () => VM.Workspace.ComposeBlockId);
+    State<string> ComposeText => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.ComposeText), () => VM.Workspace.ComposeText);
+    State<IReadOnlyList<ComposeAttachment>> ComposeAttachments => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.ComposeAttachments), () => VM.Workspace.ComposeAttachments);
+    State<bool> FindOpen => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindOpen), () => VM.Workspace.FindOpen);
+    State<string> FindQuery => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindQuery), () => VM.Workspace.FindQuery);
+    State<int> FindTotal => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindTotal), () => VM.Workspace.FindTotal);
+    State<int> FindSelected => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindSelected), () => VM.Workspace.FindSelected);
+    State<bool> FindRegex => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindRegex), () => VM.Workspace.FindRegex);
+    State<bool> FindCaseSensitive => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindCaseSensitive), () => VM.Workspace.FindCaseSensitive);
+
+    State<string> StatusMessage => _bindings.For(VM.Shell, nameof(ShellViewModel.StatusMessage), () => VM.Shell.StatusMessage);
+    State<bool> WelcomeSelected => _bindings.For(VM.Shell, nameof(ShellViewModel.WelcomeSelected), () => VM.Shell.WelcomeSelected);
+    State<bool> ContextMenuOpen => _bindings.For(VM.Shell, nameof(ShellViewModel.ContextMenuOpen), () => VM.Shell.ContextMenuOpen);
+
+    // Refs
+    public Ref<Element> TerminalHostRef { get; set; } = new();
+    public Ref<Element> DragGuideRef { get; set; } = new();
+    public Ref<Element> DockGuideRef { get; set; } = new();
+
+    void OnTerminalPointerDown(PointerEvent e)
+    {
+        if (Reactive.Untrack(() => ComposeBlockId.Value).Length > 0) VM.Workspace.CloseComposeCommand.Execute(null);
+        if (Reactive.Untrack(() => WelcomeSelected.Value)) return;
+        VM.Shell.ActionHint = string.Empty;
+        e.CurrentTarget?.Focus();
+        TerminalHostRef.Current?.Focus();
+        _ = Controller?.SendFocusAsync(true);
+    }
+
+    void OnFindQueryChanged(string query) => VM.Workspace.OnFindQueryChangedCommand.Execute(query);
+    void OnFindRegexChanged(bool regex) => VM.Workspace.OnFindRegexChangedCommand.Execute(regex);
+    void OnFindCaseSensitiveChanged(bool sensitive) => VM.Workspace.OnFindCaseSensitiveChangedCommand.Execute(sensitive);
+    void FindNext() => VM.Workspace.FindNextCommand.Execute(null);
+    void FindPrevious() => VM.Workspace.FindPreviousCommand.Execute(null);
+    void CloseFind() => VM.Workspace.CloseFindCommand.Execute(null);
+    void OnComposeTextChanged(string text) => VM.Workspace.OnComposeTextChangedCommand.Execute(text);
+    void OnComposeAttachmentsChanged(IReadOnlyList<ComposeAttachment> items) => VM.Workspace.OnComposeAttachmentsChangedCommand.Execute(items);
+
+    void Reconnect() => _ = VM.Server.ReconnectAsync();
+    void DismissBlockError() => VM.Server.DismissedBlockError = Reactive.Untrack(() => StatusMessage.Value);
+    void OpenSettings() => VM.OpenSettings(string.Empty);
+
+    void FinishHello()
+    {
+        bool leavingOnboarding = Reactive.Untrack(() => VM.Shell.ShowHello);
+        HelloPage.MarkCompleted();
+        VM.Shell.ShowHello = false;
+        VM.Shell.WelcomeSelected = false;
+        if (leavingOnboarding) _ = VM.Server.ConnectWithAutoStartAsync(Reactive.Untrack(() => VM.Server.Endpoint));
+    }
+
+    protected override void OnUnmount()
+    {
+        _bindings.Dispose();
+        base.OnUnmount();
+    }
+
+    // 终端交互状态
+    DividerRect? _dragDivider;
+    double _dragStart;
+    double[]? _dragShares;
+
+    string? _dockDragBlockId;
+    string? _dockTargetBlockId;
+    string? _dockZone;
+
+    string? _floatDragLayerId;
+    string? _floatDragBlockId;
+    string? _floatDragMode;
+    double _floatDragStartX;
+    double _floatDragStartY;
+    double _floatDragOrigX, _floatDragOrigY, _floatDragOrigW, _floatDragOrigH;
+    double _floatDragCurX, _floatDragCurY, _floatDragCurW, _floatDragCurH;
+    double _floatDragViewportW = 1, _floatDragViewportH = 1;
+    List<(Element Element, BlockRect Rect)>? _floatDragElements;
+    List<Element>? _floatOverrideElements;
+
+    string? _selectionBlockId;
+    long _selectionPointerId;
+    int _selectionAnchorRow;
+    int _selectionAnchorCol;
+    int _selectionLastRow = -1;
+    int _selectionLastCol = -1;
+    bool _selectionMoved;
+
+    string? _terminalMouseBlockId;
+    long _terminalMousePointerId;
+    string? _terminalMouseButton;
+
+    SessionController? Controller => VM.Server.Controller;
+
+    const string BlockIdPrefix = "awaex-block-";
+    const string DividerIdPrefix = "awaex-divider-";
+    const string BlockHandleIdPrefix = "awaex-block-handle-";
+    const string LayerHeaderIdPrefix = "awaex-layer-header-";
+    const string LayerGripIdPrefix = "awaex-layer-grip-";
+    const string LayerMinIdPrefix = "awaex-layer-min-";
+    const string LayerCloseIdPrefix = "awaex-layer-close-";
+    const string LayerRestoreIdPrefix = "awaex-layer-restore-";
+
+    static string BlockElementId(string blockId) => BlockIdPrefix + blockId;
+
+    static string? StripIdPrefix(string? id, string prefix) =>
+        id is not null && id.StartsWith(prefix, StringComparison.Ordinal)
+        ? id.Substring(prefix.Length)
+        : null;
+
+    static string? BlockIdFromElementId(string? id) => StripIdPrefix(id, BlockIdPrefix);
+
+    DividerRect? FindDivider(string? elementId)
+    {
+        if (elementId is null || !elementId.StartsWith(DividerIdPrefix, StringComparison.Ordinal)) return null;
+        var key = elementId.Substring(DividerIdPrefix.Length);
+        foreach (var d in Reactive.Untrack(() => Dividers.Value))
+            if (UiPresentation.DividerKey(d) == key) return d;
+        return null;
+    }
+
+    void OnBlockPointerEnter(string blockId)
+    {
+        if (!SettingsStore.GetBool("interface.focus_follows_mouse")) return;
+        if (string.Equals(blockId, Reactive.Untrack(() => FocusedBlockId.Value), StringComparison.Ordinal)) return;
+        _ = Controller?.FocusBlockAsync(blockId);
+    }
+
+    void OnBlockPointerDown(PointerEvent e)
+    {
+        if (Reactive.Untrack(() => ComposeBlockId.Value).Length > 0) VM.Workspace.CloseComposeCommand.Execute(null);
+        VM.Shell.ActionHint = string.Empty;
+        // 右键菜单的锚点由终端宿主上的 ContextMenuTrigger 从冒泡上来的事件里取，这类点击不能在这里截断；
+        // 右键粘贴时则要拦下默认行为，否则 Trigger 仍然会弹菜单。
+        if (e.Button == PointerButtons.Right && !UiPresentation.OpensContextMenu(e)) e.PreventDefault();
+        if (!UiPresentation.OpensContextMenu(e)) e.StopPropagation();
+        var blockId = BlockIdFromElementId(e.CurrentTarget?.Id);
+        TerminalBlock? block = null;
+        if (!string.IsNullOrEmpty(blockId))
+        {
+            block = Controller?.GetBlock(blockId!);
+            if (block?.Layer is { } f)
+                _ = Controller?.FocusLayerBlockAsync(blockId!, f.LayerId);
+            else
+                _ = Controller?.FocusBlockAsync(blockId!);
+        }
+        TerminalHostRef.Current?.Focus();
+        _ = Controller?.SendFocusAsync(true);
+
+        if (block is null || blockId is null) return;
+        if (!TryBlockCell(e, block, out int row, out int col)) return;
+
+        bool shift = (e.Modifiers & KeyModifiers.Shift) != 0;
+        string mods = RexMouseMap.FormatModifiers(e.Modifiers);
+
+        // Right-click stays terminal-local: paste (default) or the context menu, even when
+        // the running TUI has enabled mouse reporting (e.g. opencode).
+        if ((e.Button & PointerButtons.Right) != 0)
+        {
+            if (!UiPresentation.OpensContextMenu(e))
+                _ = VM.Workspace.PasteFromClipboardAsync(blockId);
+            return;
+        }
+
+        // Middle-click paste is an explicit local preference; otherwise let the app see it.
+        if ((e.Button & PointerButtons.Middle) != 0 &&
+            SettingsStore.GetBool("terminal.paste_on_middle_click"))
+        {
+            _ = VM.Workspace.PasteFromClipboardAsync(blockId);
+            return;
+        }
+
+        if (block.Engine.IsMouseTrackingEnabled && !shift)
+        {
+            string? button = RexMouseMap.PointerButtonName(e.Button);
+            if (button is null) return;
+            _terminalMouseBlockId = blockId;
+            _terminalMousePointerId = e.PointerId;
+            _terminalMouseButton = button;
+            try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
+            var held = e.Buttons != PointerButtons.None ? e.Buttons : e.Button;
+            _ = Controller?.SendMouseAsync(blockId, "press", button,
+                RexMouseMap.HeldButtonNames(held), mods, col, row);
+            return;
+        }
+
+        // Only the primary mouse button starts a local text selection.
+        if ((e.Button & PointerButtons.Left) == 0) return;
+
+        _selectionBlockId = blockId;
+        _selectionPointerId = e.PointerId;
+        _selectionAnchorRow = row;
+        _selectionAnchorCol = col;
+        _selectionLastRow = row;
+        _selectionLastCol = col;
+        _selectionMoved = false;
+        try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
+        Controller?.SetSelection(row, col, row, col);
+    }
+
+    void OnBlockPointerMove(PointerEvent e)
+    {
+        if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
+        {
+            var dragBlock = Controller?.GetBlock(mouseBlockId);
+            if (dragBlock is not null && TryBlockCell(e, dragBlock, out int mRow, out int mCol))
+            {
+                _ = Controller?.SendMouseAsync(mouseBlockId, "motion", null,
+                    RexMouseMap.HeldButtonNames(e.Buttons),
+                    RexMouseMap.FormatModifiers(e.Modifiers), mCol, mRow);
+            }
+            return;
+        }
+        var blockId = _selectionBlockId;
+        if (blockId is null || e.PointerId != _selectionPointerId) return;
+        var block = Controller?.GetBlock(blockId);
+        if (block is null) return;
+        if (!TryBlockCell(e, block, out int row, out int col)) return;
+        if (row == _selectionLastRow && col == _selectionLastCol) return;
+        _selectionLastRow = row;
+        _selectionLastCol = col;
+        if (row != _selectionAnchorRow || col != _selectionAnchorCol)
+            _selectionMoved = true;
+        Controller?.SetSelection(_selectionAnchorRow, _selectionAnchorCol, row, col);
+    }
+
+    void OnBlockPointerUp(PointerEvent e)
+    {
+        if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
+        {
+            var dragBlock = Controller?.GetBlock(mouseBlockId);
+            string? button = RexMouseMap.PointerButtonName(e.Button) ?? _terminalMouseButton;
+            try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+            _terminalMouseBlockId = null;
+            _terminalMouseButton = null;
+            if (dragBlock is not null && button is not null && TryBlockCell(e, dragBlock, out int mRow, out int mCol))
+            {
+                _ = Controller?.SendMouseAsync(mouseBlockId, "release", button,
+                    RexMouseMap.HeldButtonNames(e.Buttons),
+                    RexMouseMap.FormatModifiers(e.Modifiers), mCol, mRow);
+            }
+            return;
+        }
+        if (_selectionBlockId is null || e.PointerId != _selectionPointerId) return;
+        bool moved = _selectionMoved;
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        ResetSelectionDrag();
+        if (!moved) Controller?.ClearSelection();
+        else if (TerminalOptions.Value.CopyOnSelection) _ = AutoCopySelectionAsync();
+    }
+
+    async Task AutoCopySelectionAsync()
+    {
+        var selected = Controller?.GetSelectedText();
+        if (string.IsNullOrEmpty(selected)) return;
+        try
+        {
+            await this.Platform.Clipboard.SetTextAsync(selected);
+            Controller?.FlashSelection();
+        }
+        catch { }
+    }
+
+    void OnBlockPointerCancel(PointerEvent e)
+    {
+        if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
+        {
+            string? button = _terminalMouseButton;
+            try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+            _terminalMouseBlockId = null;
+            _terminalMouseButton = null;
+            if (button is not null)
+            {
+                var dragBlock = Controller?.GetBlock(mouseBlockId);
+                if (dragBlock is not null && TryBlockCell(e, dragBlock, out int mRow, out int mCol))
+                {
+                    _ = Controller?.SendMouseAsync(mouseBlockId, "release", button, null,
+                        RexMouseMap.FormatModifiers(e.Modifiers), mCol, mRow);
+                }
+            }
+            return;
+        }
+        if (_selectionBlockId is null || e.PointerId != _selectionPointerId) return;
+        bool moved = _selectionMoved;
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        ResetSelectionDrag();
+        if (!moved) Controller?.ClearSelection();
+    }
+
+    void ResetSelectionDrag()
+    {
+        _selectionBlockId = null;
+        _selectionLastRow = -1;
+        _selectionLastCol = -1;
+        _selectionMoved = false;
+    }
+
+    bool TryBlockCell(PointerEvent e, TerminalBlock block, out int row, out int col) =>
+        TryBlockCell(e.Position, block, out row, out col);
+
+    bool TryBlockCell(Point position, TerminalBlock block, out int row, out int col)
+    {
+        row = 0;
+        col = 0;
+        var host = TerminalHostRef.Current;
+        var bounds = host?.GetBoundingClientRect();
+        double lx = position.X - (bounds?.X ?? 0);
+        double ly = position.Y - (bounds?.Y ?? 0);
+        double cellW = block.Canvas.CellWidthPx > 0 ? block.Canvas.CellWidthPx : (Controller?.CellWidthPx ?? 8);
+        double cellH = block.Canvas.CellHeightPx > 0 ? block.Canvas.CellHeightPx : (Controller?.CellHeightPx ?? 16);
+        if (cellW <= 0) cellW = 8;
+        if (cellH <= 0) cellH = 16;
+        double contentX = block.Rect.X;
+        double contentY = block.Rect.Y + (block.Layer is not null ? BlockLayout.LayerHeaderHeight : 0);
+        int cols = block.Cols > 0 ? block.Cols : (Controller?.Cols ?? 80);
+        int rows = block.Rows > 0 ? block.Rows : (Controller?.Rows ?? 24);
+        if (cols <= 0) cols = 1;
+        if (rows <= 0) rows = 1;
+        col = (int)Math.Floor((lx - contentX) / cellW);
+        row = (int)Math.Floor((ly - contentY) / cellH);
+        col = Math.Clamp(col, 0, cols - 1);
+        row = Math.Clamp(row, 0, rows - 1);
+        return true;
+    }
+
+    TerminalBlock? FindBlockAt(Point position)
+    {
+        var host = TerminalHostRef.Current;
+        var bounds = host?.GetBoundingClientRect();
+        double lx = position.X - (bounds?.X ?? 0);
+        double ly = position.Y - (bounds?.Y ?? 0);
+        var blocks = Reactive.Untrack(() => Blocks.Value);
+        for (int i = blocks.Count - 1; i >= 0; i--)
+        {
+            var p = blocks[i];
+            if (!p.Visible) continue;
+            double top = p.Rect.Y + (p.Layer is not null ? BlockLayout.LayerHeaderHeight : 0);
+            if (lx >= p.Rect.X && lx < p.Rect.X + p.Rect.W &&
+                ly >= top && ly < p.Rect.Y + p.Rect.H)
+                return p;
+        }
+        return Controller?.GetBlock(Reactive.Untrack(() => FocusedBlockId.Value))
+            ?? (blocks.Count > 0 ? blocks[0] : null);
+    }
+
+    // ── Floating layer actions & drag ──
+
+    RexLayerInfo? FindLayer(string? blockId)
+    {
+        if (string.IsNullOrEmpty(blockId)) return null;
+        foreach (var f in Reactive.Untrack(() => Layers.Value))
+        {
+            foreach (var id in f.AllBlockIds)
+                if (string.Equals(id, blockId, StringComparison.Ordinal)) return f;
+        }
+        return null;
+    }
+
+    void OnLayerMinimizeClick(PointerEvent e)
+    {
+        e.StopPropagation();
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, LayerMinIdPrefix);
+        var f = FindLayer(blockId);
+        if (f?.LayerId is { Length: > 0 } layerId)
+            _ = Controller?.SetLayerStateAsync(layerId, true);
+    }
+
+    void OnLayerCloseClick(PointerEvent e)
+    {
+        e.StopPropagation();
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, LayerCloseIdPrefix);
+        var f = FindLayer(blockId);
+        if (f?.LayerId is { Length: > 0 } layerId)
+            _ = Controller?.CloseLayerAsync(layerId);
+    }
+
+    void OnLayerRestoreClick(PointerEvent e)
+    {
+        e.StopPropagation();
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, LayerRestoreIdPrefix);
+        var f = FindLayer(blockId);
+        if (f?.LayerId is { Length: > 0 } layerId)
+            _ = Controller?.SetLayerStateAsync(layerId, false, true);
+    }
+
+    void OnLayerHeaderPointerDown(PointerEvent e)
+    {
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, LayerHeaderIdPrefix);
+        var f = FindLayer(blockId);
+        if (f is null || string.IsNullOrEmpty(f.LayerId)) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        e.CurrentTarget?.SetPointerCapture(e.PointerId);
+        BeginLayerDrag(f, blockId!, "move", e);
+    }
+
+    void OnLayerHeaderPointerMove(PointerEvent e)
+    {
+        if (_floatDragMode != "move") return;
+        e.StopPropagation();
+        e.PreventDefault();
+        double dx = (e.Position.X - _floatDragStartX) / Math.Max(1, _floatDragViewportW);
+        double dy = (e.Position.Y - _floatDragStartY) / Math.Max(1, _floatDragViewportH);
+        var b = BlockLayout.MoveLayerBounds(_floatDragOrigX, _floatDragOrigY,
+            _floatDragOrigW, _floatDragOrigH, dx, dy);
+        _floatDragCurX = b.X; _floatDragCurY = b.Y; _floatDragCurW = b.W; _floatDragCurH = b.H;
+        ApplyLayerDragVisual();
+    }
+
+    void OnLayerHeaderPointerUp(PointerEvent e)
+    {
+        if (_floatDragMode != "move") return;
+        EndLayerDrag(e, commit: true);
+    }
+
+    void OnLayerHeaderPointerCancel(PointerEvent e)
+    {
+        if (_floatDragMode != "move") return;
+        EndLayerDrag(e, commit: false);
+    }
+
+    void OnLayerGripPointerDown(PointerEvent e)
+    {
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, LayerGripIdPrefix);
+        var f = FindLayer(blockId);
+        if (f is null || string.IsNullOrEmpty(f.LayerId)) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        e.CurrentTarget?.SetPointerCapture(e.PointerId);
+        BeginLayerDrag(f, blockId!, "resize", e);
+    }
+
+    void OnLayerResizePointerMove(PointerEvent e)
+    {
+        if (_floatDragMode != "resize") return;
+        e.StopPropagation();
+        e.PreventDefault();
+        double dx = (e.Position.X - _floatDragStartX) / Math.Max(1, _floatDragViewportW);
+        double dy = (e.Position.Y - _floatDragStartY) / Math.Max(1, _floatDragViewportH);
+        var b = BlockLayout.ResizeLayerBounds(_floatDragOrigX, _floatDragOrigY,
+            _floatDragOrigW, _floatDragOrigH, dx, dy);
+        _floatDragCurX = b.X; _floatDragCurY = b.Y; _floatDragCurW = b.W; _floatDragCurH = b.H;
+        ApplyLayerDragVisual();
+        Controller?.PreviewLayerBounds(_floatDragLayerId!, b.X, b.Y, b.W, b.H);
+    }
+
+    void OnLayerResizePointerUp(PointerEvent e)
+    {
+        if (_floatDragMode != "resize") return;
+        EndLayerDrag(e, commit: true);
+    }
+
+    void OnLayerResizePointerCancel(PointerEvent e)
+    {
+        if (_floatDragMode != "resize") return;
+        EndLayerDrag(e, commit: false);
+    }
+
+    static Element? FindElementById(Element? root, string id)
+    {
+        if (root is null) return null;
+        if (string.Equals(root.Id, id, StringComparison.Ordinal)) return root;
+        foreach (var child in root.ElementChildren)
+        {
+            var found = FindElementById(child, id);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    void BeginLayerDrag(RexLayerInfo f, string blockId, string mode, PointerEvent e)
+    {
+        ClearLayerOverrides();
+        var host = TerminalHostRef.Current;
+        double hostW = host is not null ? host.BoundingRect.Width : 0;
+        double hostH = host is not null ? host.BoundingRect.Height : 0;
+        _floatDragViewportW = Math.Max(1, hostW > 0 ? hostW : Root?.ViewportSize.Width ?? 1);
+        _floatDragViewportH = Math.Max(1, hostH > 0 ? hostH : Root?.ViewportSize.Height ?? 1);
+        _floatDragLayerId = f.LayerId;
+        _floatDragBlockId = blockId;
+        _floatDragMode = mode;
+        _floatDragStartX = e.Position.X;
+        _floatDragStartY = e.Position.Y;
+        _floatDragOrigX = _floatDragCurX = f.X;
+        _floatDragOrigY = _floatDragCurY = f.Y;
+        _floatDragOrigW = _floatDragCurW = f.W;
+        _floatDragOrigH = _floatDragCurH = f.H;
+        _floatDragElements = new List<(Element, BlockRect)>();
+        _floatOverrideElements = new List<Element>();
+        if (host is null) return;
+        foreach (var p in Reactive.Untrack(() => Blocks.Value))
+        {
+            if (p.Layer is null || !string.Equals(p.Layer.LayerId, f.LayerId, StringComparison.Ordinal)) continue;
+            if (!p.Visible) continue;
+            var el = FindElementById(host, BlockElementId(p.BlockId));
+            if (el is null) continue;
+            _floatDragElements.Add((el, p.Rect));
+            _floatOverrideElements.Add(el);
+        }
+    }
+
+    void ApplyLayerDragVisual()
+    {
+        if (_floatDragElements is null) return;
+        double vw = _floatDragViewportW, vh = _floatDragViewportH;
+        double origLayerX = _floatDragOrigX * vw, origLayerY = _floatDragOrigY * vh;
+        double newLayerX = _floatDragCurX * vw, newLayerY = _floatDragCurY * vh;
+        double origLayerW = Math.Max(1, _floatDragOrigW * vw);
+        double origLayerH = Math.Max(1, _floatDragOrigH * vh);
+        double fx = _floatDragCurW * vw / origLayerW;
+        double fy = _floatDragCurH * vh / origLayerH;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        bool move = _floatDragMode == "move";
+        foreach (var (el, rect) in _floatDragElements)
+        {
+            double lx, ly, lw, lh;
+            if (move)
+            {
+                lx = rect.X + (newLayerX - origLayerX);
+                ly = rect.Y + (newLayerY - origLayerY);
+                lw = rect.W;
+                lh = rect.H;
+            }
+            else
+            {
+                lx = newLayerX + (rect.X - origLayerX) * fx;
+                ly = newLayerY + (rect.Y - origLayerY) * fy;
+                lw = rect.W * fx;
+                lh = rect.H * fy;
+            }
+            el.SetStyleOverride("left", lx.ToString("0.##", inv) + "px");
+            el.SetStyleOverride("top", ly.ToString("0.##", inv) + "px");
+            el.SetStyleOverride("width", lw.ToString("0.##", inv) + "px");
+            el.SetStyleOverride("height", lh.ToString("0.##", inv) + "px");
+        }
+    }
+
+    void ClearLayerOverrides()
+    {
+        var list = _floatOverrideElements;
+        _floatOverrideElements = null;
+        if (list is null) return;
+        foreach (var el in list)
+        {
+            try
+            {
+                el.SetStyleOverride("left", null);
+                el.SetStyleOverride("top", null);
+                el.SetStyleOverride("width", null);
+                el.SetStyleOverride("height", null);
+            }
+            catch { }
+        }
+    }
+
+    void EndLayerDrag(PointerEvent e, bool commit)
+    {
+        e.StopPropagation();
+        e.PreventDefault();
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        var layerId = _floatDragLayerId;
+        var blockId = _floatDragBlockId;
+        bool changed =
+            Math.Abs(_floatDragCurX - _floatDragOrigX) > 1e-6 ||
+            Math.Abs(_floatDragCurY - _floatDragOrigY) > 1e-6 ||
+            Math.Abs(_floatDragCurW - _floatDragOrigW) > 1e-6 ||
+            Math.Abs(_floatDragCurH - _floatDragOrigH) > 1e-6;
+        double x = _floatDragCurX, y = _floatDragCurY, w = _floatDragCurW, h = _floatDragCurH;
+        _floatDragLayerId = null;
+        _floatDragBlockId = null;
+        _floatDragMode = null;
+        _floatDragElements = null;
+        if (!commit || string.IsNullOrEmpty(layerId) || !changed)
+        {
+            if (!commit && _floatDragMode == "resize" && !string.IsNullOrEmpty(layerId))
+                Controller?.PreviewLayerBounds(layerId!, _floatDragOrigX, _floatDragOrigY,
+                _floatDragOrigW, _floatDragOrigH);
+            ClearLayerOverrides();
+            if (commit && !string.IsNullOrEmpty(blockId))
+            {
+                var f = FindLayer(blockId);
+                _ = Controller?.FocusLayerBlockAsync(blockId!, f?.LayerId);
+            }
+            return;
+        }
+        _ = CommitLayerDragAsync(layerId!, blockId, x, y, w, h);
+    }
+
+    async Task CommitLayerDragAsync(string layerId, string? blockId, double x, double y, double w, double h)
+    {
+        var c = Controller;
+        if (c is not null) await c.ResizeLayerAsync(layerId, x, y, w, h);
+        VM.Server.PostToUi(() =>
+        {
+            ClearLayerOverrides();
+            if (!string.IsNullOrEmpty(blockId))
+            {
+                var f = FindLayer(blockId);
+                _ = Controller?.FocusLayerBlockAsync(blockId!, f?.LayerId);
+            }
+        });
+    }
+
+    // ── Header dock drag for tiled blocks (center = swap, edge = move_block) ──
+
+    void OnDockHandlePointerDown(PointerEvent e)
+    {
+        var blockId = StripIdPrefix(e.CurrentTarget?.Id, BlockHandleIdPrefix);
+        if (string.IsNullOrEmpty(blockId)) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        e.CurrentTarget?.SetPointerCapture(e.PointerId);
+        _dockDragBlockId = blockId;
+        _dockTargetBlockId = null;
+        _dockZone = null;
+        HideDockGuide();
+        TerminalHostRef.Current?.Focus();
+    }
+
+    void OnDockHandlePointerMove(PointerEvent e)
+    {
+        var source = _dockDragBlockId;
+        if (source is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        var host = TerminalHostRef.Current;
+        if (host is null) return;
+        var bounds = host.GetBoundingClientRect();
+        double lx = e.Position.X - bounds.X;
+        double ly = e.Position.Y - bounds.Y;
+        TerminalBlock? target = null;
+        string? zone = null;
+        foreach (var p in Reactive.Untrack(() => Blocks.Value))
+        {
+            if (p.Layer is not null || !p.Visible) continue;
+            if (string.Equals(p.BlockId, source, StringComparison.Ordinal)) continue;
+            var r = p.Rect;
+            if (r.W <= 0 || r.H <= 0) continue;
+            if (lx < r.X || lx > r.X + r.W || ly < r.Y || ly > r.Y + r.H) continue;
+            double rx = (lx - r.X) / r.W;
+            double ry = (ly - r.Y) / r.H;
+            var z = BlockLayout.ClassifyDockZone(rx, ry);
+            if (z is null) continue;
+            target = p;
+            zone = z;
+            break;
+        }
+        if (target is null || zone is null)
+        {
+            _dockTargetBlockId = null;
+            _dockZone = null;
+            HideDockGuide();
+            return;
+        }
+        _dockTargetBlockId = target.BlockId;
+        _dockZone = zone;
+        ShowDockGuide(target.Rect, zone);
+    }
+
+    void OnDockHandlePointerUp(PointerEvent e)
+    {
+        if (_dockDragBlockId is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        var source = _dockDragBlockId;
+        var target = _dockTargetBlockId;
+        var zone = _dockZone;
+        _dockDragBlockId = null;
+        _dockTargetBlockId = null;
+        _dockZone = null;
+        HideDockGuide();
+        if (source is null || target is null || zone is null) return;
+        if (zone == "center")
+        {
+            _ = Controller?.SwapBlocksAsync(source, target);
+            return;
+        }
+        string side = zone is "left" or "top" ? "before" : "after";
+        string direction = zone is "left" or "right" ? "horizontal" : "vertical";
+        _ = Controller?.MoveBlockAsync(source, target, side, direction);
+    }
+
+    void OnDockHandlePointerCancel(PointerEvent e)
+    {
+        if (_dockDragBlockId is null) return;
+        e.StopPropagation();
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        _dockDragBlockId = null;
+        _dockTargetBlockId = null;
+        _dockZone = null;
+        HideDockGuide();
+    }
+
+    void ShowDockGuide(BlockRect r, string zone)
+    {
+        var guide = DockGuideRef.Current;
+        if (guide is null) return;
+        double x = r.X, y = r.Y, w = r.W, h = r.H;
+        switch (zone)
+        {
+            case "left": w /= 2; break;
+            case "right": x += w / 2; w /= 2; break;
+            case "top": h /= 2; break;
+            case "bottom": y += h / 2; h /= 2; break;
+        }
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        guide.SetStyleOverride("display", "block");
+        guide.SetStyleOverride("left", x.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("top", y.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("width", w.ToString("0.##", inv) + "px");
+        guide.SetStyleOverride("height", h.ToString("0.##", inv) + "px");
+    }
+
+    void HideDockGuide() => DockGuideRef.Current?.SetStyleOverride("display", "none");
+
+    void OnDividerPointerDown(PointerEvent e)
+    {
+        var d = FindDivider(e.CurrentTarget?.Id);
+        if (d is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        e.CurrentTarget?.SetPointerCapture(e.PointerId);
+        _dragDivider = d;
+        _dragStart = d.Axis == RexLayoutAxis.Horizontal ? e.Position.X : e.Position.Y;
+        _dragShares = d.Shares.ToArray();
+    }
+
+    void OnDividerPointerMove(PointerEvent e)
+    {
+        var d = _dragDivider;
+        if (d is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        double pos = d.Axis == RexLayoutAxis.Horizontal ? e.Position.X : e.Position.Y;
+        var shares = BlockLayout.DragShares(d.Shares, d.Index, pos - _dragStart, d.Length, BlockLayout.MinBlockSize);
+        _dragShares = shares;
+        Controller?.PreviewLayoutShares(d.Path, shares);
+    }
+
+    void OnDividerPointerUp(PointerEvent e)
+    {
+        var d = _dragDivider;
+        if (d is null) return;
+        e.StopPropagation();
+        e.PreventDefault();
+        var shares = _dragShares ?? d.Shares.ToArray();
+        double ratio = shares.Length > d.Index ? shares[d.Index] : 0.5;
+        var before = d.BeforeBlockId;
+        var after = d.AfterBlockId;
+        EndDividerDrag(e);
+        if (!string.IsNullOrEmpty(before) && !string.IsNullOrEmpty(after))
+        {
+            string direction = d.Axis == RexLayoutAxis.Horizontal ? "horizontal" : "vertical";
+            _ = CommitDividerDragAsync(d.Path, d.Shares, before!, after!, direction, ratio);
+        }
+    }
+
+    async Task CommitDividerDragAsync(IReadOnlyList<int> path, IReadOnlyList<double> originalShares,
+        string before, string after, string direction, double ratio)
+    {
+        var c = Controller;
+        if (c is null) return;
+        bool ok = await c.ResizeBlockAsync(before, after, direction, ratio);
+        if (!ok)
+        {
+            c.PreviewLayoutShares(path, originalShares);
+            _ = c.RefreshViewAsync();
+        }
+    }
+
+    void OnDividerPointerCancel(PointerEvent e)
+    {
+        var d = _dragDivider;
+        if (d is null) return;
+        e.StopPropagation();
+        Controller?.PreviewLayoutShares(d.Path, d.Shares);
+        EndDividerDrag(e);
+    }
+
+    void EndDividerDrag(PointerEvent e)
+    {
+        try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+        _dragDivider = null;
+        _dragShares = null;
+        DragGuideRef.Current?.SetStyleOverride("display", "none");
+    }
+
+    void OnWheel(WheelEvent e)
+    {
+        // Welcome tab and the block compose buffer scroll natively; never turn their wheel into terminal scrollback.
+        if (WelcomeSelected.Value) return;
+        if (ComposeBlockId.Value.Length > 0 && UiPresentation.IsComposeEvent(e.Target)) return;
+        if (!UiPresentation.IsTerminalEvent(e.Target, TerminalHostRef.Current)) return;
+        if (Math.Abs(e.DeltaY) < 0.01f && Math.Abs(e.DeltaX) < 0.01f) return;
+        e.PreventDefault();
+        var options = TerminalOptions.Value;
+        if ((e.Modifiers & KeyModifiers.Control) != 0 && options.CtrlScrollFontSize)
+        {
+            VM.Shell.ApplyFontDelta(e.DeltaY);
+            return;
+        }
+        var block = FindBlockAt(e.Position);
+        if (block is not null && block.Engine.IsMouseTrackingEnabled &&
+            (e.Modifiers & KeyModifiers.Shift) == 0 &&
+            TryBlockCell(e.Position, block, out int row, out int col))
+        {
+            string mode = e.DeltaMode switch
+            {
+                WheelDeltaMode.Line => "line",
+                    WheelDeltaMode.Page => "page",
+                    _ => "pixel",
+            };
+            _ = Controller?.SendWheelAsync(block.BlockId, e.DeltaX, e.DeltaY, mode,
+                RexMouseMap.FormatModifiers(e.Modifiers), col, row);
+            return;
+        }
+        if (Math.Abs(e.DeltaY) < 0.01f) return;
+        double speed = Math.Clamp(options.ScrollSpeedMultiplier, 0.1, 10.0);
+        int lines = (int)Math.Sign(e.DeltaY) * Math.Max(1, (int)(Math.Abs(e.DeltaY) * speed / 24f));
+        Controller?.ScrollBy(lines);
+    }
+}

@@ -9,36 +9,36 @@ using Xunit;
 
 namespace awaex.Tests;
 
-public sealed class PaneLayoutTests
+public sealed class BlockLayoutTests
 {
 	[Fact]
-	public void Single_pane_fills_the_area_with_no_dividers()
+	public void Single_block_fills_the_area_with_no_dividers()
 	{
-		var layout = new RexPaneLayout("b1");
-		var result = PaneLayout.ComputeRects(layout, 0, 0, 800, 600, 4);
+		var layout = new RexBlockLayout("b1");
+		var result = BlockLayout.ComputeRects(layout, 0, 0, 800, 600, 4);
 
-		var pane = Assert.Single(result.Panes);
-		Assert.Equal("b1", pane.BlockId);
-		Assert.Equal(0, pane.X);
-		Assert.Equal(0, pane.Y);
-		Assert.Equal(800, pane.W);
-		Assert.Equal(600, pane.H);
+		var block = Assert.Single(result.Blocks);
+		Assert.Equal("b1", block.BlockId);
+		Assert.Equal(0, block.X);
+		Assert.Equal(0, block.Y);
+		Assert.Equal(800, block.W);
+		Assert.Equal(600, block.H);
 		Assert.Empty(result.Dividers);
 	}
 
 	[Fact]
-	public void Horizontal_split_places_panes_and_divider_with_gap()
+	public void Horizontal_split_places_blocks_and_divider_with_gap()
 	{
 		var layout = new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 		{
-			new RexLayoutChild(0.5, new RexPaneLayout("b1")),
-			new RexLayoutChild(0.5, new RexPaneLayout("b2")),
+			new RexLayoutChild(0.5, new RexBlockLayout("b1")),
+			new RexLayoutChild(0.5, new RexBlockLayout("b2")),
 		});
-		var result = PaneLayout.ComputeRects(layout, 0, 0, 800, 600, 4);
+		var result = BlockLayout.ComputeRects(layout, 0, 0, 800, 600, 4);
 
-		Assert.Equal(2, result.Panes.Count);
-		var left = result.Panes[0];
-		var right = result.Panes[1];
+		Assert.Equal(2, result.Blocks.Count);
+		var left = result.Blocks[0];
+		var right = result.Blocks[1];
 		// length = 800 - 4 = 796; each half = 398
 		Assert.Equal(("b1", 0.0, 0.0, 398.0, 600.0),
 			(left.BlockId, left.X, left.Y, left.W, left.H));
@@ -64,21 +64,21 @@ public sealed class PaneLayoutTests
 	{
 		var layout = new RexSplitLayout(RexLayoutAxis.Vertical, new[]
 		{
-			new RexLayoutChild(0.25, new RexPaneLayout("top")),
+			new RexLayoutChild(0.25, new RexBlockLayout("top")),
 			new RexLayoutChild(0.75, new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 			{
-				new RexLayoutChild(0.5, new RexPaneLayout("bottom-left")),
-				new RexLayoutChild(0.5, new RexPaneLayout("bottom-right")),
+				new RexLayoutChild(0.5, new RexBlockLayout("bottom-left")),
+				new RexLayoutChild(0.5, new RexBlockLayout("bottom-right")),
 			})),
 		});
-		var result = PaneLayout.ComputeRects(layout, 10, 20, 400, 200, 0);
+		var result = BlockLayout.ComputeRects(layout, 10, 20, 400, 200, 0);
 
-		Assert.Equal(3, result.Panes.Count);
-		var top = result.Panes.Single(p => p.BlockId == "top");
+		Assert.Equal(3, result.Blocks.Count);
+		var top = result.Blocks.Single(p => p.BlockId == "top");
 		Assert.Equal((10.0, 20.0, 400.0, 50.0), (top.X, top.Y, top.W, top.H));
 
-		var bl = result.Panes.Single(p => p.BlockId == "bottom-left");
-		var br = result.Panes.Single(p => p.BlockId == "bottom-right");
+		var bl = result.Blocks.Single(p => p.BlockId == "bottom-left");
+		var br = result.Blocks.Single(p => p.BlockId == "bottom-right");
 		Assert.Equal((10.0, 70.0, 200.0, 150.0), (bl.X, bl.Y, bl.W, bl.H));
 		Assert.Equal((210.0, 70.0, 200.0, 150.0), (br.X, br.Y, br.W, br.H));
 
@@ -99,21 +99,21 @@ public sealed class PaneLayoutTests
 	public void DragShares_moves_both_sides_and_clamps_to_minimum()
 	{
 		double[] shares = [0.5, 0.5];
-		var moved = PaneLayout.DragShares(shares, 0, 100, 800, 60);
+		var moved = BlockLayout.DragShares(shares, 0, 100, 800, 60);
 		Assert.Equal(0.625, moved[0], 6);
 		Assert.Equal(0.375, moved[1], 6);
 
-		var rightClamp = PaneLayout.DragShares(shares, 0, 10000, 800, 60);
+		var rightClamp = BlockLayout.DragShares(shares, 0, 10000, 800, 60);
 		Assert.Equal(1 - 60.0 / 800.0, rightClamp[0], 6);
 		Assert.Equal(60.0 / 800.0, rightClamp[1], 6);
 
-		var leftClamp = PaneLayout.DragShares(shares, 0, -10000, 800, 60);
+		var leftClamp = BlockLayout.DragShares(shares, 0, -10000, 800, 60);
 		Assert.Equal(60.0 / 800.0, leftClamp[0], 6);
 		Assert.Equal(1 - 60.0 / 800.0, leftClamp[1], 6);
 
 		// Only the two neighbours of the dragged divider change.
 		double[] three = [0.25, 0.25, 0.5];
-		var partial = PaneLayout.DragShares(three, 1, 80, 800, 60);
+		var partial = BlockLayout.DragShares(three, 1, 80, 800, 60);
 		Assert.Equal(0.25, partial[0], 6);
 		Assert.Equal(0.35, partial[1], 6);
 		Assert.Equal(0.4, partial[2], 6);
@@ -125,15 +125,15 @@ public sealed class PaneLayoutTests
 	{
 		var layout = new RexSplitLayout(RexLayoutAxis.Vertical, new[]
 		{
-			new RexLayoutChild(0.25, new RexPaneLayout("top")),
+			new RexLayoutChild(0.25, new RexBlockLayout("top")),
 			new RexLayoutChild(0.75, new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 			{
-				new RexLayoutChild(0.5, new RexPaneLayout("bl")),
-				new RexLayoutChild(0.5, new RexPaneLayout("br")),
+				new RexLayoutChild(0.5, new RexBlockLayout("bl")),
+				new RexLayoutChild(0.5, new RexBlockLayout("br")),
 			})),
 		});
 
-		var updated = PaneLayout.WithShares(layout, new[] { 1 }, new[] { 0.3, 0.7 });
+		var updated = BlockLayout.WithShares(layout, new[] { 1 }, new[] { 0.3, 0.7 });
 		var root = Assert.IsType<RexSplitLayout>(updated);
 		Assert.Equal(0.25, root.Children[0].Share);
 		var nested = Assert.IsType<RexSplitLayout>(root.Children[1].Node);
@@ -165,33 +165,33 @@ public sealed class PaneLayoutTests
           }
         }
         """;
-		var layout = PaneLayout.ParseLayoutJson(json);
+		var layout = BlockLayout.ParseLayoutJson(json);
 		var root = Assert.IsType<RexSplitLayout>(layout);
 		Assert.Equal(RexLayoutAxis.Horizontal, root.Axis);
 		Assert.Equal("split:1", root.SplitId);
 		Assert.Equal(0.4, root.Children[0].Share);
 		Assert.Equal(0.6, root.Children[1].Share);
-		Assert.Equal(new[] { "block:a", "block:b", "block:c" }, PaneLayout.BlockIds(root));
+		Assert.Equal(new[] { "block:a", "block:b", "block:c" }, BlockLayout.BlockIds(root));
 
 		var nested = Assert.IsType<RexSplitLayout>(root.Children[1].Node);
 		Assert.Equal(RexLayoutAxis.Vertical, nested.Axis);
 		Assert.Equal(0.25, nested.Children[0].Share);
 		Assert.Equal(0.75, nested.Children[1].Share);
 
-		var result = PaneLayout.ComputeRects(root, 0, 0, 1000, 500, 0);
-		Assert.Equal(3, result.Panes.Count);
-		Assert.Equal(400, result.Panes.Single(p => p.BlockId == "block:a").W);
-		Assert.Equal(125, result.Panes.Single(p => p.BlockId == "block:b").H);
-		Assert.Equal(375, result.Panes.Single(p => p.BlockId == "block:c").H);
+		var result = BlockLayout.ComputeRects(root, 0, 0, 1000, 500, 0);
+		Assert.Equal(3, result.Blocks.Count);
+		Assert.Equal(400, result.Blocks.Single(p => p.BlockId == "block:a").W);
+		Assert.Equal(125, result.Blocks.Single(p => p.BlockId == "block:b").H);
+		Assert.Equal(375, result.Blocks.Single(p => p.BlockId == "block:c").H);
 	}
 
 	[Fact]
 	public void ParseLayout_tolerates_unknown_direction_and_rejects_invalid_nodes()
 	{
-		Assert.Null(PaneLayout.ParseLayoutJson(null));
-		Assert.Null(PaneLayout.ParseLayoutJson("{}"));
-		Assert.Null(PaneLayout.ParseLayoutJson("{\"split\":{\"direction\":\"horizontal\"}}"));
-		Assert.Null(PaneLayout.ParseLayoutJson("not json"));
+		Assert.Null(BlockLayout.ParseLayoutJson(null));
+		Assert.Null(BlockLayout.ParseLayoutJson("{}"));
+		Assert.Null(BlockLayout.ParseLayoutJson("{\"split\":{\"direction\":\"horizontal\"}}"));
+		Assert.Null(BlockLayout.ParseLayoutJson("not json"));
 
 		const string json = """
         { "split": {
@@ -201,39 +201,39 @@ public sealed class PaneLayoutTests
             "after": { "block_id": "b2" }
         } }
         """;
-		var root = Assert.IsType<RexSplitLayout>(PaneLayout.ParseLayoutJson(json));
+		var root = Assert.IsType<RexSplitLayout>(BlockLayout.ParseLayoutJson(json));
 		Assert.Equal(RexLayoutAxis.Horizontal, root.Axis); // unknown directions draw horizontally
 	}
 
 	[Fact]
-	public void BuildFallback_creates_even_panes_in_order()
+	public void BuildFallback_creates_even_blocks_in_order()
 	{
-		Assert.Null(PaneLayout.BuildFallback(Array.Empty<string>()));
-		var single = Assert.IsType<RexPaneLayout>(PaneLayout.BuildFallback(new[] { "a" }));
+		Assert.Null(BlockLayout.BuildFallback(Array.Empty<string>()));
+		var single = Assert.IsType<RexBlockLayout>(BlockLayout.BuildFallback(new[] { "a" }));
 		Assert.Equal("a", single.BlockId);
 
-		var layout = PaneLayout.BuildFallback(new[] { "a", "b", "c" });
-		Assert.Equal(new[] { "a", "b", "c" }, PaneLayout.BlockIds(layout));
-		var result = PaneLayout.ComputeRects(layout, 0, 0, 900, 100, 0);
-		Assert.Equal(3, result.Panes.Count);
-		Assert.Equal(300, result.Panes.Single(p => p.BlockId == "a").W, 6);
-		Assert.Equal(300, result.Panes.Single(p => p.BlockId == "b").W, 6);
-		Assert.Equal(300, result.Panes.Single(p => p.BlockId == "c").W, 6);
+		var layout = BlockLayout.BuildFallback(new[] { "a", "b", "c" });
+		Assert.Equal(new[] { "a", "b", "c" }, BlockLayout.BlockIds(layout));
+		var result = BlockLayout.ComputeRects(layout, 0, 0, 900, 100, 0);
+		Assert.Equal(3, result.Blocks.Count);
+		Assert.Equal(300, result.Blocks.Single(p => p.BlockId == "a").W, 6);
+		Assert.Equal(300, result.Blocks.Single(p => p.BlockId == "b").W, 6);
+		Assert.Equal(300, result.Blocks.Single(p => p.BlockId == "c").W, 6);
 	}
 
 	[Fact]
-	public void Pane_zoom_command_exists_and_does_not_conflict()
+	public void Block_zoom_command_exists_and_does_not_conflict()
 	{
-		var zoom = CommandCatalog.Find("pane.zoom");
+		var zoom = CommandCatalog.Find("block.zoom");
 		Assert.NotNull(zoom);
-		Assert.Equal("Pane", zoom!.Group);
-		Assert.NotNull(CommandCatalog.Find("pane.swapNext"));
-		Assert.NotNull(CommandCatalog.Find("pane.moveRight"));
-		Assert.NotNull(CommandCatalog.Find("pane.moveDown"));
+		Assert.Equal("Block", zoom!.Group);
+		Assert.NotNull(CommandCatalog.Find("block.swapNext"));
+		Assert.NotNull(CommandCatalog.Find("block.moveRight"));
+		Assert.NotNull(CommandCatalog.Find("block.moveDown"));
 		var zoomKeys = CommandCatalog.KeysFor(zoom);
 		Assert.NotEmpty(zoomKeys);
 		var otherKeys = CommandCatalog.All
-			.Where(c => c.Id != "pane.zoom")
+			.Where(c => c.Id != "block.zoom")
 			.SelectMany(CommandCatalog.KeysFor)
 			.ToArray();
 		foreach (var key in zoomKeys)
@@ -245,15 +245,15 @@ public sealed class PaneLayoutTests
 	{
 		var layout = new RexSplitLayout(RexLayoutAxis.Vertical, new[]
 		{
-			new RexLayoutChild(0.25, new RexPaneLayout("top")),
+			new RexLayoutChild(0.25, new RexBlockLayout("top")),
 			new RexLayoutChild(0.75, new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 			{
-				new RexLayoutChild(0.2, new RexPaneLayout("bl")),
-				new RexLayoutChild(0.8, new RexPaneLayout("br")),
+				new RexLayoutChild(0.2, new RexBlockLayout("bl")),
+				new RexLayoutChild(0.8, new RexBlockLayout("br")),
 			})),
 		});
 
-		var ops = PaneLayout.ComputeBalance(layout);
+		var ops = BlockLayout.ComputeBalance(layout);
 		Assert.Equal(2, ops.Count);
 		var root = ops.Single(o => o.Direction == "vertical");
 		Assert.Equal(("top", "bl", 0.5), (root.BeforeBlockId, root.AfterBlockId, root.Ratio));
@@ -262,12 +262,12 @@ public sealed class PaneLayoutTests
 
 		var balanced = new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 		{
-			new RexLayoutChild(0.5, new RexPaneLayout("a")),
-			new RexLayoutChild(0.5, new RexPaneLayout("b")),
+			new RexLayoutChild(0.5, new RexBlockLayout("a")),
+			new RexLayoutChild(0.5, new RexBlockLayout("b")),
 		});
-		Assert.Empty(PaneLayout.ComputeBalance(balanced));
-		Assert.Empty(PaneLayout.ComputeBalance(null));
-		Assert.Empty(PaneLayout.ComputeBalance(new RexPaneLayout("a")));
+		Assert.Empty(BlockLayout.ComputeBalance(balanced));
+		Assert.Empty(BlockLayout.ComputeBalance(null));
+		Assert.Empty(BlockLayout.ComputeBalance(new RexBlockLayout("a")));
 	}
 
 	[Theory]
@@ -278,49 +278,49 @@ public sealed class PaneLayoutTests
 	[InlineData(0.5, 0.9, "bottom")]
 	[InlineData(-0.1, 0.5, null)]
 	public void ClassifyDockZone_matches_center_and_edge_zones(double x, double y, string? expected)
-		=> Assert.Equal(expected, PaneLayout.ClassifyDockZone(x, y));
+		=> Assert.Equal(expected, BlockLayout.ClassifyDockZone(x, y));
 
 	[Fact]
-	public void Float_bounds_clamp_move_and_resize_inside_window()
+	public void Layer_bounds_clamp_move_and_resize_inside_window()
 	{
-		var clamped = PaneLayout.ClampFloatBounds(-0.2, 0.9, 0.5, 0.5);
+		var clamped = BlockLayout.ClampLayerBounds(-0.2, 0.9, 0.5, 0.5);
 		Assert.Equal(0.0, clamped.X);
 		Assert.Equal(0.5, clamped.Y);
 		Assert.Equal(0.5, clamped.W);
 		Assert.Equal(0.5, clamped.H);
 
-		var tiny = PaneLayout.ResizeFloatBounds(0.5, 0.5, 0.3, 0.3, -10, -10);
-		Assert.Equal(PaneLayout.MinFloatSize, tiny.W, 6);
-		Assert.Equal(PaneLayout.MinFloatSize, tiny.H, 6);
+		var tiny = BlockLayout.ResizeLayerBounds(0.5, 0.5, 0.3, 0.3, -10, -10);
+		Assert.Equal(BlockLayout.MinLayerSize, tiny.W, 6);
+		Assert.Equal(BlockLayout.MinLayerSize, tiny.H, 6);
 
-		var moved = PaneLayout.MoveFloatBounds(0.2, 0.2, 0.4, 0.4, 10, -10);
+		var moved = BlockLayout.MoveLayerBounds(0.2, 0.2, 0.4, 0.4, 10, -10);
 		Assert.Equal(0.6, moved.X, 6);
 		Assert.Equal(0.0, moved.Y, 6);
 		Assert.Equal(0.4, moved.W, 6);
 	}
 
 	[Fact]
-	public void ComputeFloatRects_scales_bounds_and_sub_layout()
+	public void ComputeLayerRects_scales_bounds_and_sub_layout()
 	{
-		var single = new RexFloatInfo("layer:1", "b1", 0.25, 0.5, 0.5, 0.25, ZIndex: 1);
-		var rects = PaneLayout.ComputeFloatRects(single, 800, 600, 0);
+		var single = new RexLayerInfo("layer:1", "b1", 0.25, 0.5, 0.5, 0.25, ZIndex: 1);
+		var rects = BlockLayout.ComputeLayerRects(single, 800, 600, 0);
 		var r = Assert.Single(rects);
 		Assert.Equal(("b1", 200.0, 300.0, 400.0, 150.0), (r.BlockId, r.X, r.Y, r.W, r.H));
 
-		var split = new RexFloatInfo("layer:2", "a", 0, 0, 0.5, 0.5,
+		var split = new RexLayerInfo("layer:2", "a", 0, 0, 0.5, 0.5,
 			Layout: new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 			{
-				new RexLayoutChild(0.5, new RexPaneLayout("a")),
-				new RexLayoutChild(0.5, new RexPaneLayout("b")),
+				new RexLayoutChild(0.5, new RexBlockLayout("a")),
+				new RexLayoutChild(0.5, new RexBlockLayout("b")),
 			}));
-		var sub = PaneLayout.ComputeFloatRects(split, 800, 600, 0);
+		var sub = BlockLayout.ComputeLayerRects(split, 800, 600, 0);
 		Assert.Equal(2, sub.Count);
 		Assert.Equal(200, sub.Single(p => p.BlockId == "a").W);
 		Assert.Equal(200, sub.Single(p => p.BlockId == "b").X);
 	}
 
 	[Fact]
-	public void ParseFloatLayer_reads_bounds_state_blocks_and_z()
+	public void ParseLayerInfo_reads_bounds_state_blocks_and_z()
 	{
 		using var doc = JsonDocument.Parse("""
         {
@@ -345,7 +345,7 @@ public sealed class PaneLayoutTests
 				new() { BlockId = "block:f1", Label = "shell" },
 			},
 		};
-		var info = RexSessionClient.ParseFloatLayer(layer, 2);
+		var info = RexSessionClient.ParseLayerInfo(layer, 2);
 		Assert.NotNull(info);
 		Assert.Equal("layer:float", info!.LayerId);
 		Assert.Equal("block:f1", info.BlockId);
@@ -359,12 +359,12 @@ public sealed class PaneLayoutTests
 	}
 
 	[Fact]
-	public void Balance_float_and_close_pane_commands_exist_without_chords()
+	public void Balance_float_and_close_block_commands_exist_without_chords()
 	{
-		Assert.NotNull(CommandCatalog.Find("pane.balance"));
-		Assert.NotNull(CommandCatalog.Find("pane.float"));
-		Assert.NotNull(CommandCatalog.Find("pane.close"));
-		Assert.Empty(CommandCatalog.KeysFor(CommandCatalog.Find("pane.float")!));
-		Assert.Empty(CommandCatalog.KeysFor(CommandCatalog.Find("pane.close")!));
+		Assert.NotNull(CommandCatalog.Find("block.balance"));
+		Assert.NotNull(CommandCatalog.Find("block.float"));
+		Assert.NotNull(CommandCatalog.Find("block.close"));
+		Assert.Empty(CommandCatalog.KeysFor(CommandCatalog.Find("block.float")!));
+		Assert.Empty(CommandCatalog.KeysFor(CommandCatalog.Find("block.close")!));
 	}
 }

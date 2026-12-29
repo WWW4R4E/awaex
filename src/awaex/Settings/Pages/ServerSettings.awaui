@@ -331,9 +331,9 @@
             var ts = ServerCatalog.Status?.Tailscale;
             if (ts is null) return T("Built-in Tailscale is not available on this server.");
             if (ts.State == "running")
-                return ts.HttpsUrl ?? ts.DnsName ?? T("Access Rex securely from your other devices.");
+                return ts.HttpsUrl ?? ts.DnsName ?? T("Access Rex securely from your other hosts.");
             if (ts.Error is { Length: > 0 }) return T(ts.Error);
-            return T("Access Rex securely from your other devices.");
+            return T("Access Rex securely from your other hosts.");
         }
     }
 

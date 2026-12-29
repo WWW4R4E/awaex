@@ -37,7 +37,7 @@ public sealed class SettingsPageTests : IDisposable
 	{
 		"general" => new GeneralSettings(),
 		"interface-window" => new InterfaceWindowSettings(),
-		"interface-pane" => new InterfacePaneSettings(),
+		"interface-block" => new InterfaceBlockSettings(),
 		"interface-app" => new InterfaceAppSettings(),
 		"themes" => new ThemesSettings(),
 		"terminal-typography" => new TerminalTypographySettings(),
@@ -55,13 +55,13 @@ public sealed class SettingsPageTests : IDisposable
 	[Theory]
 	[InlineData("general", "Installation", "Updates", "Connection")]
 	[InlineData("interface-window", "Window", "Tabs")]
-	[InlineData("interface-pane", "Panes", "Active Pane", "Undo Close", "Menus and Toasts")]
+	[InlineData("interface-block", "Blocks", "Active Block", "Undo Close", "Menus and Toasts")]
 	[InlineData("interface-app", "Animation", "Rendering", "Sounds", "Quick Terminal", "App", "Client Info")]
 	[InlineData("themes", "Appearance", "Light Mode", "Dark Mode")]
 	[InlineData("terminal-typography", "Typography", "Colors", "Cursor", "Scrolling")]
 	[InlineData("terminal-behavior", "Selection", "Selection Colors", "Uploads", "Compose Input", "Titles", "New Sessions", "Advanced")]
 	[InlineData("shells", "Startup Command", "New tabs open", "Shells", "Add Shell…")]
-	[InlineData("shortcuts", "Window", "App", "Session", "Tab", "Pane", "Edit", "View")]
+	[InlineData("shortcuts", "Window", "App", "Session", "Tab", "Block", "Edit", "View")]
 	[InlineData("notifications", "General", "Terminal Bell", "Program Status", "System Notifications")]
 	[InlineData("plugins", "Installed", "Behaviour", "Marketplace")]
 	[InlineData("remote-hosts", "Hosts", "SSH")]

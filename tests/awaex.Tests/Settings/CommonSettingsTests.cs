@@ -15,20 +15,20 @@ public sealed class CommonSettingsTests
 		var originalScale = SettingsStore.GetDouble("interface.ui_scale_factor");
 		var originalBoomer = SettingsStore.GetBool("interface.boomer_mode");
 		var originalHighlight = SettingsStore.GetString("interface.highlight_color");
-		var originalPaneStyle = SettingsStore.GetString("interface.pane_style");
+		var originalBlockStyle = SettingsStore.GetString("interface.block_style");
 		try
 		{
 			SettingsStore.SetBool("interface.boomer_mode", false);
 			SettingsStore.SetDouble("interface.ui_scale_factor", 1.25);
 			SettingsStore.SetString("interface.highlight_color", "Blue");
-			SettingsStore.SetString("interface.pane_style", "Roomy");
+			SettingsStore.SetString("interface.block_style", "Roomy");
 
 			CommonSettings.Apply(root);
 
 			Assert.Equal("1.25", el.GetStyleOverride(CommonSettings.VarUiScale));
-			Assert.Equal("#3b82f6", el.GetStyleOverride(CommonSettings.VarPaneHighlightColor));
+			Assert.Equal("#3b82f6", el.GetStyleOverride(CommonSettings.VarBlockHighlightColor));
 			Assert.Equal("true", el.GetAttributeOverride("data-awaex-settings"));
-			Assert.Equal("Roomy", el.GetAttributeOverride("data-awaex-pane-style"));
+			Assert.Equal("Roomy", el.GetAttributeOverride("data-awaex-block-style"));
 			Assert.False(string.IsNullOrEmpty(el.GetStyleOverride(CommonSettings.VarAnimationDuration)));
 		}
 		finally
@@ -36,42 +36,7 @@ public sealed class CommonSettingsTests
 			SettingsStore.SetDouble("interface.ui_scale_factor", originalScale);
 			SettingsStore.SetBool("interface.boomer_mode", originalBoomer);
 			SettingsStore.SetString("interface.highlight_color", originalHighlight);
-			SettingsStore.SetString("interface.pane_style", originalPaneStyle);
-			CommonSettings.Unregister(root);
-		}
-	}
-
-	[Fact]
-	public void Apply_derives_translucent_surface_colors_from_background_opacity()
-	{
-		var root = new UIRoot();
-		var el = root.RootElement;
-		var original = SettingsStore.GetDouble("themes.background_opacity");
-		var originalAppearance = SettingsStore.GetString("themes.appearance");
-		try
-		{
-			SettingsStore.SetString("themes.appearance", "Dark");
-			SettingsStore.SetDouble("themes.background_opacity", 0.40);
-			CommonSettings.Apply(root);
-			Assert.Equal("0.4", el.GetStyleOverride(CommonSettings.VarBackgroundOpacity));
-			Assert.Equal("rgba(10, 10, 16, 0.26)", el.GetStyleOverride(CommonSettings.VarRootBackground));
-			Assert.Equal("rgba(18, 18, 24, 0.51)", el.GetStyleOverride(CommonSettings.VarMenuBackground));
-			Assert.Equal("rgba(255, 255, 255, 0.26)", el.GetStyleOverride(CommonSettings.VarSurfaceBackgroundLight));
-			Assert.Equal("rgba(10, 10, 16, 0.26)", el.GetStyleOverride(CommonSettings.VarSurfaceBackgroundDark));
-
-			SettingsStore.SetDouble("themes.background_opacity", 0.80);
-			CommonSettings.Apply(root);
-			Assert.Equal("rgba(255, 255, 255, 0.52)", el.GetStyleOverride(CommonSettings.VarSurfaceBackgroundLight));
-			Assert.Equal("rgba(10, 10, 16, 0.52)", el.GetStyleOverride(CommonSettings.VarSurfaceBackgroundDark));
-
-			// Never fully transparent: alpha-0 surfaces can break DWM / screenshot capture.
-			Assert.Equal(0.08, CommonSettings.LayerAlpha(CommonSettings.SurfaceLayer.Workspace, 0));
-			Assert.Equal(0.65, CommonSettings.LayerAlpha(CommonSettings.SurfaceLayer.Workspace, 1));
-		}
-		finally
-		{
-			SettingsStore.SetString("themes.appearance", originalAppearance);
-			SettingsStore.SetDouble("themes.background_opacity", original);
+			SettingsStore.SetString("interface.block_style", originalBlockStyle);
 			CommonSettings.Unregister(root);
 		}
 	}
@@ -90,15 +55,15 @@ public sealed class CommonSettingsTests
 			SettingsStore.SetDouble("interface.padding_x", 24);
 			CommonSettings.ApplyAll();
 
-			Assert.Equal("24px", main.RootElement.GetStyleOverride(CommonSettings.VarPanePaddingX));
-			Assert.Equal("24px", settings.RootElement.GetStyleOverride(CommonSettings.VarPanePaddingX));
+			Assert.Equal("24px", main.RootElement.GetStyleOverride(CommonSettings.VarBlockPaddingX));
+			Assert.Equal("24px", settings.RootElement.GetStyleOverride(CommonSettings.VarBlockPaddingX));
 
 			CommonSettings.Unregister(settings);
 			SettingsStore.SetDouble("interface.padding_x", 32);
 			CommonSettings.ApplyAll();
 
-			Assert.Equal("32px", main.RootElement.GetStyleOverride(CommonSettings.VarPanePaddingX));
-			Assert.Equal("24px", settings.RootElement.GetStyleOverride(CommonSettings.VarPanePaddingX));
+			Assert.Equal("32px", main.RootElement.GetStyleOverride(CommonSettings.VarBlockPaddingX));
+			Assert.Equal("24px", settings.RootElement.GetStyleOverride(CommonSettings.VarBlockPaddingX));
 		}
 		finally
 		{

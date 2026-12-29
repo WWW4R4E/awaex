@@ -15,9 +15,9 @@ using Awaex.Protocol;
 
 namespace awaex.UI;
 
-public sealed class TerminalPane
+public sealed class TerminalBlock
 {
-  internal TerminalPane(string blockId, ITerminalEngine engine, ITerminalCanvas canvas, bool ownsEngine)
+  internal TerminalBlock(string blockId, ITerminalEngine engine, ITerminalCanvas canvas, bool ownsEngine)
   {
     BlockId = blockId;
     Engine = engine;
@@ -39,10 +39,10 @@ public sealed class TerminalPane
   public TerminalFrame? LastFrame { get; internal set; }
   public RexTerminalColors? Colors { get; internal set; }
 
-  public PaneRect Rect { get; internal set; }
+  public BlockRect Rect { get; internal set; }
 
-  public RexFloatInfo? Float { get; internal set; }
-  public bool IsFloat => Float is not null;
+  public RexLayerInfo? Layer { get; internal set; }
+  public bool IsLayer => Layer is not null;
 
   public bool Visible { get; internal set; } = true;
   public bool IsFocused { get; internal set; }
@@ -52,37 +52,41 @@ public sealed class TerminalPane
   internal bool ThemeSent { get; set; }
 }
 
-// 每个 pane 只保留最新 resize 目标；空 key 表示单终端兜底。
+// 每个 block 只保留最新 resize 目标；空 key 表示单终端兜底。
 readonly record struct GridTarget(int Cols, int Rows, int CellWidthPx, int CellHeightPx);
 
-// 每个 pane 各有本地引擎副本与自绘画布。
+// 每个 block 各有本地引擎副本与自绘画布。
 // 高频 VT/快照回调合并到 UI 线程派发，协议回调中不写 State<T>。
 public sealed class SessionController : IDisposable
 {
   readonly Action<Action>? _postToUi;
   readonly Action<Action>? _postDeferredToUi;
-  readonly Dictionary<string, TerminalFrame> _frameCache = new(StringComparer.Ordinal);
-  readonly Dictionary<string, TerminalPane> _paneById = new(StringComparer.Ordinal);
-  readonly List<TerminalPane> _paneList = new();
+  readonly Action<Action>? _postAfterLayout;
+  // 缓存 block 的整个引擎与画布：数据流常驻写入，切 tab 只重新挂载，不重建空引擎。
+  readonly Dictionary<string, TerminalBlock> _blockCache = new(StringComparer.Ordinal);
+  readonly Dictionary<string, byte[]> _pendingSnapshots = new(StringComparer.Ordinal);
+  readonly Dictionary<string, TerminalBlock> _blockById = new(StringComparer.Ordinal);
+  readonly List<TerminalBlock> _blockList = new();
   IReadOnlyList<DividerRect> _dividers = Array.Empty<DividerRect>();
   readonly object _gate = new();
   readonly object _resizeSendGate = new();
-  // 每个 pane 最多一个在途 resize，最新目标暂存 _resizePending。
+  // 每个 block 最多一个在途 resize，最新目标暂存 _resizePending。
   readonly Dictionary<string, GridTarget> _resizeInFlight = new(StringComparer.Ordinal);
   readonly Dictionary<string, GridTarget> _resizePending = new(StringComparer.Ordinal);
   readonly Queue<WorkItem> _pending = new();
   bool _flushPosted;
   bool _disposed;
-  bool _paneEventsSeen;
+  bool _blockEventsSeen;
   long _lastBellAtMs;
-  bool _primaryAssigned;
+  // 宿主提供的 primary 引擎只给首个 block 用一次；后续 tab 必须各自独立，避免 VT 输出串台。
+  bool _primaryConsumed;
   string _lastLayoutSignature = string.Empty;
 
   readonly ITerminalEngine? _primaryEngine;
   readonly ITerminalCanvas? _primaryCanvas;
 
   RexLayoutNode? _layout;
-  IReadOnlyList<RexFloatInfo> _floats = Array.Empty<RexFloatInfo>();
+  IReadOnlyList<RexLayerInfo> _floats = Array.Empty<RexLayerInfo>();
   string? _zoomedBlockId;
   string? _focusedBlockId;
   double _viewportWidth;
@@ -95,12 +99,13 @@ public sealed class SessionController : IDisposable
   bool _themeSent;
 
   public SessionController(AppPreferences preferences, Action<Action>? postToUi = null,
-    Action<Action>? postDeferredToUi = null)
+    Action<Action>? postDeferredToUi = null, Action<Action>? postAfterLayout = null)
   {
     _postToUi = postToUi;
     // Canvas cell metrics are measured during Paint; always defer the resulting resize
     // so it never re-enters the paint pass.
     _postDeferredToUi = postDeferredToUi ?? postToUi;
+    _postAfterLayout = postAfterLayout ?? _postDeferredToUi;
     Options = CommonSettings.ReadTerminalOptions();
     FontFamily = preferences.FontFamily;
     FontSizePx = preferences.FontSizePx;
@@ -110,7 +115,7 @@ public sealed class SessionController : IDisposable
     CellWidthPx = ComputeCellWidth(FontSizePx);
     CellHeightPx = ComputeCellHeight(FontSizePx, LineHeight);
 
-    Client = AppServices.RexClientFactory?.Invoke();
+    _client = AppServices.RexClientFactory?.Invoke();
     _primaryEngine = AppServices.TerminalEngineFactory?.Invoke();
     _primaryCanvas = AppServices.TerminalCanvasFactory?.Invoke();
 
@@ -119,31 +124,85 @@ public sealed class SessionController : IDisposable
     if (_primaryCanvas is not null)
       _primaryCanvas.CellMetricsChanged += OnCanvasCellMetricsChanged;
 
-    if (Client is not null)
-    {
-      Client.StateChanged += OnClientStateChanged;
-      Client.SessionTitleChanged += OnClientTitleChanged;
-      Client.SessionViewChanged += OnClientViewChanged;
-      Client.GridSizeChanged += OnClientGridSizeChanged;
-      Client.ColorsChanged += OnClientColorsChanged;
-      Client.SnapshotReceived += OnClientSnapshotReceived;
-      Client.VtDataReceived += OnClientVtDataReceived;
-      Client.ChildExited += OnClientChildExited;
-      Client.SessionListChanged += OnClientSessionListChanged;
-      Client.HostListChanged += OnClientHostListChanged;
-      Client.ActivityChanged += OnClientActivityChanged;
-      Client.PaneSnapshotReceived += OnClientPaneSnapshotReceived;
-      Client.PaneVtDataReceived += OnClientPaneVtDataReceived;
-      Client.PaneGridSizeChanged += OnClientPaneGridSizeChanged;
-      Client.PaneColorsChanged += OnClientPaneColorsChanged;
-      Client.PaneChildExited += OnClientPaneChildExited;
-    }
+    SubscribeClient(_client);
 
     if (!IsReady)
       EmitState(RexConnectionState.Error, "终端组件未就绪：缺少平台客户端 / 引擎 / 画布工厂");
   }
 
-  public IRexSessionClient? Client { get; }
+  IRexSessionClient? _client;
+  public IRexSessionClient? Client => _client;
+
+  // 切换活动设备：只把终端事件租约换到目标设备的客户端，原设备的客户端继续在后台保活。
+  public void AttachClient(IRexSessionClient? client)
+  {
+    if (ReferenceEquals(_client, client)) return;
+    UnsubscribeClient(_client);
+    foreach (var cached in _blockCache.Values) DisposeBlock(cached);
+    _blockCache.Clear();
+    _pendingSnapshots.Clear();
+    _client = client;
+    SubscribeClient(_client);
+    _themeSent = false;
+    _lastViewInfo = null;
+    _lastSessionList = null;
+    _lastLayoutSignature = string.Empty;
+    lock (_resizeSendGate)
+    {
+      _resizeInFlight.Clear();
+      _resizePending.Clear();
+    }
+    if (_client is not null)
+    {
+      // 客户端在接入前已 bootstrap 并缓存了视图，去重会跳过 RefreshViewAsync；这里补发快照对齐主界面状态。
+      _client.PublishCurrentState();
+      EmitState(RexConnectionState.Connected, "已连接");
+      // 后台设备保活的数据流不重发快照；切回时重开流以取得最新画面。
+      if (_client is IRexStreamRefresh refresh) _ = refresh.RefreshActiveStreamsAsync();
+    }
+  }
+
+  void SubscribeClient(IRexSessionClient? client)
+  {
+    if (client is null) return;
+    client.StateChanged += OnClientStateChanged;
+    client.SessionTitleChanged += OnClientTitleChanged;
+    client.SessionViewChanged += OnClientViewChanged;
+    client.GridSizeChanged += OnClientGridSizeChanged;
+    client.ColorsChanged += OnClientColorsChanged;
+    client.SnapshotReceived += OnClientSnapshotReceived;
+    client.VtDataReceived += OnClientVtDataReceived;
+    client.ChildExited += OnClientChildExited;
+    client.SessionListChanged += OnClientSessionListChanged;
+    client.HostListChanged += OnClientHostListChanged;
+    client.ActivityChanged += OnClientActivityChanged;
+    client.BlockSnapshotReceived += OnClientBlockSnapshotReceived;
+    client.BlockVtDataReceived += OnClientBlockVtDataReceived;
+    client.BlockGridSizeChanged += OnClientBlockGridSizeChanged;
+    client.BlockColorsChanged += OnClientBlockColorsChanged;
+    client.BlockChildExited += OnClientBlockChildExited;
+  }
+
+  void UnsubscribeClient(IRexSessionClient? client)
+  {
+    if (client is null) return;
+    client.StateChanged -= OnClientStateChanged;
+    client.SessionTitleChanged -= OnClientTitleChanged;
+    client.SessionViewChanged -= OnClientViewChanged;
+    client.GridSizeChanged -= OnClientGridSizeChanged;
+    client.ColorsChanged -= OnClientColorsChanged;
+    client.SnapshotReceived -= OnClientSnapshotReceived;
+    client.VtDataReceived -= OnClientVtDataReceived;
+    client.ChildExited -= OnClientChildExited;
+    client.SessionListChanged -= OnClientSessionListChanged;
+    client.HostListChanged -= OnClientHostListChanged;
+    client.ActivityChanged -= OnClientActivityChanged;
+    client.BlockSnapshotReceived -= OnClientBlockSnapshotReceived;
+    client.BlockVtDataReceived -= OnClientBlockVtDataReceived;
+    client.BlockGridSizeChanged -= OnClientBlockGridSizeChanged;
+    client.BlockColorsChanged -= OnClientBlockColorsChanged;
+    client.BlockChildExited -= OnClientBlockChildExited;
+  }
   public ITerminalEngine? Engine => _primaryEngine;
   public ITerminalCanvas? Canvas => _primaryCanvas;
   public bool IsReady => Client is not null && _primaryEngine is not null && _primaryCanvas is not null;
@@ -152,6 +211,8 @@ public sealed class SessionController : IDisposable
   public string StatusMessage { get; private set; } = "未连接";
   public string? SessionTitle { get; private set; }
   public string? CurrentSessionId { get; private set; }
+  // 客户端当前 attach 的会话（同步读取，避免工作队列滞后导致多余的 session.attach）。
+  public string? AttachedSessionId => Client?.SessionId;
   public RexTerminalColors? Colors { get; private set; }
   public string? Endpoint { get; private set; }
   public string FontFamily { get; private set; }
@@ -164,14 +225,14 @@ public sealed class SessionController : IDisposable
   public double CellWidthPx { get; private set; }
   public double CellHeightPx { get; private set; }
 
-  public IReadOnlyList<TerminalPane> Panes => _paneList.ToArray();
+  public IReadOnlyList<TerminalBlock> Blocks => _blockList.ToArray();
 
   public IReadOnlyList<DividerRect> Dividers => _dividers;
 
   // 按后到前的层次顺序排列。
-  public IReadOnlyList<RexFloatInfo> Floats => _floats;
+  public IReadOnlyList<RexLayerInfo> Layers => _floats;
 
-  public TerminalPane? GetPane(string blockId) => FindPane(blockId);
+  public TerminalBlock? GetBlock(string blockId) => FindBlock(blockId);
 
   public string? FocusedBlockId => _focusedBlockId;
   public string? ZoomedBlockId => _zoomedBlockId;
@@ -185,8 +246,8 @@ public sealed class SessionController : IDisposable
   public event Action<IReadOnlyList<RexSessionEntryInfo>>? SessionListChanged;
   public event Action<IReadOnlyList<RexHostInfo>>? HostListChanged;
   public event Action<RexActivityState>? ActivityChanged;
-  // 在 UI 线程触发：pane、矩形、焦点或缩放变化时。
-  public event Action? PanesChanged;
+  // 在 UI 线程触发：block、矩形、焦点或缩放变化时。
+  public event Action? BlocksChanged;
   // 帧绘制后在 UI 线程触发，供光标/IME 位置跟踪。
   public event Action? TerminalFramePainted;
 
@@ -194,14 +255,14 @@ public sealed class SessionController : IDisposable
   public static double ComputeCellHeight(double fontSizePx, double lineHeight) =>
     Math.Max(6.0, fontSizePx * lineHeight);
 
-  public async Task ConnectAsync(string endpoint, CancellationToken ct = default)
+  public async Task<bool> ConnectAsync(string endpoint, CancellationToken ct = default)
   {
-    if (_disposed) return;
+    if (_disposed) return false;
     Endpoint = endpoint;
     if (!IsReady)
     {
       EmitState(RexConnectionState.Error, "终端组件未就绪：缺少平台工厂");
-      return;
+      return false;
     }
 
     EmitState(RexConnectionState.Connecting, $"正在连接 {endpoint} ...");
@@ -209,14 +270,47 @@ public sealed class SessionController : IDisposable
     try
     {
       await Client!.ConnectAsync(endpoint, ct).ConfigureAwait(false);
+      // 客户端的 StateChanged 走异步队列，这里同步发布 Connected，避免调用方读到过时的 Connecting。
+      EmitState(RexConnectionState.Connected, "已连接");
+      return true;
     }
     catch (OperationCanceledException)
     {
       EmitState(RexConnectionState.Disconnected, "连接已取消");
+      return false;
     }
     catch (Exception ex)
     {
       EmitState(RexConnectionState.Error, ex.Message);
+      return false;
+    }
+  }
+
+  // 远程连接浮层的试探：只建控制连接，不动当前会话，也不广播主界面状态。
+  // 需要 SSH 口令时单独返回，让浮层就地追问，而不是当成连接失败。
+  public async Task<(bool Ok, string Message, bool NeedsSecret)> ProbeAsync(
+    string endpoint, CancellationToken ct = default)
+  {
+    var probe = new RexControlClient("awaex", awaex.AppVersion.Current);
+    try
+    {
+      await probe.ConnectAsync(endpoint, ct).ConfigureAwait(false);
+      return probe.State == RexConnectionState.Connected
+        ? (true, string.Empty, false)
+        : (false, awaex.I18n.LanguageService.Format("error.connect.failed",
+            ConnectionErrors.DisplayTarget(endpoint)), false);
+    }
+    catch (RexSshSecretRequiredException)
+    {
+      return (false, string.Empty, true);
+    }
+    catch (Exception ex)
+    {
+      return (false, ConnectionErrors.Describe(endpoint, ex), false);
+    }
+    finally
+    {
+      try { await probe.DisposeAsync().ConfigureAwait(false); } catch { }
     }
   }
 
@@ -286,8 +380,8 @@ public sealed class SessionController : IDisposable
   public Task FocusDirectionAsync(string direction, CancellationToken ct = default) =>
     SafeClientCall(c => c.FocusDirectionAsync(direction, ct));
 
-  public Task<bool> FocusNextPaneAsync(bool previous = false, CancellationToken ct = default) =>
-    SafeClientCall(c => c.FocusNextPaneAsync(previous, ct), false);
+  public Task<bool> FocusNextBlockAsync(bool previous = false, CancellationToken ct = default) =>
+    SafeClientCall(c => c.FocusNextBlockAsync(previous, ct), false);
 
   public Task CloseBlockAsync(string blockId, bool undoable = true, CancellationToken ct = default) =>
     SafeClientCall(c => c.CloseBlockAsync(blockId, undoable, ct));
@@ -301,10 +395,10 @@ public sealed class SessionController : IDisposable
   public void ScrollToTop()
   {
     if (_disposed) return;
-    var pane = FindFocusedPane();
-    if (pane is not null)
+    var block = FindFocusedBlock();
+    if (block is not null)
     {
-      try { pane.Engine.ScrollToTop(); PaintPane(pane); } catch { }
+      try { block.Engine.ScrollToTop(); PaintBlock(block); } catch { }
       return;
     }
     if (_primaryEngine is null || _primaryCanvas is null) return;
@@ -314,10 +408,10 @@ public sealed class SessionController : IDisposable
   public void ScrollToBottom()
   {
     if (_disposed) return;
-    var pane = FindFocusedPane();
-    if (pane is not null)
+    var block = FindFocusedBlock();
+    if (block is not null)
     {
-      try { pane.Engine.ScrollToBottom(); PaintPane(pane); } catch { }
+      try { block.Engine.ScrollToBottom(); PaintBlock(block); } catch { }
       return;
     }
     if (_primaryEngine is null || _primaryCanvas is null) return;
@@ -325,26 +419,24 @@ public sealed class SessionController : IDisposable
   }
 
   // 先本地立即切换焦点，再通知服务端 session.focus_block。
-  public Task<bool> FocusPaneAsync(string blockId, CancellationToken ct = default)
+  public Task<bool> FocusBlockAsync(string blockId, CancellationToken ct = default)
   {
     if (string.IsNullOrEmpty(blockId)) return Task.FromResult(false);
     if (!string.Equals(_focusedBlockId, blockId, StringComparison.Ordinal))
     {
       _focusedBlockId = blockId;
       UpdateFocusFlags();
-      RaisePanesChanged();
+      RaiseBlocksChanged();
     }
     return SafeClientCall(c => c.FocusBlockAsync(blockId, ct), false);
   }
 
-  public Task<bool> FocusBlockAsync(string blockId, CancellationToken ct = default) => FocusPaneAsync(blockId, ct);
-
-  public Task<bool> ResizePaneAsync(string beforeBlockId, string afterBlockId, string direction,
+  public Task<bool> ResizeBlockAsync(string beforeBlockId, string afterBlockId, string direction,
     double ratio, CancellationToken ct = default)
   {
     if (string.IsNullOrEmpty(beforeBlockId) || string.IsNullOrEmpty(afterBlockId)) return Task.FromResult(false);
     var sid = CurrentSessionId ?? string.Empty;
-    return SafeClientCall(c => c.ResizePaneAsync(sid, beforeBlockId, afterBlockId, direction, ratio, ct), false);
+    return SafeClientCall(c => c.ResizeBlockAsync(sid, beforeBlockId, afterBlockId, direction, ratio, ct), false);
   }
 
   public Task<bool> ZoomBlockAsync(string? blockId = null, bool? zoom = null, CancellationToken ct = default) =>
@@ -363,9 +455,9 @@ public sealed class SessionController : IDisposable
     bool focus = true, CancellationToken ct = default) =>
     SafeClientCall(c => c.NewLayerAsync(x, y, w, h, flavor, focus, ct), (string?)null);
 
-  public Task<string?> FloatBlockAsync(string blockId, double x, double y, double w, double h,
+  public Task<string?> LayerBlockAsync(string blockId, double x, double y, double w, double h,
     CancellationToken ct = default) =>
-    SafeClientCall(c => c.FloatBlockAsync(blockId, x, y, w, h, ct), (string?)null);
+    SafeClientCall(c => c.LayerBlockAsync(blockId, x, y, w, h, ct), (string?)null);
 
   public Task<bool> ResizeLayerAsync(string layerId, double x, double y, double w, double h,
     CancellationToken ct = default) =>
@@ -384,21 +476,21 @@ public sealed class SessionController : IDisposable
   public Task<bool> LowerLayerAsync(string layerId, string? relativeLayerId = null, CancellationToken ct = default) =>
     SafeClientCall(c => c.LowerLayerAsync(layerId, relativeLayerId, ct), false);
 
-  public async Task<bool> FocusFloatPaneAsync(string blockId, string? layerId, CancellationToken ct = default)
+  public async Task<bool> FocusLayerBlockAsync(string blockId, string? layerId, CancellationToken ct = default)
   {
     if (!string.IsNullOrEmpty(layerId))
       await RaiseLayerAsync(layerId!, null, ct).ConfigureAwait(false);
-    return await FocusPaneAsync(blockId, ct).ConfigureAwait(false);
+    return await FocusBlockAsync(blockId, ct).ConfigureAwait(false);
   }
 
-  public async Task<bool> BalancePanesAsync(CancellationToken ct = default)
+  public async Task<bool> BalanceBlocksAsync(CancellationToken ct = default)
   {
     if (_disposed || _layout is null) return false;
-    var ops = PaneLayout.ComputeBalance(_layout);
+    var ops = BlockLayout.ComputeBalance(_layout);
     if (ops.Count == 0) return true;
     foreach (var op in ops)
     {
-      bool ok = await ResizePaneAsync(op.BeforeBlockId, op.AfterBlockId, op.Direction, op.Ratio, ct)
+      bool ok = await ResizeBlockAsync(op.BeforeBlockId, op.AfterBlockId, op.Direction, op.Ratio, ct)
         .ConfigureAwait(false);
       if (!ok) return false;
     }
@@ -495,8 +587,14 @@ public sealed class SessionController : IDisposable
   public Task<bool> RenameWindowAsync(string windowId, string label, CancellationToken ct = default) =>
     SafeClientCall(c => c.RenameWindowAsync(windowId, label, ct), false);
 
+  public Task<bool> MoveSessionAsync(string sessionId, string? beforeSessionId, CancellationToken ct = default) =>
+    SafeClientCall(c => c.MoveSessionAsync(sessionId, beforeSessionId, ct), false);
+
   public Task<bool> MoveWindowAsync(string windowId, string? beforeWindowId, CancellationToken ct = default) =>
     SafeClientCall(c => c.MoveWindowAsync(windowId, beforeWindowId, ct), false);
+
+  public Task<bool> MoveWindowAsync(string sessionId, string windowId, string? beforeWindowId, CancellationToken ct = default) =>
+    SafeClientCall(c => c.MoveWindowAsync(sessionId, windowId, beforeWindowId, ct), false);
 
   public Task<bool> CloseOtherWindowsAsync(string keepWindowId, CancellationToken ct = default) =>
     SafeClientCall(c => c.CloseOtherWindowsAsync(keepWindowId, ct), false);
@@ -535,9 +633,9 @@ public sealed class SessionController : IDisposable
     CellHeightPx = ComputeCellHeight(FontSizePx, LineHeight);
 
     try { _primaryCanvas?.SetFont(FontFamily, FontSizePx, LineHeight); } catch { }
-    foreach (var pane in _paneList)
+    foreach (var block in _blockList)
     {
-      try { pane.Canvas.SetFont(FontFamily, FontSizePx, LineHeight); } catch { }
+      try { block.Canvas.SetFont(FontFamily, FontSizePx, LineHeight); } catch { }
     }
     // Re-send the current appearance so font weight/style/spacing/features from
     // CommonSettings stay authoritative after the font family/size changes.
@@ -567,9 +665,9 @@ public sealed class SessionController : IDisposable
       if (fontStyleChanged)
       {
         try { _primaryCanvas?.SetFont(FontFamily, FontSizePx, LineHeight); } catch { }
-        foreach (var pane in _paneList)
+        foreach (var block in _blockList)
         {
-          try { pane.Canvas.SetFont(FontFamily, FontSizePx, LineHeight); } catch { }
+          try { block.Canvas.SetFont(FontFamily, FontSizePx, LineHeight); } catch { }
         }
       }
       ApplyAppearanceToCanvases();
@@ -588,9 +686,9 @@ public sealed class SessionController : IDisposable
   void ApplyAppearanceToCanvases()
   {
     try { _primaryCanvas?.SetAppearance(Options); } catch { }
-    foreach (var pane in _paneList)
+    foreach (var block in _blockList)
     {
-      try { pane.Canvas.SetAppearance(Options); } catch { }
+      try { block.Canvas.SetAppearance(Options); } catch { }
     }
   }
 
@@ -602,9 +700,9 @@ public sealed class SessionController : IDisposable
     {
       if (_disposed) return;
       try { _primaryCanvas?.InvalidatePaint(); } catch { }
-      foreach (var pane in _paneList)
+      foreach (var block in _blockList)
       {
-        try { pane.Canvas.InvalidatePaint(); } catch { }
+        try { block.Canvas.InvalidatePaint(); } catch { }
       }
     }
     if (_postToUi is null) Apply();
@@ -618,35 +716,35 @@ public sealed class SessionController : IDisposable
   public Task SetDark(bool dark, CancellationToken ct = default)
   {
     Dark = dark;
-    if (_paneList.Count > 0)
+    if (_blockList.Count > 0)
     {
-      var tasks = new List<Task>(_paneList.Count);
-      foreach (var pane in _paneList)
+      var tasks = new List<Task>(_blockList.Count);
+      foreach (var block in _blockList)
       {
-        pane.ThemeSent = true;
-        tasks.Add(SafeClientCall(c => c.SetBlockThemeAsync(pane.BlockId, dark, ct)));
+        block.ThemeSent = true;
+        tasks.Add(SafeClientCall(c => c.SetBlockThemeAsync(block.BlockId, dark, ct)));
       }
       return Task.WhenAll(tasks);
     }
     return SafeClientCall(c => c.SetThemeAsync(dark, ct));
   }
 
-  // 拖动分隔条时先改本地布局让 VT 网格实时重排，松手才提交 ResizePaneAsync。
+  // 拖动分隔条时先改本地布局让 VT 网格实时重排，松手才提交 ResizeBlockAsync。
   // 中间帧由 QueueServerResize 合并。
   public void PreviewLayoutShares(IReadOnlyList<int> path, IReadOnlyList<double> shares)
   {
     if (_layout is null || path is null || shares is null || shares.Count == 0)
       return;
-    _layout = PaneLayout.WithShares(_layout, path, shares);
+    _layout = BlockLayout.WithShares(_layout, path, shares);
     if (_viewportWidth > 0 && _viewportHeight > 0)
-      _ = ResizePanesCore();
+      _ = ResizeBlocksCore();
   }
 
-  public void PreviewFloatBounds(string layerId, double x, double y, double w, double h)
+  public void PreviewLayerBounds(string layerId, double x, double y, double w, double h)
   {
     if (string.IsNullOrEmpty(layerId) || _floats.Count == 0) return;
     bool changed = false;
-    var floats = new List<RexFloatInfo>(_floats.Count);
+    var floats = new List<RexLayerInfo>(_floats.Count);
     foreach (var f in _floats)
     {
       if (string.Equals(f.LayerId, layerId, StringComparison.Ordinal))
@@ -658,18 +756,18 @@ public sealed class SessionController : IDisposable
     }
     if (!changed) return;
     _floats = floats;
-    foreach (var pane in _paneList)
-      if (pane.Float is { } pf && string.Equals(pf.LayerId, layerId, StringComparison.Ordinal))
-        pane.Float = pf with { X = x, Y = y, W = w, H = h };
+    foreach (var block in _blockList)
+      if (block.Layer is { } pf && string.Equals(pf.LayerId, layerId, StringComparison.Ordinal))
+        block.Layer = pf with { X = x, Y = y, W = w, H = h };
     if (_viewportWidth > 0 && _viewportHeight > 0)
-      _ = ResizePanesCore();
+      _ = ResizeBlocksCore();
   }
 
   public Task ResizeToViewport(double viewportWidthPx, double viewportHeightPx, CancellationToken ct = default)
   {
     _viewportWidth = Math.Max(0, viewportWidthPx);
     _viewportHeight = Math.Max(0, viewportHeightPx);
-    return ResizePanesCore(ct);
+    return ResizeBlocksCore(ct);
   }
 
   public Task ResizeToGrid(int cols, int rows, CancellationToken ct = default)
@@ -685,16 +783,16 @@ public sealed class SessionController : IDisposable
 
     int cellW = (int)Math.Round(CellWidthPx);
     int cellH = (int)Math.Round(CellHeightPx);
-    var pane = FindFocusedPane();
-    if (pane is not null)
+    var block = FindFocusedBlock();
+    if (block is not null)
     {
-      pane.RequestedCols = cols;
-      pane.RequestedRows = rows;
-      pane.Cols = cols;
-      pane.Rows = rows;
-      try { pane.Engine.Resize(cols, rows); } catch { }
-      PaintPane(pane);
-      QueueServerResize(pane, new GridTarget(cols, rows, cellW, cellH));
+      block.RequestedCols = cols;
+      block.RequestedRows = rows;
+      block.Cols = cols;
+      block.Rows = rows;
+      try { block.Engine.Resize(cols, rows); } catch { }
+      PaintBlock(block);
+      QueueServerResize(block, new GridTarget(cols, rows, cellW, cellH));
       return Task.CompletedTask;
     }
 
@@ -704,12 +802,12 @@ public sealed class SessionController : IDisposable
     return Task.CompletedTask;
   }
 
-  async Task ResizePanesCore(CancellationToken ct = default)
+  async Task ResizeBlocksCore(CancellationToken ct = default)
   {
     if (_disposed) return;
     double w = _viewportWidth;
     double h = _viewportHeight;
-    if (_paneList.Count == 0 || (_layout is null && _floats.Count == 0))
+    if (_blockList.Count == 0 || (_layout is null && _floats.Count == 0))
     {
       if (w > 0 && h > 0)
       {
@@ -721,74 +819,74 @@ public sealed class SessionController : IDisposable
     }
 
     var result = _layout is not null
-      ? PaneLayout.ComputeRects(_layout, 0, 0, w, h, PaneLayout.DefaultGap)
-      : new PaneLayoutResult(Array.Empty<PaneRect>(), Array.Empty<DividerRect>());
-    var byBlock = new Dictionary<string, PaneRect>(StringComparer.Ordinal);
-    foreach (var r in result.Panes) byBlock[r.BlockId] = r;
+      ? BlockLayout.ComputeRects(_layout, 0, 0, w, h, BlockLayout.DefaultGap)
+      : new BlockLayoutResult(Array.Empty<BlockRect>(), Array.Empty<DividerRect>());
+    var byBlock = new Dictionary<string, BlockRect>(StringComparer.Ordinal);
+    foreach (var r in result.Blocks) byBlock[r.BlockId] = r;
 
-    var floatRects = new Dictionary<string, PaneRect>(StringComparer.Ordinal);
+    var floatRects = new Dictionary<string, BlockRect>(StringComparer.Ordinal);
     if (w > 0 && h > 0)
     {
       foreach (var f in _floats)
-        foreach (var r in PaneLayout.ComputeFloatRects(f, w, h, PaneLayout.DefaultGap))
+        foreach (var r in BlockLayout.ComputeLayerRects(f, w, h, BlockLayout.DefaultGap))
           floatRects[r.BlockId] = r;
     }
 
     string? zoomed = _zoomedBlockId;
     _dividers = zoomed is null ? result.Dividers : Array.Empty<DividerRect>();
 
-    foreach (var pane in _paneList)
+    foreach (var block in _blockList)
     {
-      bool isFloat = pane.Float is not null;
-      if (isFloat)
+      bool isLayer = block.Layer is not null;
+      if (isLayer)
       {
-        var info = pane.Float!;
-        pane.Visible = !info.Minimized;
-        pane.Rect = floatRects.TryGetValue(pane.BlockId, out var fr)
+        var info = block.Layer!;
+        block.Visible = !info.Minimized;
+        block.Rect = floatRects.TryGetValue(block.BlockId, out var fr)
           ? fr
-          : new PaneRect(pane.BlockId, 0, 0, 0, 0);
+          : new BlockRect(block.BlockId, 0, 0, 0, 0);
       }
       else
       {
-        bool visible = zoomed is null || string.Equals(pane.BlockId, zoomed, StringComparison.Ordinal);
-        pane.Visible = visible;
+        bool visible = zoomed is null || string.Equals(block.BlockId, zoomed, StringComparison.Ordinal);
+        block.Visible = visible;
         if (zoomed is not null && visible)
-          pane.Rect = new PaneRect(pane.BlockId, 0, 0, w, h);
-        else if (byBlock.TryGetValue(pane.BlockId, out var rect))
-          pane.Rect = rect;
+          block.Rect = new BlockRect(block.BlockId, 0, 0, w, h);
+        else if (byBlock.TryGetValue(block.BlockId, out var rect))
+          block.Rect = rect;
         else
-          pane.Rect = new PaneRect(pane.BlockId, 0, 0, 0, 0);
+          block.Rect = new BlockRect(block.BlockId, 0, 0, 0, 0);
       }
 
-      if (!pane.Visible || w <= 0 || h <= 0) continue;
-      double usableH = pane.Rect.H - (isFloat ? PaneLayout.FloatHeaderHeight : 0);
-      if (usableH <= 0) usableH = pane.Rect.H;
-      int cols = Math.Clamp((int)Math.Floor(pane.Rect.W / CellWidthPx), 10, 400);
+      if (!block.Visible || w <= 0 || h <= 0) continue;
+      double usableH = block.Rect.H - (isLayer ? BlockLayout.LayerHeaderHeight : 0);
+      if (usableH <= 0) usableH = block.Rect.H;
+      int cols = Math.Clamp((int)Math.Floor(block.Rect.W / CellWidthPx), 10, 400);
       int rows = Math.Clamp((int)Math.Floor(usableH / CellHeightPx), 4, 200);
-      if (cols == pane.RequestedCols && rows == pane.RequestedRows) continue;
+      if (cols == block.RequestedCols && rows == block.RequestedRows) continue;
 
-      pane.RequestedCols = cols;
-      pane.RequestedRows = rows;
-      pane.Cols = cols;
-      pane.Rows = rows;
-      try { pane.Engine.Resize(cols, rows); } catch { }
-      PaintPane(pane);
+      block.RequestedCols = cols;
+      block.RequestedRows = rows;
+      block.Cols = cols;
+      block.Rows = rows;
+      try { block.Engine.Resize(cols, rows); } catch { }
+      PaintBlock(block);
       // Local VT reflow is immediate (live while dragging); the server resize is
       // coalesced latest-wins so rapid drag frames cannot queue stale grid echoes.
-      QueueServerResize(pane, new GridTarget(cols, rows,
+      QueueServerResize(block, new GridTarget(cols, rows,
         (int)Math.Round(CellWidthPx), (int)Math.Round(CellHeightPx)));
     }
 
     UpdateFocusedGridProperties();
-    RaisePanesChanged();
+    RaiseBlocksChanged();
     await Task.CompletedTask.ConfigureAwait(false);
   }
 
-  // 每个 pane 最多一个在途 resize；本地引擎每帧照常重排，仅合并控制面消息，
+  // 每个 block 最多一个在途 resize；本地引擎每帧照常重排，仅合并控制面消息，
   // 避免快速拖动时堆积乱序的 resize 回显。
-  void QueueServerResize(TerminalPane? pane, GridTarget target)
+  void QueueServerResize(TerminalBlock? block, GridTarget target)
   {
-    string key = pane?.BlockId ?? string.Empty;
+    string key = block?.BlockId ?? string.Empty;
     lock (_resizeSendGate)
     {
       if (_disposed) return;
@@ -804,17 +902,17 @@ public sealed class SessionController : IDisposable
       }
       _resizeInFlight[key] = target;
     }
-    _ = DrainServerResizeAsync(key, pane, target);
+    _ = DrainServerResizeAsync(key, block, target);
   }
 
-  async Task DrainServerResizeAsync(string key, TerminalPane? pane, GridTarget target)
+  async Task DrainServerResizeAsync(string key, TerminalBlock? block, GridTarget target)
   {
     while (true)
     {
       try
       {
-        Task call = pane is not null
-          ? SafeClientCall(c => c.ResizeBlockAsync(pane.BlockId, target.Cols, target.Rows,
+        Task call = block is not null
+          ? SafeClientCall(c => c.ResizeBlockAsync(block.BlockId, target.Cols, target.Rows,
             target.CellWidthPx, target.CellHeightPx))
           : SafeClientCall(c => c.ResizeAsync(target.Cols, target.Rows,
             target.CellWidthPx, target.CellHeightPx));
@@ -864,7 +962,7 @@ public sealed class SessionController : IDisposable
     {
       if (_disposed) return;
       if (_viewportWidth > 0 && _viewportHeight > 0)
-        _ = ResizePanesCore();
+        _ = ResizeBlocksCore();
       else
         GridChanged?.Invoke(Cols, Rows, CellWidthPx, CellHeightPx);
     }));
@@ -875,13 +973,13 @@ public sealed class SessionController : IDisposable
   public void ScrollBy(int deltaLines)
   {
     if (deltaLines == 0 || _disposed) return;
-    var pane = FindFocusedPane();
-    if (pane is not null)
+    var block = FindFocusedBlock();
+    if (block is not null)
     {
       try
       {
-        pane.Engine.ScrollBy(deltaLines);
-        PaintPane(pane);
+        block.Engine.ScrollBy(deltaLines);
+        PaintBlock(block);
       }
       catch { }
       return;
@@ -895,14 +993,14 @@ public sealed class SessionController : IDisposable
     catch { }
   }
 
-  // ── Find Bar (focused pane; libghostty-vt ghostty_search_*) ──
+  // ── Find Bar (focused block; libghostty-vt ghostty_search_*) ──
 
-  ITerminalEngine? FindFocusedEngine() => FindFocusedPane()?.Engine ?? _primaryEngine;
+  ITerminalEngine? FindFocusedEngine() => FindFocusedBlock()?.Engine ?? _primaryEngine;
 
   void PaintFocusedOrPrimary()
   {
-    var pane = FindFocusedPane();
-    if (pane is not null) PaintPane(pane);
+    var block = FindFocusedBlock();
+    if (block is not null) PaintBlock(block);
     else PaintCurrentFrame();
   }
 
@@ -918,8 +1016,8 @@ public sealed class SessionController : IDisposable
     try
     {
       FindFocusedEngine()?.RunSearch();
-      var pane = FindFocusedPane();
-      if (pane is not null) PaintPane(pane);
+      var block = FindFocusedBlock();
+      if (block is not null) PaintBlock(block);
       else PaintCurrentFrame();
     }
     catch { }
@@ -932,8 +1030,8 @@ public sealed class SessionController : IDisposable
     try
     {
       ok = FindFocusedEngine()?.SearchSelect(previous) == true;
-      var pane = FindFocusedPane();
-      if (pane is not null) PaintPane(pane);
+      var block = FindFocusedBlock();
+      if (block is not null) PaintBlock(block);
       else PaintCurrentFrame();
     }
     catch { }
@@ -962,7 +1060,7 @@ public sealed class SessionController : IDisposable
     try { FindFocusedEngine()?.SetSearchMode(regex, caseSensitive); } catch { }
   }
 
-  // ── Selection / copy (focused pane; falls back to the primary engine) ──
+  // ── Selection / copy (focused block; falls back to the primary engine) ──
 
   public bool HasSelection
   {
@@ -1017,14 +1115,14 @@ public sealed class SessionController : IDisposable
     try { return FindFocusedEngine()?.GetSelectedText(); } catch { return null; }
   }
 
-  // 复制成功后闪烁焦点 pane 的选区高亮。
+  // 复制成功后闪烁焦点 block 的选区高亮。
   public void FlashSelection()
   {
     if (_disposed) return;
     try
     {
-      var pane = FindFocusedPane();
-      if (pane is not null) pane.Canvas.FlashSelection();
+      var block = FindFocusedBlock();
+      if (block is not null) block.Canvas.FlashSelection();
       else _primaryCanvas?.FlashSelection();
     }
     catch { }
@@ -1034,6 +1132,10 @@ public sealed class SessionController : IDisposable
   // 用布局相关的逻辑键 Key（Shift+A 为 "A"），不能按物理键转小写，否则大写会退化。
   public static string FormatKey(KeyEvent e) =>
     e is null ? string.Empty : FormatKey(e.Key, e.Text, e.PhysicalKey, e.Modifiers, e.IsComposing);
+
+  // FormatKey 产出的可打印字符描述（含空格），决定是否交给 OS text-input 通道。
+  public static bool IsPlainTextKey(string key) =>
+    key == "space" || (key.Length == 1 && key[0] >= ' ');
 
   // 无 KeyEvent 依赖的纯函数重载；其属性为 internal set，无头测试直接调用此重载。
   public static string FormatKey(string? key, string? text, PhysicalKey physical,
@@ -1139,11 +1241,11 @@ public sealed class SessionController : IDisposable
   void OnClientViewChanged(RexSessionInfo info) =>
     Enqueue(new WorkItem(null, null, false, () =>
     {
-      if (!string.IsNullOrEmpty(info.SessionId)) CurrentSessionId = info.SessionId;
-      ApplySessionView(info);
-      // 心跳重复广播同样的视图时不要触发 ViewChanged：MainPage 会重建状态树，害得浮窗里选中的项被重置、列表闪烁。
+      // 心跳重复广播同样的视图时连 pane 重建与重绘一并跳过，避免闪烁与无谓开销。
       if (SessionViewComparison.Same(_lastViewInfo, info)) return;
       _lastViewInfo = info;
+      if (!string.IsNullOrEmpty(info.SessionId)) CurrentSessionId = info.SessionId;
+      ApplySessionView(info);
       ViewChanged?.Invoke(info);
     }));
 
@@ -1163,16 +1265,16 @@ public sealed class SessionController : IDisposable
   void OnClientActivityChanged(RexActivityState state) =>
     Enqueue(new WorkItem(null, null, false, () => ActivityChanged?.Invoke(state)));
 
-  // ── Legacy single-stream events (used only when the client has no per-pane events) ──
+  // ── Legacy single-stream events (used only when the client has no per-block events) ──
 
   void OnClientGridSizeChanged(RexTerminalGridSize size) =>
     Enqueue(new WorkItem(null, null, false, () =>
     {
-      if (_paneEventsSeen) return;
-      var pane = FindFocusedPane();
-      if (pane is not null)
+      if (_blockEventsSeen) return;
+      var block = FindFocusedBlock();
+      if (block is not null)
       {
-        ApplyPaneGridSize(pane, size);
+        ApplyBlockGridSize(block, size);
         return;
       }
       // Ignore an intermediate resize echo from a fast drag: the local engine already
@@ -1203,7 +1305,7 @@ public sealed class SessionController : IDisposable
   void OnClientColorsChanged(RexTerminalColors colors) =>
     Enqueue(new WorkItem(null, null, false, () =>
     {
-      if (_paneEventsSeen) return;
+      if (_blockEventsSeen) return;
       Colors = colors;
       ColorsChanged?.Invoke(colors);
       PaintCurrentFrame();
@@ -1211,17 +1313,17 @@ public sealed class SessionController : IDisposable
 
   void OnClientSnapshotReceived(byte[] data)
   {
-    // RexSessionClient raises BOTH the per-pane event and this legacy event for the
+    // RexSessionClient raises BOTH the per-block event and this legacy event for the
     // active block. Handling both would feed every chunk (including the byte-split
     // ESC / '[' pieces from the APC filter) twice, turning `ESC[` into `ESC ESC [ [`
     // and printing the rest of the escape sequence as literal text.
-    if (_paneEventsSeen) return;
+    if (_blockEventsSeen) return;
     Enqueue(new WorkItem(LegacyTargetBlock(), data, true, null));
   }
 
   void OnClientVtDataReceived(byte[] data)
   {
-    if (_paneEventsSeen) return;
+    if (_blockEventsSeen) return;
     ScanTerminalAlerts(data);
     Enqueue(new WorkItem(LegacyTargetBlock(), data, false, null));
   }
@@ -1229,27 +1331,27 @@ public sealed class SessionController : IDisposable
   void OnClientChildExited(int exitCode) =>
     Enqueue(new WorkItem(null, null, false, () =>
     {
-      if (_paneEventsSeen) return;
+      if (_blockEventsSeen) return;
       EmitState(RexConnectionState.Disconnected, $"远端子进程已退出（代码 {exitCode}）");
     }));
 
   string? LegacyTargetBlock()
   {
-    if (_paneEventsSeen) return null;
-    return _paneList.Count > 0 ? _focusedBlockId ?? Client?.ActiveBlockId : null;
+    if (_blockEventsSeen) return null;
+    return _blockList.Count > 0 ? _focusedBlockId ?? Client?.ActiveBlockId : null;
   }
 
-  // ── Per-pane stream events ──
+  // ── Per-block stream events ──
 
-  void OnClientPaneSnapshotReceived(string blockId, byte[] data)
+  void OnClientBlockSnapshotReceived(string blockId, byte[] data)
   {
-    _paneEventsSeen = true;
+    _blockEventsSeen = true;
     Enqueue(new WorkItem(blockId, data, true, null));
   }
 
-  void OnClientPaneVtDataReceived(string blockId, byte[] data)
+  void OnClientBlockVtDataReceived(string blockId, byte[] data)
   {
-    _paneEventsSeen = true;
+    _blockEventsSeen = true;
     ScanTerminalAlerts(data);
     Enqueue(new WorkItem(blockId, data, false, null));
   }
@@ -1276,63 +1378,63 @@ public sealed class SessionController : IDisposable
     }
   }
 
-  void OnClientPaneGridSizeChanged(string blockId, RexTerminalGridSize size)
+  void OnClientBlockGridSizeChanged(string blockId, RexTerminalGridSize size)
   {
-    _paneEventsSeen = true;
+    _blockEventsSeen = true;
     Enqueue(new WorkItem(blockId, null, false, () =>
     {
-      var pane = FindPane(blockId);
-      if (pane is not null) ApplyPaneGridSize(pane, size);
+      var block = FindBlock(blockId);
+      if (block is not null) ApplyBlockGridSize(block, size);
     }));
   }
 
-  void OnClientPaneColorsChanged(string blockId, RexTerminalColors colors)
+  void OnClientBlockColorsChanged(string blockId, RexTerminalColors colors)
   {
-    _paneEventsSeen = true;
+    _blockEventsSeen = true;
     Enqueue(new WorkItem(blockId, null, false, () =>
     {
-      var pane = FindPane(blockId);
-      if (pane is null) return;
-      pane.Colors = colors;
-      if (pane.IsFocused)
+      var block = FindBlock(blockId);
+      if (block is null) return;
+      block.Colors = colors;
+      if (block.IsFocused)
       {
         Colors = colors;
         ColorsChanged?.Invoke(colors);
       }
-      PaintPane(pane);
+      PaintBlock(block);
     }));
   }
 
-  void OnClientPaneChildExited(string blockId, int exitCode)
+  void OnClientBlockChildExited(string blockId, int exitCode)
   {
-    _paneEventsSeen = true;
+    _blockEventsSeen = true;
     Enqueue(new WorkItem(blockId, null, false, () =>
     {
-      var pane = FindPane(blockId);
-      if (pane is null || !pane.IsFocused) return;
+      var block = FindBlock(blockId);
+      if (block is null || !block.IsFocused) return;
       EmitState(RexConnectionState.Disconnected, $"远端子进程已退出（代码 {exitCode}）");
     }));
   }
 
-  void ApplyPaneGridSize(TerminalPane pane, RexTerminalGridSize size)
+  void ApplyBlockGridSize(TerminalBlock block, RexTerminalGridSize size)
   {
     // A stale echo from an earlier drag frame must not reflow the local engine back
     // to an older grid while a newer local layout has already been applied.
-    if (pane.RequestedCols > 0 && pane.RequestedRows > 0 &&
-      (size.Columns != pane.RequestedCols || size.Rows != pane.RequestedRows) &&
-      IsResizeActive(pane.BlockId))
+    if (block.RequestedCols > 0 && block.RequestedRows > 0 &&
+      (size.Columns != block.RequestedCols || size.Rows != block.RequestedRows) &&
+      IsResizeActive(block.BlockId))
       return;
 
-    pane.Cols = size.Columns;
-    pane.Rows = size.Rows;
-    try { pane.Engine.Resize(size.Columns, size.Rows); } catch { }
-    if (!pane.ThemeSent)
+    block.Cols = size.Columns;
+    block.Rows = size.Rows;
+    try { block.Engine.Resize(size.Columns, size.Rows); } catch { }
+    if (!block.ThemeSent)
     {
-      pane.ThemeSent = true;
-      _ = SafeClientCall(c => c.SetBlockThemeAsync(pane.BlockId, Dark));
+      block.ThemeSent = true;
+      _ = SafeClientCall(c => c.SetBlockThemeAsync(block.BlockId, Dark));
     }
-    PaintPane(pane);
-    if (pane.IsFocused)
+    PaintBlock(block);
+    if (block.IsFocused)
     {
       Cols = size.Columns;
       Rows = size.Rows;
@@ -1340,7 +1442,7 @@ public sealed class SessionController : IDisposable
     }
   }
 
-  // ── View → pane model ──
+  // ── View → block model ──
 
   void ApplySessionView(RexSessionInfo info)
   {
@@ -1358,7 +1460,7 @@ public sealed class SessionController : IDisposable
       if (window is null && windows.Count > 0) window = windows[0];
     }
 
-    var floats = window?.Floats ?? Array.Empty<RexFloatInfo>();
+    var floats = window?.Layers ?? Array.Empty<RexLayerInfo>();
     _floats = floats;
     var floatBlockIds = new HashSet<string>(StringComparer.Ordinal);
     foreach (var f in floats)
@@ -1369,22 +1471,22 @@ public sealed class SessionController : IDisposable
     if (layout is null && window is not null)
     {
       var ids = new List<string>();
-      if (window.Panes is not null)
+      if (window.Blocks is not null)
       {
-        foreach (var p in window.Panes)
+        foreach (var p in window.Blocks)
           if (!string.IsNullOrEmpty(p.Id) && !floatBlockIds.Contains(p.Id) &&
             !ids.Contains(p.Id, StringComparer.Ordinal)) ids.Add(p.Id);
       }
       if (ids.Count == 0 && !string.IsNullOrEmpty(window.FocusedBlockId) &&
         !floatBlockIds.Contains(window.FocusedBlockId!))
         ids.Add(window.FocusedBlockId!);
-      layout = PaneLayout.BuildFallback(ids);
+      layout = BlockLayout.BuildFallback(ids);
     }
 
     string? zoomed = window?.Zoomed == true && !string.IsNullOrEmpty(window.ZoomedBlockId)
       ? window.ZoomedBlockId : null;
     if (zoomed is not null && layout is not null &&
-      !PaneLayout.BlockIds(layout).Contains(zoomed, StringComparer.Ordinal))
+      !BlockLayout.BlockIds(layout).Contains(zoomed, StringComparer.Ordinal))
       zoomed = null;
 
     _layout = layout;
@@ -1394,30 +1496,32 @@ public sealed class SessionController : IDisposable
     if (string.IsNullOrEmpty(focused)) focused = Client?.ActiveBlockId;
     _focusedBlockId = string.IsNullOrEmpty(focused) ? null : focused;
 
-    SyncPanes(layout, floats);
-    if (_focusedBlockId is null || !_paneById.ContainsKey(_focusedBlockId))
-      _focusedBlockId = _paneList.Count > 0 ? _paneList[0].BlockId : null;
+    SyncBlocks(layout, floats);
+    if (_focusedBlockId is null || !_blockById.ContainsKey(_focusedBlockId))
+      _focusedBlockId = _blockList.Count > 0 ? _blockList[0].BlockId : null;
     UpdateFocusFlags();
 
-    if (_paneList.Count == 0)
+    if (_blockList.Count == 0)
     {
       _dividers = Array.Empty<DividerRect>();
-      _frameCache.Clear();
       ClearPrimaryCanvas();
-      RaisePanesChanged();
+      RaiseBlocksChanged();
       return;
     }
 
     if (_viewportWidth > 0 && _viewportHeight > 0)
-      _ = ResizePanesCore();
+      _ = ResizeBlocksCore();
     else
-      RaisePanesChanged();
+      RaiseBlocksChanged();
+    // 新 block 挂载并完成布局后再重绘：布局前 _surfaceRef 尚未 attach，InvalidatePaint 会丢失。
+    if (_postAfterLayout is not null) _postAfterLayout(InvalidateCanvases);
+    else InvalidateCanvases();
   }
 
-  void SyncPanes(RexLayoutNode? layout, IReadOnlyList<RexFloatInfo> floats)
+  void SyncBlocks(RexLayoutNode? layout, IReadOnlyList<RexLayerInfo> floats)
   {
-    var ids = layout is null ? new List<string>() : PaneLayout.BlockIds(layout).ToList();
-    var floatByBlock = new Dictionary<string, RexFloatInfo>(StringComparer.Ordinal);
+    var ids = layout is null ? new List<string>() : BlockLayout.BlockIds(layout).ToList();
+    var floatByBlock = new Dictionary<string, RexLayerInfo>(StringComparer.Ordinal);
     foreach (var f in floats)
     {
       foreach (var id in f.AllBlockIds)
@@ -1429,31 +1533,64 @@ public sealed class SessionController : IDisposable
     }
     var wanted = new HashSet<string>(ids, StringComparer.Ordinal);
 
-    foreach (var existing in _paneList.ToArray())
+    foreach (var existing in _blockList.ToArray())
     {
       if (wanted.Contains(existing.BlockId)) continue;
-      _paneById.Remove(existing.BlockId);
-      _paneList.Remove(existing);
-      DisposePane(existing);
+      _blockById.Remove(existing.BlockId);
+      _blockList.Remove(existing);
+      ParkBlock(existing);
     }
 
-    var ordered = new List<TerminalPane>(ids.Count);
+    var ordered = new List<TerminalBlock>(ids.Count);
     foreach (var id in ids)
     {
-      if (!_paneById.TryGetValue(id, out var pane))
+      if (!_blockById.TryGetValue(id, out var block))
       {
-        pane = CreatePane(id);
-        if (pane is null) continue;
-        _paneById[id] = pane;
+        block = RentBlock(id);
+        if (block is null) continue;
+        _blockById[id] = block;
       }
-      pane.Float = floatByBlock.TryGetValue(id, out var info) ? info : null;
-      ordered.Add(pane);
+      block.Layer = floatByBlock.TryGetValue(id, out var info) ? info : null;
+      ordered.Add(block);
     }
-    _paneList.Clear();
-    _paneList.AddRange(ordered);
+    _blockList.Clear();
+    _blockList.AddRange(ordered);
   }
 
-  TerminalPane? CreatePane(string blockId)
+  void ParkBlock(TerminalBlock block)
+  {
+    lock (_resizeSendGate) _resizePending.Remove(block.BlockId);
+    _blockCache[block.BlockId] = block;
+  }
+
+  TerminalBlock? RentBlock(string blockId)
+  {
+    if (_blockCache.Remove(blockId, out var cached))
+    {
+      ReplayPendingSnapshot(cached);
+      return cached;
+    }
+    return CreateBlock(blockId);
+  }
+
+  bool ReplayPendingSnapshot(TerminalBlock block)
+  {
+    if (!_pendingSnapshots.Remove(block.BlockId, out var pending)) return false;
+    try
+    {
+      if (block.Engine.LoadSnapshot(pending, out var trailing))
+      {
+        if (trailing.Length > 0) block.Engine.WriteVt(trailing);
+        var frame = block.Engine.CaptureFrame();
+        block.LastFrame = frame;
+        block.Canvas.UpdateFrame(frame);
+      }
+    }
+    catch { }
+    return true;
+  }
+
+  TerminalBlock? CreateBlock(string blockId)
   {
     if (string.IsNullOrEmpty(blockId)) return null;
     ITerminalEngine? engine = null;
@@ -1461,26 +1598,25 @@ public sealed class SessionController : IDisposable
     bool owns = false;
     bool primary = false;
 
-    if (!_primaryAssigned && _primaryEngine is not null && _primaryCanvas is not null)
+    if (!_primaryConsumed && _primaryEngine is not null && _primaryCanvas is not null)
     {
       engine = _primaryEngine;
       canvas = _primaryCanvas;
-      _primaryAssigned = true;
+      _primaryConsumed = true;
       primary = true;
     }
-    else if (AppServices.PaneTerminalEngineFactory is not null)
+    else if (AppServices.BlockTerminalEngineFactory is not null)
     {
-      engine = AppServices.PaneTerminalEngineFactory.Invoke();
+      engine = AppServices.BlockTerminalEngineFactory.Invoke();
       if (engine is not null)
       {
         owns = true;
-        canvas = AppServices.PaneTerminalCanvasFactory?.Invoke(engine)
+        canvas = AppServices.BlockTerminalCanvasFactory?.Invoke(engine)
           ?? AppServices.TerminalCanvasFactory?.Invoke();
       }
     }
     else
     {
-      // Host has not provided per-pane factories; fall back to the shared factories.
       engine = AppServices.TerminalEngineFactory?.Invoke();
       canvas = AppServices.TerminalCanvasFactory?.Invoke();
       owns = false;
@@ -1492,77 +1628,71 @@ public sealed class SessionController : IDisposable
       {
         try { engine?.Dispose(); } catch { }
       }
-      if (primary) _primaryAssigned = false;
+      if (primary) _primaryConsumed = false;
       return null;
     }
 
     try { canvas.SetFont(FontFamily, FontSizePx, LineHeight); } catch { }
     try { canvas.SetAppearance(Options); } catch { }
     canvas.CellMetricsChanged += OnCanvasCellMetricsChanged;
-    var pane = new TerminalPane(blockId, engine, canvas, owns) { IsPrimary = primary };
-    if (_frameCache.TryGetValue(blockId, out var cached))
-    {
-      pane.LastFrame = cached;
-      try { canvas.UpdateFrame(cached); } catch { }
-    }
-    else if (primary)
-    {
+    var block = new TerminalBlock(blockId, engine, canvas, owns) { IsPrimary = primary };
+    bool replayed = ReplayPendingSnapshot(block);
+    if (primary && !replayed)
       try { canvas.UpdateFrame(EmptyFrame); } catch { }
-    }
-    pane.ThemeSent = true;
+    block.ThemeSent = true;
     _ = SafeClientCall(c => c.SetBlockThemeAsync(blockId, Dark));
-    return pane;
+    return block;
   }
 
-  void DisposePane(TerminalPane pane)
+  void DisposeBlock(TerminalBlock block)
   {
-    if (pane.IsPrimary)
+    if (block.IsPrimary)
     {
-      _primaryAssigned = false;
+      // 宿主 primary 引擎只属于首个 block：不能回收给其它 tab，否则两个会话的 VT 会写进同一引擎。
       return;
     }
-    pane.Canvas.CellMetricsChanged -= OnCanvasCellMetricsChanged;
+    block.Canvas.CellMetricsChanged -= OnCanvasCellMetricsChanged;
     lock (_resizeSendGate)
     {
-      _resizePending.Remove(pane.BlockId);
+      _resizePending.Remove(block.BlockId);
     }
-    if (!pane.OwnsEngine) return;
-    try { pane.Engine.Dispose(); } catch { }
+    if (!block.OwnsEngine) return;
+    try { block.Engine.Dispose(); } catch { }
   }
 
-  TerminalPane? FindPane(string? blockId)
+  TerminalBlock? FindBlock(string? blockId)
   {
     if (string.IsNullOrEmpty(blockId)) return null;
-    return _paneById.TryGetValue(blockId!, out var pane) ? pane : null;
+    return _blockById.TryGetValue(blockId!, out var block) ? block : null;
   }
 
-  TerminalPane? FindFocusedPane()
+  TerminalBlock? FindFocusedBlock()
   {
-    if (_focusedBlockId is not null && _paneById.TryGetValue(_focusedBlockId, out var pane)) return pane;
-    return _paneList.Count > 0 ? _paneList[0] : null;
+    if (_focusedBlockId is not null && _blockById.TryGetValue(_focusedBlockId, out var block)) return block;
+    return _blockList.Count > 0 ? _blockList[0] : null;
   }
 
   void UpdateFocusFlags()
   {
-    foreach (var pane in _paneList)
-      pane.IsFocused = string.Equals(pane.BlockId, _focusedBlockId, StringComparison.Ordinal);
+    foreach (var block in _blockList)
+      block.IsFocused = string.Equals(block.BlockId, _focusedBlockId, StringComparison.Ordinal);
     UpdateFocusedGridProperties();
   }
 
   void UpdateFocusedGridProperties()
   {
-    var pane = FindFocusedPane();
-    if (pane is null) return;
-    Cols = pane.Cols > 0 ? pane.Cols : Cols;
-    Rows = pane.Rows > 0 ? pane.Rows : Rows;
+    var block = FindFocusedBlock();
+    if (block is null) return;
+    Cols = block.Cols > 0 ? block.Cols : Cols;
+    Rows = block.Rows > 0 ? block.Rows : Rows;
   }
 
-  void RaisePanesChanged()
+  void RaiseBlocksChanged()
   {
     var signature = BuildLayoutSignature();
     if (string.Equals(signature, _lastLayoutSignature, StringComparison.Ordinal)) return;
     _lastLayoutSignature = signature;
-    try { PanesChanged?.Invoke(); } catch { }
+    try { BlocksChanged?.Invoke(); } catch { }
   }
 
   string BuildLayoutSignature()
@@ -1570,13 +1700,13 @@ public sealed class SessionController : IDisposable
     var sb = new StringBuilder(128);
     sb.Append(_focusedBlockId ?? string.Empty).Append('|');
     sb.Append(_zoomedBlockId ?? string.Empty).Append('|');
-    foreach (var pane in _paneList)
+    foreach (var block in _blockList)
     {
-      var r = pane.Rect;
-      sb.Append(pane.BlockId).Append(':')
-        .Append(pane.IsFocused ? '1' : '0')
-        .Append(pane.Visible ? '1' : '0')
-        .Append(pane.Float is { } fi
+      var r = block.Rect;
+      sb.Append(block.BlockId).Append(':')
+        .Append(block.IsFocused ? '1' : '0')
+        .Append(block.Visible ? '1' : '0')
+        .Append(block.Layer is { } fi
           ? (fi.Minimized ? "m" : "n") + fi.ZIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + (fi.LayerId ?? "") + ":"
           : "t:")
         .Append(':').Append(r.X.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))
@@ -1604,14 +1734,15 @@ public sealed class SessionController : IDisposable
     StateChanged?.Invoke(state, StatusMessage);
   }
 
-  void PaintPane(TerminalPane pane)
+  void PaintBlock(TerminalBlock block)
   {
     try
     {
-      var frame = pane.Engine.CaptureFrame();
-      pane.LastFrame = frame;
-      _frameCache[pane.BlockId] = frame;
-      pane.Canvas.UpdateFrame(frame);
+      var frame = block.Engine.CaptureFrame();
+      if (frame.Rows.Count == 0 && block.LastFrame is { Rows.Count: > 0 } cached)
+        frame = cached;
+      block.LastFrame = frame;
+      block.Canvas.UpdateFrame(frame);
     }
     catch { }
     try { TerminalFramePainted?.Invoke(); } catch { }
@@ -1623,8 +1754,6 @@ public sealed class SessionController : IDisposable
     try
     {
       var frame = _primaryEngine.CaptureFrame();
-      var bid = _focusedBlockId ?? Client?.ActiveBlockId;
-      if (bid is not null) _frameCache[bid] = frame;
       _primaryCanvas.UpdateFrame(frame);
     }
     catch { }
@@ -1669,17 +1798,29 @@ public sealed class SessionController : IDisposable
       _pending.Clear();
     }
 
-    HashSet<TerminalPane>? dirtyPanes = null;
+    HashSet<TerminalBlock>? dirtyBlocks = null;
     bool primaryDirty = false;
-    bool paintedPane = false;
+    bool paintedBlock = false;
+
+    // 先执行视图/状态回调，再写入同一批的终端字节：切设备时新建的 block 才能接住同批到达的快照。
+    foreach (var item in batch)
+    {
+      if (_disposed) return;
+      item.Callback?.Invoke();
+    }
 
     foreach (var item in batch)
     {
       if (_disposed) return;
-      if (item.Bytes is not null)
+      if (item.Bytes is { } bytes)
       {
-        TerminalPane? pane = item.BlockId is null ? FindFocusedPane() : FindPane(item.BlockId);
-        ITerminalEngine? engine = pane?.Engine ?? (pane is null && _paneList.Count == 0 ? _primaryEngine : null);
+        TerminalBlock? block = item.BlockId is null ? FindFocusedBlock() : FindBlock(item.BlockId);
+        ITerminalEngine? engine = block?.Engine ?? (block is null && _blockList.Count == 0 ? _primaryEngine : null);
+        if (engine is null && item.IsSnapshot && item.BlockId is not null)
+        {
+          // 后台块的数据流先于 block 创建：暂存快照，等 RentBlock/CreateBlock 时回放，避免首屏永久空白。
+          _pendingSnapshots[item.BlockId] = bytes;
+        }
         if (engine is not null)
         {
           try
@@ -1687,7 +1828,8 @@ public sealed class SessionController : IDisposable
             bool wrote = false;
             if (item.IsSnapshot)
             {
-              if (engine.LoadSnapshot(item.Bytes, out var trailing))
+              bool loaded = engine.LoadSnapshot(bytes, out var trailing);
+              if (loaded)
               {
                 if (trailing.Length > 0) engine.WriteVt(trailing);
                 wrote = true;
@@ -1695,15 +1837,15 @@ public sealed class SessionController : IDisposable
             }
             else
             {
-              engine.WriteVt(item.Bytes);
+              engine.WriteVt(bytes);
               wrote = true;
             }
             if (wrote)
             {
-              if (pane is not null)
+              if (block is not null)
               {
-                (dirtyPanes ??= new HashSet<TerminalPane>()).Add(pane);
-                paintedPane = true;
+                (dirtyBlocks ??= new HashSet<TerminalBlock>()).Add(block);
+                paintedBlock = true;
               }
               else
               {
@@ -1717,14 +1859,13 @@ public sealed class SessionController : IDisposable
           }
         }
       }
-      item.Callback?.Invoke();
     }
 
-    if (dirtyPanes is not null)
+    if (dirtyBlocks is not null)
     {
-      foreach (var pane in dirtyPanes) PaintPane(pane);
+      foreach (var block in dirtyBlocks) PaintBlock(block);
     }
-    if (primaryDirty || (!paintedPane && dirtyPanes is null)) PaintCurrentFrame();
+    if (primaryDirty || (!paintedBlock && dirtyBlocks is null)) PaintCurrentFrame();
   }
 
   Task SafeClientCall(Func<IRexSessionClient, Task> call)
@@ -1756,37 +1897,22 @@ public sealed class SessionController : IDisposable
       _resizePending.Clear();
     }
 
-    if (Client is not null)
-    {
-      Client.StateChanged -= OnClientStateChanged;
-      Client.SessionTitleChanged -= OnClientTitleChanged;
-      Client.SessionViewChanged -= OnClientViewChanged;
-      Client.GridSizeChanged -= OnClientGridSizeChanged;
-      Client.ColorsChanged -= OnClientColorsChanged;
-      Client.SnapshotReceived -= OnClientSnapshotReceived;
-      Client.VtDataReceived -= OnClientVtDataReceived;
-      Client.ChildExited -= OnClientChildExited;
-      Client.SessionListChanged -= OnClientSessionListChanged;
-      Client.HostListChanged -= OnClientHostListChanged;
-      Client.ActivityChanged -= OnClientActivityChanged;
-      Client.PaneSnapshotReceived -= OnClientPaneSnapshotReceived;
-      Client.PaneVtDataReceived -= OnClientPaneVtDataReceived;
-      Client.PaneGridSizeChanged -= OnClientPaneGridSizeChanged;
-      Client.PaneColorsChanged -= OnClientPaneColorsChanged;
-      Client.PaneChildExited -= OnClientPaneChildExited;
-    }
+    UnsubscribeClient(_client);
 
-    foreach (var pane in _paneList)
+    foreach (var block in _blockList)
     {
-      if (pane.IsPrimary) continue;
-      pane.Canvas.CellMetricsChanged -= OnCanvasCellMetricsChanged;
-      if (pane.OwnsEngine)
+      if (block.IsPrimary) continue;
+      block.Canvas.CellMetricsChanged -= OnCanvasCellMetricsChanged;
+      if (block.OwnsEngine)
       {
-        try { pane.Engine.Dispose(); } catch { }
+        try { block.Engine.Dispose(); } catch { }
       }
     }
-    _paneList.Clear();
-    _paneById.Clear();
+    foreach (var cached in _blockCache.Values) DisposeBlock(cached);
+    _blockCache.Clear();
+    _pendingSnapshots.Clear();
+    _blockList.Clear();
+    _blockById.Clear();
 
     lock (_gate)
     {

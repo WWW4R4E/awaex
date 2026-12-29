@@ -100,7 +100,7 @@ public static class AppMenuCatalog
   public static readonly MenuRow Divider = new(string.Empty, Divider: true);
 
   public static readonly IReadOnlyList<string> GroupKeys =
-    ["Tab", "Pane", "Edit", "View", "Session", "Favorites", "Preferences", "Server"];
+    ["Tab", "Block", "Edit", "View", "Session", "Favorites", "Preferences", "Server"];
 
   public static IReadOnlyList<MenuRow> Rows(string group) => group switch
   {
@@ -121,31 +121,31 @@ public static class AppMenuCatalog
       Divider,
       new(string.Empty, Dynamic: "tabs"),
     ],
-    "Pane" =>
+    "Block" =>
     [
-      new("Split Right", "pane.splitRight", Glyph: TaskView, Icon: LucideIcons.LayoutDashboard),
-      new("Split Down", "pane.splitDown", Glyph: List, Icon: LucideIcons.GripVertical),
+      new("Split Right", "block.splitRight", Glyph: TaskView, Icon: LucideIcons.LayoutDashboard),
+      new("Split Down", "block.splitDown", Glyph: List, Icon: LucideIcons.GripVertical),
       Divider,
-      new("Focus Next Pane", "pane.focusNext", Glyph: ChevronRight, Icon: LucideIcons.ChevronRight),
-      new("Focus Previous Pane", "pane.focusPrevious", Glyph: ChevronLeft, Icon: LucideIcons.ChevronLeft),
-      new("Maximize Pane", "pane.zoom", Glyph: Maximize, Icon: LucideIcons.LayoutDashboard),
+      new("Focus Next Block", "block.focusNext", Glyph: ChevronRight, Icon: LucideIcons.ChevronRight),
+      new("Focus Previous Block", "block.focusPrevious", Glyph: ChevronLeft, Icon: LucideIcons.ChevronLeft),
+      new("Maximize Block", "block.zoom", Glyph: Maximize, Icon: LucideIcons.LayoutDashboard),
       new("Mark Unread", Disabled: true),
       Divider,
-      new("Close Pane", "pane.close", Glyph: Close, Icon: LucideIcons.X),
-      new("Close Other Panes", "pane.closeOthers", Glyph: Close, Icon: LucideIcons.X),
+      new("Close Block", "block.close", Glyph: Close, Icon: LucideIcons.X),
+      new("Close Other Blocks", "block.closeOthers", Glyph: Close, Icon: LucideIcons.X),
     ],
     "Edit" =>
     [
-      new("Copy", "pane.copy", Glyph: Copy, Icon: LucideIcons.Copy),
-      new("Paste", "pane.paste", Glyph: Paste, Icon: LucideIcons.Folder),
-      new("Select All", "pane.selectAll", Glyph: Check, Icon: LucideIcons.Check),
+      new("Copy", "block.copy", Glyph: Copy, Icon: LucideIcons.Copy),
+      new("Paste", "block.paste", Glyph: Paste, Icon: LucideIcons.Folder),
+      new("Select All", "block.selectAll", Glyph: Check, Icon: LucideIcons.Check),
       new("Insert File…", Glyph: Insert, Disabled: true),
       new("Insert Path…", Glyph: Insert, Disabled: true),
       new("Compose Input…", Glyph: Edit, Disabled: true),
       Divider,
       new("Find…", "find.find", Glyph: Search, Icon: LucideIcons.Search),
-      new("Clear Terminal", "pane.clear", Glyph: List, Icon: LucideIcons.Ellipsis),
-      new("Reset Terminal", "pane.reset", Glyph: Refresh, Icon: LucideIcons.RefreshCw),
+      new("Clear Terminal", "block.clear", Glyph: List, Icon: LucideIcons.Ellipsis),
+      new("Reset Terminal", "block.reset", Glyph: Refresh, Icon: LucideIcons.RefreshCw),
     ],
     "View" =>
     [

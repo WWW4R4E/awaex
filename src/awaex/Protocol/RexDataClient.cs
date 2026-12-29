@@ -82,6 +82,9 @@ public sealed class RexDataClient : IAsyncDisposable
   /// <summary>连接永久关闭时触发（如 status 4000 表示终端块已关闭）。</summary>
   public event Action<int, string>? PermanentClosed;
 
+  // 宿主解码器判定 GHOSTSNP 是否完整；未注入时回退到 resize APC 边界。
+  public Func<byte[], bool>? SnapshotComplete { get; set; }
+
   public RexConnectionState State => _state;
   public uint KeepaliveMs => _keepaliveMs;
   public ulong ChannelNonce => _channelNonce;
@@ -443,12 +446,25 @@ public sealed class RexDataClient : IAsyncDisposable
     }
   }
 
-  // 缓冲到 GHOSTSNP 快照后第一个匹配的 resize APC，找到边界即切回普通流处理。
+  // 快照边界优先由宿主解码器判定；非活动块不会收到 resize APC，不能依赖它来放行快照。
   private bool TryProcessSnapshotChunk(byte[] bytes, ref int index)
   {
     int take = Math.Min(4096, bytes.Length - index);
     for (int i = 0; i < take; i++) _snapshotBuffer.Add(bytes[index + i]);
     index += take;
+
+    byte[] candidate = _snapshotBuffer.ToArray();
+    if (SnapshotComplete is not null && SnapshotComplete(candidate))
+    {
+      // 整段（含可能的尾部 VT）交给 LoadSnapshot，由其按 SOURCE_OFFSET 拆出 trailingVt。
+      _snapshotBuffer.Clear();
+      _snapshotScanOffset = 0;
+      _snapshotStage = SnapshotStage.Streaming;
+      _candidate.Clear();
+      _apcStage = ApcStage.Normal;
+      EmitSnapshot(candidate);
+      return true;
+    }
 
     var buffer = CollectionsMarshal.AsSpan(_snapshotBuffer);
     if (TryFindResizeApc(buffer, _snapshotScanOffset, out int apcStart, out int apcEnd, out var apc, out int resumeScan))

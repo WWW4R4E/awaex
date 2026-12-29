@@ -167,6 +167,7 @@ public sealed class RexBlockView
 {
   [JsonPropertyName("block_id")] public string? BlockId { get; set; }
   [JsonPropertyName("label")] public string? Label { get; set; }
+  // creator_name 是创建 block 的组件，flavor 是该组件提供的具体品种；数据连接按 creator_name 申请。
   [JsonPropertyName("creator_name")] public string? CreatorName { get; set; }
   [JsonPropertyName("flavor")] public string? Flavor { get; set; }
   [JsonPropertyName("host_id")] public string? HostId { get; set; }
@@ -247,7 +248,9 @@ public static class RexJson
   public const int ApiRevision = 31;
   public const string ControlProtocol = "rex.control.v1";
   public const string DataProtocol = "rex.data.terminal.v1";
+  // creator 与 flavor 分属两层：creator 提供数据连接与 block 方法，flavor 决定创建时的品种与 options_schema。
   public const string TerminalCreator = "com.superlogical.terminal";
+  public const string TerminalShellFlavor = "com.superlogical.terminal.shell";
   public const string TerminalDataRef = "terminal";
 
   public static string SerializeHello(RexHello hello)

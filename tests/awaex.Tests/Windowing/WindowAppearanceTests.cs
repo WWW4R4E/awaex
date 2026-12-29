@@ -152,7 +152,7 @@ public sealed class WindowAppearanceTests
 	public void MainPage_mounts_extended_title_bar()
 	{
 		var root = new UIRoot();
-		root.Mount(new MainPage());
+		root.Mount(TestViews.MainPage());
 		root.RunFrame();
 
 		Assert.True(HasRegion(root.RootElement, "caption"));
@@ -162,3 +162,4 @@ public sealed class WindowAppearanceTests
 		Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains("awaex-terminal-host")));
 	}
 }
+

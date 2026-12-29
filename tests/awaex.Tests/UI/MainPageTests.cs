@@ -37,10 +37,10 @@ public sealed class MainPageTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 
-			// Left pane: full-bleed terminal host. Right pane: settings gear + add button, no duplicate status dot.
+			// Left block: full-bleed terminal host. Right block: settings gear + add button, no duplicate status dot.
 			var terminalHost = Find(root.RootElement, e => e.Classes.Contains("awaex-terminal-host"));
 			Assert.NotNull(terminalHost);
 			// A stray '}' in .awaui markup compiles to a literal TextNode; it must not leak into the UI.
@@ -71,7 +71,7 @@ public sealed class MainPageTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 
 			Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains(expectedClass)));
@@ -92,7 +92,7 @@ public sealed class MainPageTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 
 			Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains("awaex-hello-host")));
@@ -107,13 +107,13 @@ public sealed class MainPageTests
 	}
 
 	[Fact]
-	public void MainPage_welcome_tab_does_not_overlap_terminal_panes()
+	public void MainPage_welcome_tab_does_not_overlap_terminal_blocks()
 	{
 		var prevClient = AppServices.RexClientFactory;
 		var prevEngine = AppServices.TerminalEngineFactory;
 		var prevCanvas = AppServices.TerminalCanvasFactory;
-		var prevPaneEngine = AppServices.PaneTerminalEngineFactory;
-		var prevPaneCanvas = AppServices.PaneTerminalCanvasFactory;
+		var prevBlockEngine = AppServices.BlockTerminalEngineFactory;
+		var prevBlockCanvas = AppServices.BlockTerminalCanvasFactory;
 		HelloPage.MarkCompleted(); // other tests assume onboarding is completed by default
 		var wasCompleted = HelloPage.IsCompleted();
 		UIHost? host = null;
@@ -124,20 +124,20 @@ public sealed class MainPageTests
 			AppServices.RexClientFactory = () => client;
 			AppServices.TerminalEngineFactory = () => new KeyboardRoutingTests.RecordingEngine();
 			AppServices.TerminalCanvasFactory = () => new KeyboardRoutingTests.NullCanvas();
-			AppServices.PaneTerminalEngineFactory = () => new KeyboardRoutingTests.RecordingEngine();
-			AppServices.PaneTerminalCanvasFactory = _ => new KeyboardRoutingTests.NullCanvas();
+			AppServices.BlockTerminalEngineFactory = () => new KeyboardRoutingTests.RecordingEngine();
+			AppServices.BlockTerminalCanvasFactory = _ => new KeyboardRoutingTests.NullCanvas();
 
 			const string b1 = "block:b1", b2 = "block:b2";
 			var layout = new RexSplitLayout(RexLayoutAxis.Horizontal, new[]
 			{
-				new RexLayoutChild(0.5, new RexPaneLayout(b1)),
-				new RexLayoutChild(0.5, new RexPaneLayout(b2)),
+				new RexLayoutChild(0.5, new RexBlockLayout(b1)),
+				new RexLayoutChild(0.5, new RexBlockLayout(b2)),
 			});
 			var win = new RexWindowInfo("w1", "Window", b1, Layout: layout,
-				Panes: new[]
+				Blocks: new[]
 				{
-					new RexWindowPane(b1, "shell", null, null, null, null),
-					new RexWindowPane(b2, "shell", null, null, null, null),
+					new RexWindowBlock(b1, "shell", null, null, null, null),
+					new RexWindowBlock(b2, "shell", null, null, null, null),
 				});
 			var view = new RexSessionInfo("S", null, new[] { win },
 				Array.Empty<RexSessionEntryInfo>(), "session:s1")
@@ -152,7 +152,7 @@ public sealed class MainPageTests
 					new DefaultTextEngine(new FontCollection()),
 					platform.Dispatcher, platform.HeadlessSettings, options);
 				window.Show();
-				uiHost.Mount(new MainPage());
+				uiHost.Mount(TestViews.MainPage());
 				uiHost.RunFrame();
 				client.RaiseView(view);
 				uiHost.RunFrame();
@@ -160,20 +160,20 @@ public sealed class MainPageTests
 				return uiHost;
 			}
 
-			// First-run welcome is a full-page tab: no terminal panes/dividers behind it.
+			// First-run welcome is a full-page tab: no terminal blocks/dividers behind it.
 			host = Launch();
 			Assert.NotNull(Find(host.Root.RootElement, e => e.Classes.Contains("awaex-hello-host")));
-			Assert.Null(Find(host.Root.RootElement, e => e.Classes.Contains("awaex-terminal-pane")));
-			Assert.Null(Find(host.Root.RootElement, e => e.Classes.Contains("awaex-pane-divider")));
+			Assert.Null(Find(host.Root.RootElement, e => e.Classes.Contains("awaex-terminal-block")));
+			Assert.Null(Find(host.Root.RootElement, e => e.Classes.Contains("awaex-block-divider")));
 
-			// Once onboarding is finished the split panes appear with no welcome page on top.
+			// Once onboarding is finished the split blocks appear with no welcome page on top.
 			host.Dispose();
 			host = null;
 			HelloPage.MarkCompleted();
 			host = Launch();
 			Assert.Null(Find(host.Root.RootElement, e => e.Classes.Contains("awaex-hello-host")));
-			Assert.Equal(2, Count(host.Root.RootElement, e => e.Classes.Contains("awaex-terminal-pane")));
-			Assert.NotNull(Find(host.Root.RootElement, e => e.Classes.Contains("awaex-pane-divider")));
+			Assert.Equal(2, Count(host.Root.RootElement, e => e.Classes.Contains("awaex-terminal-block")));
+			Assert.NotNull(Find(host.Root.RootElement, e => e.Classes.Contains("awaex-block-divider")));
 		}
 		finally
 		{
@@ -181,8 +181,8 @@ public sealed class MainPageTests
 			AppServices.RexClientFactory = prevClient;
 			AppServices.TerminalEngineFactory = prevEngine;
 			AppServices.TerminalCanvasFactory = prevCanvas;
-			AppServices.PaneTerminalEngineFactory = prevPaneEngine;
-			AppServices.PaneTerminalCanvasFactory = prevPaneCanvas;
+			AppServices.BlockTerminalEngineFactory = prevBlockEngine;
+			AppServices.BlockTerminalCanvasFactory = prevBlockCanvas;
 			SettingsStore.SetBool(HelloPage.OnboardingCompletedKey, wasCompleted);
 		}
 	}
@@ -256,7 +256,7 @@ public sealed class MainPageTests
 				new DefaultTextEngine(new FontCollection()),
 				platform.Dispatcher, platform.HeadlessSettings, options);
 			window.Show();
-			uiHost.Mount(new MainPage());
+			uiHost.Mount(TestViews.MainPage());
 			uiHost.RunFrame();
 			host = uiHost;
 
@@ -299,3 +299,4 @@ public sealed class MainPageTests
 		Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains("awaex-settings-nav-row-active")));
 	}
 }
+

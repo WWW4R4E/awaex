@@ -48,7 +48,7 @@ public sealed class AppMenuTests
 		Assert.Contains("New Tab", text);
 		Assert.Contains("New Window", text);
 		Assert.Contains("Tab", text);
-		Assert.Contains("Pane", text);
+		Assert.Contains("Block", text);
 		Assert.Contains("Settings …", text);
 		Assert.Contains("Command Palette …", text);
 		Assert.Contains("Close Window", text);
@@ -101,9 +101,9 @@ public sealed class AppMenuTests
 		Assert.Contains("Go To Anything…", Labels("Tab"));
 		Assert.Contains("Rename Tab…", Labels("Tab"));
 
-		Assert.Contains("Split Right", Labels("Pane"));
-		Assert.Contains("Split Down", Labels("Pane"));
-		Assert.Contains("Close Pane", Labels("Pane"));
+		Assert.Contains("Split Right", Labels("Block"));
+		Assert.Contains("Split Down", Labels("Block"));
+		Assert.Contains("Close Block", Labels("Block"));
 
 		Assert.Contains("Insert File…", Labels("Edit"));
 		Assert.Contains("Reset Terminal", Labels("Edit"));

@@ -1,35 +1,49 @@
 @namespace awaex.UI
 @using System
 @using System.Collections.Generic
+@using awaex.UI.ViewModels
+@inject MainViewModel VM
 
-<div class="@TopbarClass">
-    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Class="h-7.5 max-w-45 shrink-0 justify-start gap-1.5 rounded-full bg-accent px-2.5 py-0 text-accent-foreground awaex-topbar-session" @onclick="OnOpenSessionSwitcher" aria-label="切换会话">
+<div class="@TopbarClass.Value">
+    @if (Hosts.Value.Count > 1)
+    {
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Class="h-7.5 max-w-45 shrink-0 justify-start gap-1.5 rounded-full px-2.5 py-0 text-xs" @onclick="CycleHost" aria-label="切换主机">
+            <Icon Document="@(ActiveHost?.IsLocal == true ? LucideIcons.HardDrive : LucideIcons.Server)" Size="14px" />
+            <text class="min-w-0 truncate text-xs">@ActiveHostLabel</text>
+        </Button>
+    }
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Class="h-7.5 max-w-45 shrink-0 justify-start gap-1.5 rounded-full bg-accent px-2.5 py-0 text-accent-foreground awaex-topbar-session" @onclick="OpenSessionSwitcher" aria-label="切换会话">
         <Icon Document="@SettingsIcons.Terminal" Size="14px" />
-        <text class="min-w-0 truncate text-xs">@WorkspaceLabel</text>
-        @if (SessionsCount > 1)
+        <text class="min-w-0 truncate text-xs">@WorkspaceLabel.Value</text>
+        @if (Sessions.Value.Count > 1)
         {
-            <text class="shrink-0 text-xs text-muted-foreground">(@SessionsCount)</text>
+            <text class="shrink-0 text-xs text-muted-foreground">(@Sessions.Value.Count)</text>
         }
     </Button>
     <div class="flex h-10 min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden awaex-topbar-tabs">
-        @if (ShowHello)
+        @if (ShowHello.Value)
         {
-            <Toggle @key="WelcomeTabKey" Pressed="WelcomeSelected" Class="@WelcomeTabClass" @onclick="OnSelectWelcomeTab" aria-label="Welcome, @Environment.UserName">
+            <Toggle @key="WelcomeTabKey" Pressed="@WelcomeSelected.Value" Class="@MainUiStyles.WelcomeTabClass(WelcomeSelected.Value)" @onclick="SelectWelcomeTab" aria-label="Welcome, @Environment.UserName">
                 <Icon Document="@SettingsIcons.Terminal" Size="12px" />
                 <text class="min-w-0 flex-1 truncate text-xs">Welcome, @Environment.UserName</text>
-                <Button Class="h-4.5 w-4.5 shrink-0" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnCloseWelcomeTab" aria-label="关闭欢迎标签">
+                <Button Class="h-4.5 w-4.5 shrink-0" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="CloseWelcomeTab" aria-label="关闭欢迎标签">
                     <Icon Document="@LucideIcons.X" Size="12px" />
                 </Button>
             </Toggle>
         }
-        @for (int i = 0; i < Windows.Count; i++)
+        @for (int i = 0; i < Windows.Value.Count; i++)
         {
-            var w = Windows[i];
-            <ContextMenu @key="w.Id">
+            var w = Windows.Value[i];
+            <div @key="w.Id" data-reorder-group="toptab" data-reorder-id="@w.Id"
+                 @onpointerdown="e => BeginTopTabDrag(e, w.Id)"
+                 @onpointermove="e => _tabDrag.Move(e)"
+                 @onpointerup="OnTabDragEnd"
+                 @onpointercancel="e => _tabDrag.Cancel()">
+            <ContextMenu>
                 <ContextMenuTrigger AsChild="true">
-                    <Toggle Pressed="@(!WelcomeSelected && w.Id == ActiveWindowId)" Class="@TopTabClass(w.Id)" @onclick="() => OnWindowClick?.Invoke(w.Id)" aria-label="@WindowPresentation.TitleParts(w).Main">
-                        <span class="@IconClass(w)">
-                            @if (ThemeProgramIcon(w) is { } themeIcon)
+                    <Toggle Pressed="@(!WelcomeSelected.Value && w.Id == ActiveWindowId.Value)" Class="@MainUiStyles.TopTabClass(w.Id, WelcomeSelected.Value, ActiveWindowId.Value)" @onclick="() => { if (_tabDrag.ConsumeClick()) return; SelectWindow(w.Id); }" aria-label="@WindowPresentation.TitleParts(w).Main">
+                        <span class="@MainUiStyles.IconClass(w)">
+                            @if (MainUiStyles.ThemeProgramIcon(w) is { } themeIcon)
                             {
                                 @if (themeIcon.Vector is not null)
                                 {
@@ -54,95 +68,118 @@
                         <span class="hidden! h-3.5 min-w-3.5 items-center justify-center rounded-sm bg-muted px-1 py-0 text-[0.625rem] leading-none text-muted-foreground awaex-tab-shortcut-badge">@(i < 8 ? (i + 1).ToString() : "9")</span>
                         @if (WindowPresentation.ActivityTone(w) is not null)
                         {
-                            <span class="@ActivityDotClass(w)" aria-label="@w.Status"></span>
+                            <span class="@MainUiStyles.ActivityDotClass(w, NotificationSettingsVersion.Value)" aria-label="@w.Status"></span>
                         }
                         <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="() => CloseWindow(w.Id)" aria-label="关闭标签">
                             <Icon Document="@LucideIcons.X" Size="12px" />
                         </Button>
                     </Toggle>
                 </ContextMenuTrigger>
-                <ContextMenuContent ZOrder="70" Class="min-w-55 flex-col flex gap-0.5 p-1.5 @PopupMenuClass awaex-context-menu">
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => StartWindowRename(w.Id)">
+                <ContextMenuContent ZOrder="70" Class="min-w-55 flex-col flex gap-0.5 p-1.5 @PopupSurface.MenuClass awaex-context-menu">
+                    <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="_ => StartWindowRename(w.Id)">
                         <text class="min-w-0 flex-1 truncate">@T("Rename")</text>
-                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("tab.rename")</ContextMenuShortcut>
+                        <ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("tab.rename")</ContextMenuShortcut>
                     </ContextMenuItem>
                     <ContextMenuSeparator Class="mx-1 my-1" />
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => CloseWindow(w.Id)">
+                    <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="_ => CloseWindow(w.Id)">
                         <text class="min-w-0 flex-1 truncate">@T("Close")</text>
                     </ContextMenuItem>
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => OnCloseOtherWindows?.Invoke(w.Id)">
+                    <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="_ => VM.Hosts.CloseOtherWindowsCommand.Execute(w.Id)">
                         <text class="min-w-0 flex-1 truncate">@T("Close Others")</text>
-                        <ContextMenuShortcut Class="@ContextKeyClass">@DescribeChord("tab.closeOthers")</ContextMenuShortcut>
+                        <ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("tab.closeOthers")</ContextMenuShortcut>
                     </ContextMenuItem>
                     <ContextMenuSeparator Class="mx-1 my-1" />
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => OnMoveWindowByDelta?.Invoke(w.Id, -1)">
+                    <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="_ => VM.Hosts.MoveWindowByDelta(w.Id, -1)">
                         <text class="min-w-0 flex-1 truncate">@T("Move Up")</text>
                     </ContextMenuItem>
-                    <ContextMenuItem Class="@ContextRowClass" OnSelect="_ => OnMoveWindowByDelta?.Invoke(w.Id, 1)">
+                    <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="_ => VM.Hosts.MoveWindowByDelta(w.Id, 1)">
                         <text class="min-w-0 flex-1 truncate">@T("Move Down")</text>
                     </ContextMenuItem>
                 </ContextMenuContent>
             </ContextMenu>
+            </div>
         }
-        @if (Windows.Count == 0)
+        @if (Windows.Value.Count == 0)
         {
-            <text class="shrink-0 text-xs text-muted-foreground awaex-topbar-empty">@StatusMessage</text>
+            <text class="shrink-0 text-xs text-muted-foreground awaex-topbar-empty">@StatusMessage.Value</text>
         }
     </div>
-    @if (ActionHint.Length != 0)
+    @if (ActionHint.Value.Length != 0)
     {
-        <text class="shrink-0 text-xs text-primary">@ActionHint</text>
+        <text class="shrink-0 text-xs text-primary">@ActionHint.Value</text>
     }
     <div class="flex shrink-0 items-center gap-0.5">
-        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnNewWindow" aria-label="新建窗口">
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="NewWindow" aria-label="新建窗口">
             <Icon Document="@LucideIcons.Plus" Size="16px" />
         </Button>
-        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnToggleSidebar" aria-label="展开侧栏">
-            <Icon Document="@PanelRightGlyph" Size="16px" />
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="ToggleSidebar" aria-label="展开侧栏">
+            <Icon Document="@MainUiStyles.PanelRightGlyph" Size="16px" />
         </Button>
     </div>
 </div>
 
 @code {
-    static readonly SvgDocument PanelRightGlyph = SettingsIcons.Glyph("<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M15 3v18\"/>");
     const string WelcomeTabKey = "awaex-welcome";
 
-    // ── Props ──
-    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
-    public string ActiveWindowId { get; set; } = string.Empty;
-    public bool WelcomeSelected { get; set; }
-    public bool ShowHello { get; set; }
-    public string WorkspaceLabel { get; set; } = string.Empty;
-    public int SessionsCount { get; set; }
-    public string StatusMessage { get; set; } = string.Empty;
-    public string ActionHint { get; set; } = string.Empty;
+    readonly ViewModelBindings _bindings = new();
+    readonly ReorderDrag _tabDrag = new();
 
-    // 命令面板 / 快捷键 / 菜单发起重命名时经由这个句柄传到当前可见的标签视图。
-    public RenameRequest? RenameRequest { get; set; }
+    void BeginTopTabDrag(PointerEvent e, string id) =>
+        _tabDrag.Begin(e, ReorderDrag.Axis.Horizontal, "toptab", id);
 
-    // UI 委托
-    public string TopbarClass { get; set; } = string.Empty;
-    public string WelcomeTabClass { get; set; } = string.Empty;
-    public Func<string, string> TopTabClass { get; set; } = _ => string.Empty;
-    public Func<RexWindowInfo, string> IconClass { get; set; } = _ => string.Empty;
-    public Func<RexWindowInfo, ResolvedProgramIcon?> ThemeProgramIcon { get; set; } = _ => null;
-    public Func<RexWindowInfo, string> ActivityDotClass { get; set; } = _ => string.Empty;
-    public Func<string, string> DescribeChord { get; set; } = _ => string.Empty;
-    public string ContextRowClass { get; set; } = string.Empty;
-    public string ContextKeyClass { get; set; } = string.Empty;
-    public string PopupMenuClass { get; set; } = string.Empty;
+    void OnTabDragEnd(PointerEvent e)
+    {
+        if (!_tabDrag.End(e, out var drop)) return;
+        if (drop is { } d)
+            VM.Hosts.MoveWindowToCommand.Execute((VM.Hosts.CurrentSessionId, d.Id, d.BeforeId));
+    }
 
-    // ── Events ──
-    public Action? OnOpenSessionSwitcher { get; set; }
-    public Action? OnSelectWelcomeTab { get; set; }
-    public Action? OnCloseWelcomeTab { get; set; }
-    public Action<string>? OnWindowClick { get; set; }
-    public Action<string>? OnCloseWindow { get; set; }
-    public Action<string>? OnCloseOtherWindows { get; set; }
-    public Action<string, int>? OnMoveWindowByDelta { get; set; }
-    public Action? OnNewWindow { get; set; }
-    public Action? OnToggleSidebar { get; set; }
-    public Action<string, string>? OnWindowRenameSubmit { get; set; } // (windowId, newName)
+    State<string> TopbarClass => _bindings.For(VM.Shell, nameof(ShellViewModel.TopbarClass), () => VM.Shell.TopbarClass);
+    State<bool> ShowHello => _bindings.For(VM.Shell, nameof(ShellViewModel.ShowHello), () => VM.Shell.ShowHello);
+    State<bool> WelcomeSelected => _bindings.For(VM.Shell, nameof(ShellViewModel.WelcomeSelected), () => VM.Shell.WelcomeSelected);
+    State<string> ActionHint => _bindings.For(VM.Shell, nameof(ShellViewModel.ActionHint), () => VM.Shell.ActionHint);
+    State<string> StatusMessage => _bindings.For(VM.Shell, nameof(ShellViewModel.StatusMessage), () => VM.Shell.StatusMessage);
+    State<int> NotificationSettingsVersion => _bindings.For(VM.Shell, nameof(ShellViewModel.NotificationSettingsVersion), () => VM.Shell.NotificationSettingsVersion);
+    State<string> Language => _bindings.For(VM.Shell, nameof(ShellViewModel.Language), () => VM.Shell.Language);
+
+    State<IReadOnlyList<HostGroup>> Hosts => _bindings.For(VM.Hosts, nameof(HostViewModel.Hosts), () => VM.Hosts.Hosts);
+    State<IReadOnlyList<RexWindowInfo>> Windows => _bindings.For(VM.Hosts, nameof(HostViewModel.Windows), () => VM.Hosts.Windows);
+    State<IReadOnlyList<RexSessionEntryInfo>> Sessions => _bindings.For(VM.Hosts, nameof(HostViewModel.Sessions), () => VM.Hosts.Sessions);
+    State<string> ActiveWindowId => _bindings.For(VM.Hosts, nameof(HostViewModel.ActiveWindowId), () => VM.Hosts.ActiveWindowId);
+    State<string> WorkspaceLabel => _bindings.For(VM.Hosts, nameof(HostViewModel.WorkspaceLabel), () => VM.Hosts.WorkspaceLabel);
+
+    HostGroup? ActiveHost => Hosts.Value.FirstOrDefault(d => d.IsActive);
+    string ActiveHostLabel => ActiveHost?.Label ?? string.Empty;
+
+    void CycleHost()
+    {
+        var hosts = Hosts.Value;
+        if (hosts.Count < 2) return;
+        int index = -1;
+        for (int i = 0; i < hosts.Count; i++)
+            if (hosts[i].IsActive) { index = i; break; }
+        if (index >= 0) VM.Hosts.ConnectHostCommand.Execute(hosts[(index + 1) % hosts.Count]);
+    }
+
+    void OpenSessionSwitcher()
+    {
+        VM.Shell.OpenSessionSwitcherCommand.Execute(null);
+        _ = VM.Server.Controller?.ListSessionsAsync();
+    }
+    void SelectWelcomeTab() => VM.Shell.WelcomeSelected = true;
+    void NewWindow() => VM.Hosts.NewWindowCommand.Execute(null);
+    void ToggleSidebar() => VM.Shell.ToggleSidebarCommand.Execute(null);
+
+    void CloseWelcomeTab()
+    {
+        bool leavingOnboarding = Reactive.Untrack(() => ShowHello.Value);
+        HelloPage.MarkCompleted();
+        VM.Shell.ShowHello = false;
+        VM.Shell.WelcomeSelected = false;
+        if (leavingOnboarding) _ = VM.Server.ConnectWithAutoStartAsync(Reactive.Untrack(() => VM.Server.Endpoint));
+    }
+
+    void SelectWindow(string id) => VM.Hosts.SelectWindowCommand.Execute(id);
 
     // ── Internal: Window 重命名 ──
     [State] string _renamingWindowId = string.Empty;
@@ -153,37 +190,32 @@
     {
         base.OnMount();
         if (Root is not null) Root.Input.PreviewKeyDown += OnPreviewKeyDown;
-        if (RenameRequest is not null)
-        {
-            RenameRequest.Changed += TryStartPendingRename;
-            RenameRequest.CancelRequested += CancelWindowRename;
-        }
+        VM.RenameRequest.Changed += TryStartPendingRename;
+        VM.RenameRequest.CancelRequested += CancelWindowRename;
         // 侧栏切换期间可能已在另一个视图里排过队，挂载时补一次。
         TryStartPendingRename();
     }
 
     protected override void OnUnmount()
     {
+        _tabDrag.Cancel();
         if (Root is not null)
         {
             Root.Input.PreviewKeyDown -= OnPreviewKeyDown;
             Root.FocusManager.FocusChanged -= OnWindowRenameFocusChanged;
         }
-        if (RenameRequest is not null)
-        {
-            RenameRequest.Changed -= TryStartPendingRename;
-            RenameRequest.CancelRequested -= CancelWindowRename;
-        }
-        RenameRequest?.SetActive(false);
+        VM.RenameRequest.Changed -= TryStartPendingRename;
+        VM.RenameRequest.CancelRequested -= CancelWindowRename;
+        VM.RenameRequest.SetActive(false);
+        _bindings.Dispose();
         base.OnUnmount();
     }
 
     void TryStartPendingRename()
     {
-        var request = RenameRequest;
-        if (request is null || !request.TryTake(session: false, out var windowId)) return;
+        if (!VM.RenameRequest.TryTake(session: false, out var windowId)) return;
         if (string.IsNullOrEmpty(windowId)) return;
-        foreach (var w in Windows)
+        foreach (var w in Windows.Value)
         {
             if (!string.Equals(w.Id, windowId, StringComparison.Ordinal)) continue;
             StartWindowRename(windowId);
@@ -204,7 +236,7 @@
 
     string GetWindowLabel(string windowId)
     {
-        foreach (var w in Windows)
+        foreach (var w in Windows.Value)
             if (w.Id == windowId) return WindowPresentation.TitleParts(w).Main;
         return windowId;
     }
@@ -214,7 +246,7 @@
         if (string.IsNullOrEmpty(windowId)) return;
         RenamingWindowId = windowId;
         WindowRenameDraft = GetWindowLabel(windowId);
-        RenameRequest?.SetActive(true);
+        VM.RenameRequest.SetActive(true);
         if (Root is not null)
         {
             Root.FocusManager.FocusChanged -= OnWindowRenameFocusChanged;
@@ -241,7 +273,7 @@
         var id = RenamingWindowId;
         var label = (value ?? WindowRenameDraft).Trim();
         CancelWindowRename();
-        if (id.Length > 0 && label.Length > 0) OnWindowRenameSubmit?.Invoke(id, label);
+        if (id.Length > 0 && label.Length > 0) _ = VM.Server.Controller?.RenameWindowAsync(id, label);
     }
 
     void CancelWindowRename()
@@ -249,15 +281,19 @@
         if (Root is not null) Root.FocusManager.FocusChanged -= OnWindowRenameFocusChanged;
         RenamingWindowId = string.Empty;
         WindowRenameDraft = string.Empty;
-        RenameRequest?.SetActive(false);
+        VM.RenameRequest.SetActive(false);
     }
 
     // 关闭正在重命名的窗口时先收起输入框，避免重命名状态悬挂在没有对应行的列表里。
     void CloseWindow(string id)
     {
         if (string.Equals(RenamingWindowId, id, StringComparison.Ordinal)) CancelWindowRename();
-        OnCloseWindow?.Invoke(id);
+        _ = VM.Hosts.CloseWindowAsync(id);
     }
 
-    string T(string source) => LanguageService.Translate(source, LanguageService.Current);
+    string T(string source)
+    {
+        var language = Language.Value;
+        return LanguageService.Translate(source, language);
+    }
 }

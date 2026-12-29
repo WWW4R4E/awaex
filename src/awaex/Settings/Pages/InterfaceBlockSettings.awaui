@@ -1,23 +1,23 @@
 @namespace awaex.Settings.Pages
 
 <div class="flex flex-col gap-6">
-    @* ── Panes ── *@
-    @if (SettingsVisibility.IsVisible("interface.panes"))
+    @* ── Blocks ── *@
+    @if (SettingsVisibility.IsVisible("interface.blocks"))
     {
-        <SettingsSection Title="@T("Panes")">
-            @if (SettingsVisibility.IsVisible("interface.panes.inactive_pane_dim_amount"))
+        <SettingsSection Title="@T("Blocks")">
+            @if (SettingsVisibility.IsVisible("interface.blocks.inactive_block_dim_amount"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.inactive_pane_dim_amount")" data-setting-id="interface.panes.inactive_pane_dim_amount">
-                    <SettingsValue Value="@InactivePaneDimAmount.ToString("0.00")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@InactivePaneDimAmount" ValueChanged="SetInactivePaneDimAmount" />
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.inactive_block_dim_amount")" data-setting-id="interface.blocks.inactive_block_dim_amount">
+                    <SettingsValue Value="@InactiveBlockDimAmount.ToString("0.00")" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@InactiveBlockDimAmount" ValueChanged="SetInactiveBlockDimAmount" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.pane_style"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.block_style"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.pane_style")" data-setting-id="interface.panes.pane_style">
-                    <Select Value="@PaneStyle" ValueChanged="SetPaneStyle">
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.block_style")" data-setting-id="interface.blocks.block_style">
+                    <Select Value="@BlockStyle" ValueChanged="SetBlockStyle">
                         <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Pane Style")" />
+                            <SelectValue Placeholder="@T("Block Style")" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem Value="Compact">@T("Compact")</SelectItem>
@@ -27,12 +27,12 @@
                     </Select>
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.pane_headers"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.block_headers"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.pane_headers")" data-setting-id="interface.panes.pane_headers">
-                    <Select Value="@PaneHeaders" ValueChanged="SetPaneHeaders">
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.block_headers")" data-setting-id="interface.blocks.block_headers">
+                    <Select Value="@BlockHeaders" ValueChanged="SetBlockHeaders">
                         <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Pane Headers")" />
+                            <SelectValue Placeholder="@T("Block Headers")" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem Value="Always Show">@T("Always Show")</SelectItem>
@@ -42,23 +42,23 @@
                     </Select>
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.padding_x"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.padding_x"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.padding_x")" data-setting-id="interface.panes.padding_x">
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.padding_x")" data-setting-id="interface.blocks.padding_x">
                     <SettingsValue Value="@PaddingX.ToString("0")" />
                     <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" Value="@PaddingX" ValueChanged="SetPaddingX" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.padding_y"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.padding_y"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.padding_y")" data-setting-id="interface.panes.padding_y">
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.padding_y")" data-setting-id="interface.blocks.padding_y">
                     <SettingsValue Value="@PaddingY.ToString("0")" />
                     <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" Value="@PaddingY" ValueChanged="SetPaddingY" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.fill_with_program_colors"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.fill_with_program_colors"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.fill_with_program_colors")" data-setting-id="interface.panes.fill_with_program_colors">
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.fill_with_program_colors")" data-setting-id="interface.blocks.fill_with_program_colors">
                     <Select Value="@FillWithProgramColors" ValueChanged="SetFillWithProgramColors">
                         <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Fill with program colors")" />
@@ -71,27 +71,27 @@
                     </Select>
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.include_pane_header"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.include_block_header"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.include_pane_header")" data-setting-id="interface.panes.include_pane_header">
-                    <Switch Checked="@IncludePaneHeader" CheckedChanged="SetIncludePaneHeader" />
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.include_block_header")" data-setting-id="interface.blocks.include_block_header">
+                    <Switch Checked="@IncludeBlockHeader" CheckedChanged="SetIncludeBlockHeader" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.autobalance_splits"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.autobalance_splits"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.autobalance_splits")" data-setting-id="interface.panes.autobalance_splits">
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.autobalance_splits")" data-setting-id="interface.blocks.autobalance_splits">
                     <Switch Checked="@AutobalanceSplits" CheckedChanged="SetAutobalanceSplits" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.focus_follows_mouse"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.focus_follows_mouse"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.focus_follows_mouse")" data-setting-id="interface.panes.focus_follows_mouse">
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.focus_follows_mouse")" data-setting-id="interface.blocks.focus_follows_mouse">
                     <Switch Checked="@FocusFollowsMouse" CheckedChanged="SetFocusFollowsMouse" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.panes.floating_taskbar_corner"))
+            @if (SettingsVisibility.IsVisible("interface.blocks.floating_taskbar_corner"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.panes.floating_taskbar_corner")" data-setting-id="interface.panes.floating_taskbar_corner">
+                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.floating_taskbar_corner")" data-setting-id="interface.blocks.floating_taskbar_corner">
                     <Select Value="@FloatingTaskbarCorner" ValueChanged="SetFloatingTaskbarCorner">
                         <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Floating Taskbar Corner")" />
@@ -107,19 +107,19 @@
             }
         </SettingsSection>
     }
-    @* ── Active Pane ── *@
-    @if (SettingsVisibility.IsVisible("interface.active-pane"))
+    @* ── Active Block ── *@
+    @if (SettingsVisibility.IsVisible("interface.active-block"))
     {
-        <SettingsSection Title="@T("Active Pane")">
-            @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_active_pane_edges"))
+        <SettingsSection Title="@T("Active Block")">
+            @if (SettingsVisibility.IsVisible("interface.active-block.highlight_active_block_edges"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.active-pane.highlight_active_pane_edges")" data-setting-id="interface.active-pane.highlight_active_pane_edges">
-                    <Switch Checked="@HighlightActivePaneEdges" CheckedChanged="SetHighlightActivePaneEdges" />
+                <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_active_block_edges")" data-setting-id="interface.active-block.highlight_active_block_edges">
+                    <Switch Checked="@HighlightActiveBlockEdges" CheckedChanged="SetHighlightActiveBlockEdges" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_color"))
+            @if (SettingsVisibility.IsVisible("interface.active-block.highlight_color"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.active-pane.highlight_color")" data-setting-id="interface.active-pane.highlight_color">
+                <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_color")" data-setting-id="interface.active-block.highlight_color">
                     <SettingsSwatch Class="bg-primary" />
                     <Select Value="@HighlightColor" ValueChanged="SetHighlightColor">
                         <SelectTrigger Class="w-47.5 awaex-set-select">
@@ -134,19 +134,19 @@
                     </Select>
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.active-pane.highlight_opacity"))
+            @if (SettingsVisibility.IsVisible("interface.active-block.highlight_opacity"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.active-pane.highlight_opacity")" data-setting-id="interface.active-pane.highlight_opacity">
+                <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_opacity")" data-setting-id="interface.active-block.highlight_opacity">
                     <SettingsValue Value="@HighlightOpacity.ToString("0.00")" />
                     <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" Value="@HighlightOpacity" ValueChanged="SetHighlightOpacity" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("interface.active-pane.animate_active_pane_highlight"))
+            @if (SettingsVisibility.IsVisible("interface.active-block.animate_active_block_highlight"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("interface.active-pane.animate_active_pane_highlight")" data-setting-id="interface.active-pane.animate_active_pane_highlight">
-                    <Select Value="@AnimateActivePaneHighlight" ValueChanged="SetAnimateActivePaneHighlight">
+                <SettingsRow Label="@SettingsLabels.Label("interface.active-block.animate_active_block_highlight")" data-setting-id="interface.active-block.animate_active_block_highlight">
+                    <Select Value="@AnimateActiveBlockHighlight" ValueChanged="SetAnimateActiveBlockHighlight">
                         <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Animate Active Pane Highlight")" />
+                            <SelectValue Placeholder="@T("Animate Active Block Highlight")" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem Value="Fade">@T("Fade")</SelectItem>
@@ -208,21 +208,21 @@
 
 @code {
     [State] string _language = LanguageService.Current;
-    [State] double _inactivePaneDimAmount = SettingsStore.GetDouble("interface.inactive_pane_dim_amount");
-    [State] string _paneStyle = SettingsStore.GetString("interface.pane_style");
-    [State] string _paneHeaders = SettingsStore.GetString("interface.pane_headers");
+    [State] double _inactiveBlockDimAmount = SettingsStore.GetDouble("interface.inactive_block_dim_amount");
+    [State] string _blockStyle = SettingsStore.GetString("interface.block_style");
+    [State] string _blockHeaders = SettingsStore.GetString("interface.block_headers");
     [State] double _paddingX = SettingsStore.GetDouble("interface.padding_x");
     [State] double _paddingY = SettingsStore.GetDouble("interface.padding_y");
     [State] string _fillWithProgramColors = SettingsStore.GetString("interface.fill_with_program_colors");
-    [State] bool _includePaneHeader = SettingsStore.GetBool("interface.include_pane_header");
+    [State] bool _includeBlockHeader = SettingsStore.GetBool("interface.include_block_header");
     [State] bool _autobalanceSplits = SettingsStore.GetBool("interface.autobalance_splits");
     [State] bool _focusFollowsMouse = SettingsStore.GetBool("interface.focus_follows_mouse");
-    [State] string _floatingTaskbarCorner = SettingsStore.GetString("interface.floating_taskbar_corner");
+    [State] string _floatingTaskbarCorner = SettingsStore.GetString("interface.layer_taskbar_corner");
 
-    [State] bool _highlightActivePaneEdges = SettingsStore.GetBool("interface.highlight_active_pane_edges");
+    [State] bool _highlightActiveBlockEdges = SettingsStore.GetBool("interface.highlight_active_block_edges");
     [State] string _highlightColor = SettingsStore.GetString("interface.highlight_color");
     [State] double _highlightOpacity = SettingsStore.GetDouble("interface.highlight_opacity");
-    [State] string _animateActivePaneHighlight = SettingsStore.GetString("interface.animate_active_pane_highlight");
+    [State] string _animateActiveBlockHighlight = SettingsStore.GetString("interface.animate_active_block_highlight");
 
     [State] string _undoCloseTimeLimit = SettingsStore.GetString("interface.undo_close_time_limit");
 
@@ -230,22 +230,22 @@
     [State] bool _showCopyPasteToasts = SettingsStore.GetBool("interface.show_copy_paste_toasts");
     [State] bool _showKeySequenceHints = SettingsStore.GetBool("interface.show_key_sequence_hints");
 
-    void SetInactivePaneDimAmount(double value)
+    void SetInactiveBlockDimAmount(double value)
     {
-        InactivePaneDimAmount = value;
-        SettingsStore.SetDouble("interface.inactive_pane_dim_amount", value);
+        InactiveBlockDimAmount = value;
+        SettingsStore.SetDouble("interface.inactive_block_dim_amount", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
-    void SetPaneStyle(string value)
+    void SetBlockStyle(string value)
     {
-        PaneStyle = value;
-        SettingsStore.SetString("interface.pane_style", value);
+        BlockStyle = value;
+        SettingsStore.SetString("interface.block_style", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
-    void SetPaneHeaders(string value)
+    void SetBlockHeaders(string value)
     {
-        PaneHeaders = value;
-        SettingsStore.SetString("interface.pane_headers", value);
+        BlockHeaders = value;
+        SettingsStore.SetString("interface.block_headers", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
     void SetPaddingX(double value)
@@ -266,10 +266,10 @@
         SettingsStore.SetString("interface.fill_with_program_colors", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
-    void SetIncludePaneHeader(bool value)
+    void SetIncludeBlockHeader(bool value)
     {
-        IncludePaneHeader = value;
-        SettingsStore.SetBool("interface.include_pane_header", value);
+        IncludeBlockHeader = value;
+        SettingsStore.SetBool("interface.include_block_header", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
     void SetAutobalanceSplits(bool value)
@@ -286,13 +286,13 @@
     void SetFloatingTaskbarCorner(string value)
     {
         FloatingTaskbarCorner = value;
-        SettingsStore.SetString("interface.floating_taskbar_corner", value);
+        SettingsStore.SetString("interface.layer_taskbar_corner", value);
     }
 
-    void SetHighlightActivePaneEdges(bool value)
+    void SetHighlightActiveBlockEdges(bool value)
     {
-        HighlightActivePaneEdges = value;
-        SettingsStore.SetBool("interface.highlight_active_pane_edges", value);
+        HighlightActiveBlockEdges = value;
+        SettingsStore.SetBool("interface.highlight_active_block_edges", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
     void SetHighlightColor(string value)
@@ -307,10 +307,10 @@
         SettingsStore.SetDouble("interface.highlight_opacity", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
-    void SetAnimateActivePaneHighlight(string value)
+    void SetAnimateActiveBlockHighlight(string value)
     {
-        AnimateActivePaneHighlight = value;
-        SettingsStore.SetString("interface.animate_active_pane_highlight", value);
+        AnimateActiveBlockHighlight = value;
+        SettingsStore.SetString("interface.animate_active_block_highlight", value);
         SettingsBridge.ApplyCommon?.Invoke();
     }
 

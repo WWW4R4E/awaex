@@ -203,7 +203,7 @@ body {
   font-size: calc(12px * var(--awaex-ui-scale, 1));
 }
 
-[data-awaex-settings="true"] .awaex-float-title {
+[data-awaex-settings="true"] .awaex-layer-title {
   font-size: calc(11px * var(--awaex-ui-scale, 1));
 }
 
@@ -214,44 +214,44 @@ body {
 }
 
 /* Active pane highlight color / opacity / transition. */
-[data-awaex-settings="true"] .awaex-terminal-pane-focused {
-  box-shadow: inset 0 0 0 2px var(--awaex-pane-highlight-color, var(--ring));
+[data-awaex-settings="true"] .awaex-terminal-block-focused {
+  box-shadow: inset 0 0 0 2px var(--awaex-block-highlight-color, var(--ring));
   transition: box-shadow var(--awaex-animation-duration, 140ms) ease;
 }
 
-[data-awaex-settings="true"] .awaex-terminal-pane-focused::after {
+[data-awaex-settings="true"] .awaex-terminal-block-focused::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 4;
-  border: 2px solid var(--awaex-pane-highlight-color, var(--ring));
-  opacity: var(--awaex-pane-highlight-opacity, 1);
+  border: 2px solid var(--awaex-block-highlight-color, var(--ring));
+  opacity: var(--awaex-block-highlight-opacity, 1);
   transition: opacity var(--awaex-animation-duration, 140ms) ease;
 }
 
 /* Compose buffer owns its pane: suppress the active-pane focus ring while open. */
-[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane.awaex-pane-compose-open,
-.awaex-terminal-host>.awaex-terminal-pane.awaex-pane-compose-open {
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block.awaex-block-compose-open,
+.awaex-terminal-host>.awaex-terminal-block.awaex-block-compose-open {
   box-shadow: none !important;
 }
 
-[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane.awaex-pane-compose-open::after,
-.awaex-terminal-host>.awaex-terminal-pane.awaex-pane-compose-open::after {
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block.awaex-block-compose-open::after,
+.awaex-terminal-host>.awaex-terminal-block.awaex-block-compose-open::after {
   border: none !important;
   opacity: 0 !important;
 }
 
-.awaex-pane-compose .awaex-paste-editor:focus,
-.awaex-pane-compose .awaex-paste-editor:focus-visible,
-.awaex-pane-compose .awaex-paste-scroll:focus-within {
+.awaex-block-compose .awaex-paste-editor:focus,
+.awaex-block-compose .awaex-paste-editor:focus-visible,
+.awaex-block-compose .awaex-paste-scroll:focus-within {
   box-shadow: none !important;
   outline: none !important;
   border: none !important;
 }
 
-[data-awaex-animate-pane-highlight="None"] .awaex-terminal-pane-focused,
-[data-awaex-animate-pane-highlight="None"] .awaex-terminal-pane-focused::after {
+[data-awaex-animate-block-highlight="None"] .awaex-terminal-block-focused,
+[data-awaex-animate-block-highlight="None"] .awaex-terminal-block-focused::after {
   transition: none;
 }
 
@@ -262,33 +262,33 @@ body {
 }
 
 /* Floating pane minimized chip follows interface.floating_taskbar_corner. */
-[data-awaex-floating-taskbar-corner="Bottom Left"] .awaex-float-minimized-chip,
-[data-awaex-floating-taskbar-corner="Top Left"] .awaex-float-minimized-chip {
+[data-awaex-layer-taskbar-corner="Bottom Left"] .awaex-layer-minimized-chip,
+[data-awaex-layer-taskbar-corner="Top Left"] .awaex-layer-minimized-chip {
   right: auto;
   left: 6px;
 }
 
-[data-awaex-floating-taskbar-corner="Top Right"] .awaex-float-minimized-chip,
-[data-awaex-floating-taskbar-corner="Top Left"] .awaex-float-minimized-chip {
+[data-awaex-layer-taskbar-corner="Top Right"] .awaex-layer-minimized-chip,
+[data-awaex-layer-taskbar-corner="Top Left"] .awaex-layer-minimized-chip {
   top: 6px;
   bottom: auto;
 }
 
 /* Adaptive palette: active pane edges follow the theme's primary accent. */
-[data-awaex-theme-adaptive="true"] .awaex-terminal-pane-focused,
-[data-awaex-theme-adaptive="true"] .awaex-terminal-pane-focused::after {
-  --awaex-pane-highlight-color: var(--primary);
+[data-awaex-theme-adaptive="true"] .awaex-terminal-block-focused,
+[data-awaex-theme-adaptive="true"] .awaex-terminal-block-focused::after {
+  --awaex-block-highlight-color: var(--primary);
 }
 
-[data-awaex-highlight-active-pane-edges="false"] .awaex-terminal-pane-focused,
-[data-awaex-highlight-active-pane-edges="false"] .awaex-terminal-pane-focused::after {
+[data-awaex-highlight-active-block-edges="false"] .awaex-terminal-block-focused,
+[data-awaex-highlight-active-block-edges="false"] .awaex-terminal-block-focused::after {
   box-shadow: none;
   border: none;
   border-color: transparent;
 }
 
-[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane:not(.awaex-terminal-pane-float):not(.awaex-terminal-pane-focused) {
-  background-color: rgba(0, 0, 0, calc(var(--awaex-pane-dim, 0.35) * 0.35));
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block:not(.awaex-terminal-block-layer):not(.awaex-terminal-block-focused) {
+  background-color: rgba(0, 0, 0, calc(var(--awaex-block-dim, 0.35) * 0.35));
 }
 
 /* Pane padding (interface.padding_x / padding_y): real inset around the terminal canvas.
@@ -296,45 +296,45 @@ body {
    by the pane layout) does not change; normal-flow canvas children fill the inner content
    box via width/height: 100%. Absolutely positioned chrome (float header, drag handle,
    resize grip) is anchored to the padding edge, so it remains aligned to the pane border. */
-[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane:not(.awaex-terminal-pane-float),
-[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-body {
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block:not(.awaex-terminal-block-layer),
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-body {
   box-sizing: border-box;
-  padding: var(--awaex-pane-padding-y, 6px) var(--awaex-pane-padding-x, 10px);
+  padding: var(--awaex-block-padding-y, 6px) var(--awaex-block-padding-x, 10px);
 }
 
-[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-header {
-  padding: calc(var(--awaex-pane-padding-y, 6px) * 0.5) var(--awaex-pane-padding-x, 10px);
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-header {
+  padding: calc(var(--awaex-block-padding-y, 6px) * 0.5) var(--awaex-block-padding-x, 10px);
 }
 
-[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-pane>.awaex-pane-drag-handle {
-  top: var(--awaex-pane-padding-y, 6px);
-  right: var(--awaex-pane-padding-y, 6px);
+[data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block>.awaex-block-drag-handle {
+  top: var(--awaex-block-padding-y, 6px);
+  right: var(--awaex-block-padding-y, 6px);
 }
 
 [data-awaex-settings="true"] .awaex-findbar-host {
-  top: calc(6px + var(--awaex-pane-padding-y, 6px));
-  right: calc(6px + var(--awaex-pane-padding-x, 10px));
+  top: calc(6px + var(--awaex-block-padding-y, 6px));
+  right: calc(6px + var(--awaex-block-padding-x, 10px));
 }
 
 /* Pane style + header visibility. */
-[data-awaex-pane-style="Roomy"] .awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-header {
+[data-awaex-block-style="Roomy"] .awaex-terminal-host>.awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-header {
   height: 30px;
 }
 
-[data-awaex-pane-style="Roomy"] .awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-body {
+[data-awaex-block-style="Roomy"] .awaex-terminal-host>.awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-body {
   top: 30px;
 }
 
-[data-awaex-pane-style="Minimal"] .awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-header {
+[data-awaex-block-style="Minimal"] .awaex-terminal-host>.awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-header {
   height: 18px;
 }
 
-[data-awaex-pane-style="Minimal"] .awaex-terminal-host>.awaex-terminal-pane.awaex-terminal-pane-float>.awaex-float-body {
+[data-awaex-block-style="Minimal"] .awaex-terminal-host>.awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-body {
   top: 18px;
 }
 
-[data-awaex-pane-headers="Never"] .awaex-float-header,
-[data-awaex-include-pane-header="false"] .awaex-float-header {
+[data-awaex-block-headers="Never"] .awaex-layer-header,
+[data-awaex-include-block-header="false"] .awaex-layer-header {
   display: none;
 }
 

@@ -43,11 +43,11 @@ public static class CommonSettings
   public const string VarUiFontWeight = "--awaex-ui-font-weight";
   public const string VarHexInputFontFamily = "--awaex-hex-input-font-family";
   public const string VarSidebarTextSize = "--awaex-sidebar-text-size";
-  public const string VarPanePaddingX = "--awaex-pane-padding-x";
-  public const string VarPanePaddingY = "--awaex-pane-padding-y";
-  public const string VarPaneDim = "--awaex-pane-dim";
-  public const string VarPaneHighlightColor = "--awaex-pane-highlight-color";
-  public const string VarPaneHighlightOpacity = "--awaex-pane-highlight-opacity";
+  public const string VarBlockPaddingX = "--awaex-block-padding-x";
+  public const string VarBlockPaddingY = "--awaex-block-padding-y";
+  public const string VarBlockDim = "--awaex-block-dim";
+  public const string VarBlockHighlightColor = "--awaex-block-highlight-color";
+  public const string VarBlockHighlightOpacity = "--awaex-block-highlight-opacity";
   public const string VarAnimationDuration = "--awaex-animation-duration";
   public const string VarBackgroundOpacity = "--awaex-background-opacity";
   public const string VarRootBackground = "--awaex-root-bg";
@@ -223,11 +223,11 @@ public static class CommonSettings
     el.SetStyleOverride(VarHexInputFontFamily, SystemFontCatalog.HexInputFontStack);
     el.SetStyleOverride(VarUiFontWeight, F(Math.Clamp(SettingsStore.GetDouble("interface.ui_font_weight"), 100, 900)));
     el.SetStyleOverride(VarSidebarTextSize, F(Math.Clamp(SettingsStore.GetDouble("interface.sidebar_text_size"), 8, 20)) + "px");
-    el.SetStyleOverride(VarPanePaddingX, F(Math.Clamp(SettingsStore.GetDouble("interface.padding_x"), 0, 40)) + "px");
-    el.SetStyleOverride(VarPanePaddingY, F(Math.Clamp(SettingsStore.GetDouble("interface.padding_y"), 0, 40)) + "px");
-    el.SetStyleOverride(VarPaneDim, F(Math.Clamp(SettingsStore.GetDouble("interface.inactive_pane_dim_amount"), 0, 1)));
-    el.SetStyleOverride(VarPaneHighlightOpacity, F(Math.Clamp(SettingsStore.GetDouble("interface.highlight_opacity"), 0, 1)));
-    el.SetStyleOverride(VarPaneHighlightColor, HighlightColor(
+    el.SetStyleOverride(VarBlockPaddingX, F(Math.Clamp(SettingsStore.GetDouble("interface.padding_x"), 0, 40)) + "px");
+    el.SetStyleOverride(VarBlockPaddingY, F(Math.Clamp(SettingsStore.GetDouble("interface.padding_y"), 0, 40)) + "px");
+    el.SetStyleOverride(VarBlockDim, F(Math.Clamp(SettingsStore.GetDouble("interface.inactive_block_dim_amount"), 0, 1)));
+    el.SetStyleOverride(VarBlockHighlightOpacity, F(Math.Clamp(SettingsStore.GetDouble("interface.highlight_opacity"), 0, 1)));
+    el.SetStyleOverride(VarBlockHighlightColor, HighlightColor(
       SettingsStore.GetString("interface.highlight_color")));
     el.SetStyleOverride(VarAnimationDuration, F(durationMs) + "ms");
     double backgroundOpacity = Math.Clamp(SettingsStore.GetDouble("themes.background_opacity"), 0, 1);
@@ -241,8 +241,8 @@ public static class CommonSettings
 
     // 离散的布局模式写成根属性，由 CSS 分支判断，不必逐个元素写行内样式。
     el.SetAttributeOverride(RootAttr, "true");
-    el.SetAttributeOverride("data-awaex-pane-style", SettingsStore.GetString("interface.pane_style"));
-    el.SetAttributeOverride("data-awaex-pane-headers", SettingsStore.GetString("interface.pane_headers"));
+    el.SetAttributeOverride("data-awaex-block-style", SettingsStore.GetString("interface.block_style"));
+    el.SetAttributeOverride("data-awaex-block-headers", SettingsStore.GetString("interface.block_headers"));
     el.SetAttributeOverride("data-awaex-toolbar-behavior", SettingsStore.GetString("interface.toolbar_behavior"));
     el.SetAttributeOverride("data-awaex-tab-placement", SettingsStore.GetString("interface.tab_placement"));
     el.SetAttributeOverride("data-awaex-hide-tab-bar-single",
@@ -253,18 +253,18 @@ public static class CommonSettings
       F(Math.Clamp(SettingsStore.GetDouble("interface.show_tab_icons"), 0, 8)));
     el.SetAttributeOverride("data-awaex-tab-icon-color", SettingsStore.GetString("interface.use_color_for_tab_icons"));
     el.SetAttributeOverride("data-awaex-boomer-mode", Bool(boomerMode));
-    el.SetAttributeOverride("data-awaex-animate-pane-highlight",
-      SettingsStore.GetString("interface.animate_active_pane_highlight"));
+    el.SetAttributeOverride("data-awaex-animate-block-highlight",
+      SettingsStore.GetString("interface.animate_active_block_highlight"));
     el.SetAttributeOverride("data-awaex-fill-program-colors",
       SettingsStore.GetString("interface.fill_with_program_colors"));
-    el.SetAttributeOverride("data-awaex-include-pane-header",
-      Bool(SettingsStore.GetBool("interface.include_pane_header")));
-    el.SetAttributeOverride("data-awaex-highlight-active-pane-edges",
-      Bool(SettingsStore.GetBool("interface.highlight_active_pane_edges")));
+    el.SetAttributeOverride("data-awaex-include-block-header",
+      Bool(SettingsStore.GetBool("interface.include_block_header")));
+    el.SetAttributeOverride("data-awaex-highlight-active-block-edges",
+      Bool(SettingsStore.GetBool("interface.highlight_active_block_edges")));
     el.SetAttributeOverride("data-awaex-show-tab-shortcuts-modifiers",
       Bool(SettingsStore.GetBool("interface.show_tab_shortcuts_modifiers")));
-    el.SetAttributeOverride("data-awaex-floating-taskbar-corner",
-      SettingsStore.GetString("interface.floating_taskbar_corner"));
+    el.SetAttributeOverride("data-awaex-layer-taskbar-corner",
+      SettingsStore.GetString("interface.layer_taskbar_corner"));
     el.SetAttributeOverride("data-awaex-selected-theme", ThemePalette.Effective());
     el.SetAttributeOverride("data-awaex-adaptive-palette", Bool(SettingsStore.GetBool("themes.adaptive_color_palette")));
     el.SetAttributeOverride("data-awaex-tint-with-theme", Bool(SettingsStore.GetBool("themes.tint_with_theme")));

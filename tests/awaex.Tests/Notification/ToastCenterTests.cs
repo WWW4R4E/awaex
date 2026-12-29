@@ -319,7 +319,7 @@ public sealed class ToastCenterTests
 		var cases = new (ToastKind Kind, ToastVariant Variant)[]
 		{
 			(ToastKind.Info, ToastVariant.Info),
-			(ToastKind.Working, ToastVariant.Loading),
+			(ToastKind.Working, ToastVariant.Info),
 			(ToastKind.Blocked, ToastVariant.Warning),
 			(ToastKind.Error, ToastVariant.Error),
 			(ToastKind.Done, ToastVariant.Success),

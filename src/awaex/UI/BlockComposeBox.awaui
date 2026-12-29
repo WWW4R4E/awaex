@@ -3,7 +3,7 @@
 @namespace awaex.UI
 @using awaex.I18n
 
-<div id="awaex-compose-root" class="awaex-pane-compose @PopupSurface.SurfaceClass flex flex-col rounded-xl overflow-hidden [&_:focus]:border-none! [&_:focus]:shadow-none! [&_:focus]:outline-none! [&_:focus-within]:border-none! [&_:focus-within]:shadow-none! [&_:focus-within]:outline-none! [&_:focus-visible]:border-none! [&_:focus-visible]:shadow-none! [&_:focus-visible]:outline-none! [&_.awaex-paste-editor]:border-none! [&_.awaex-paste-editor]:shadow-none! [&_.awaex-paste-editor]:outline-none! [&_.awaex-paste-scroll]:border-none! [&_.awaex-paste-scroll]:shadow-none! [&_.awaex-paste-scroll]:outline-none!" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
+<div id="awaex-compose-root" class="awaex-block-compose @PopupSurface.SurfaceClass flex flex-col rounded-xl overflow-hidden [&_:focus]:border-none! [&_:focus]:shadow-none! [&_:focus]:outline-none! [&_:focus-within]:border-none! [&_:focus-within]:shadow-none! [&_:focus-within]:outline-none! [&_:focus-visible]:border-none! [&_:focus-visible]:shadow-none! [&_:focus-visible]:outline-none! [&_.awaex-paste-editor]:border-none! [&_.awaex-paste-editor]:shadow-none! [&_.awaex-paste-editor]:outline-none! [&_.awaex-paste-scroll]:border-none! [&_.awaex-paste-scroll]:shadow-none! [&_.awaex-paste-scroll]:outline-none!" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
     @if (Attachments.Count > 0)
     {
         <div class="flex flex-wrap gap-2 px-3 pt-2.5 pb-0">
@@ -47,7 +47,7 @@
         "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/>");
 
     public string Text { get; set; } = string.Empty;
-    public double PaneWidth { get; set; } = 600;
+    public double BlockWidth { get; set; } = 600;
     public IReadOnlyList<ComposeAttachment> Attachments { get; set; } = [];
     public Action<string>? OnTextChanged { get; set; }
     public Action<IReadOnlyList<ComposeAttachment>>? OnAttachmentsChanged { get; set; }
@@ -59,7 +59,7 @@
     {
         get
         {
-            int charsPerLine = Math.Max(16, (int)((PaneWidth - 40) / 8));
+            int charsPerLine = Math.Max(16, (int)((BlockWidth - 40) / 8));
             int lines = 0;
             foreach (var line in (Text ?? string.Empty).Split('\n'))
                 lines += Math.Max(1, (line.Length + charsPerLine - 1) / charsPerLine);

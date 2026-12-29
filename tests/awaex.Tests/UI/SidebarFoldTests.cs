@@ -39,7 +39,7 @@ public sealed class SidebarFoldTests
 		try
 		{
 			var root = new UIRoot();
-			root.Mount(new MainPage());
+			root.Mount(TestViews.MainPage());
 			root.RunFrame();
 
 			// Single top toolbar comes from AppTitleBar; the second row only appears when folded.
@@ -83,3 +83,4 @@ public sealed class SidebarFoldTests
 		}
 	}
 }
+

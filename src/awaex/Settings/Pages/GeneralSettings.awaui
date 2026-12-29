@@ -134,6 +134,26 @@
             </Footer>
         </SettingsSection>
     }
+    @if (SettingsVisibility.IsVisible("general.client-info"))
+    {
+        <SettingsSection Title="@T("Client Info")">
+            @if (SettingsVisibility.IsVisible("general.client-info.official_tab_follow"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("general.client-info.official_tab_follow")" data-setting-id="general.client-info.official_tab_follow">
+                    <Select Value="@OfficialTabFollow" ValueChanged="SetOfficialTabFollow">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue Placeholder="@T("Follow Both")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="off">@T("Follow Off")</SelectItem>
+                            <SelectItem Value="receive">@T("Receive from Rex.app")</SelectItem>
+                            <SelectItem Value="both">@T("Follow Both")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+        </SettingsSection>
+    }
 </div>
 
 @code {
@@ -154,6 +174,20 @@
 
     [State] bool _dark = true;
     [State] string _endpoint = AppPreferences.DefaultEndpoint;
+    [State] string _officialTabFollow = NormalizeTabFollow(SettingsStore.GetString(OfficialTabFollowSettings.SettingKey));
+
+    static string NormalizeTabFollow(string value) => value.ToLowerInvariant() switch
+    {
+      "off" => "off",
+      "receive" => "receive",
+      _ => "both",
+    };
+
+    void SetOfficialTabFollow(string value)
+    {
+      OfficialTabFollow = NormalizeTabFollow(value);
+      SettingsStore.SetString(OfficialTabFollowSettings.SettingKey, OfficialTabFollow);
+    }
 
     protected override void OnMount()
     {

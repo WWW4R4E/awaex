@@ -217,7 +217,7 @@ public sealed class ServerCatalogTests : IDisposable
 		Assert.NotNull(prop);
 		prop!.SetValue(page, "server");
 		root.RunFrame();
-		Assert.Contains("Connect Rex to the internet so you can reach this computer from other devices.",
+		Assert.Contains("Connect Rex to the internet so you can reach this computer from other hosts.",
 			root.RootElement.TextContent);
 	}
 

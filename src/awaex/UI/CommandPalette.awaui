@@ -4,46 +4,15 @@
 @using awaex.Settings
 
 @* 命令面板：候选 = 命令目录（CommandCatalog） + 菜单专属动作（menu.*，同样在目录里） + 设置动作（SettingActionCatalog，直接翻转/循环设置）；
-   搜索按命令自己的匹配规则打分，不走设置页搜索；上下键 / Enter 由 Command 接管，Escape 走 Root 级 PreviewKeyDown。 *@
+   搜索按命令自己的匹配规则打分，不走设置页搜索；过滤 / 上下键 / Enter 全部交给 CommandPicker 自己的输入框与列表。 *@
 @{
-    var language = Language;
-    var candidates = Candidates();
-    var actionById = new Dictionary<string, SettingAction>(StringComparer.Ordinal);
-    foreach (var action in SettingActionCatalog.All) actionById[action.Id] = action;
+    // 属性值里不能再嵌一层双引号，翻译结果先落到局部变量。
+    var placeholder = T("Search commands…");
+    var empty = T("No matching commands");
 }
-@* 搜索状态留在 Command 内部（非受控）：本组件不读 Query，输入时只有过滤后的行更新，不整份重建候选列表。 *@
-<CommandPicker Placeholder="@T("Search commands…")" PanelClass="w-120 max-w-[calc(100%_-_48px)]" CommandClass="h-auto min-h-60 gap-1 bg-transparent" Filter="(value, search) => ScoreOf(value, search) > 0 ? ScoreOf(value, search) : -1" OnClose="@OnClose">
-    @foreach (var id in candidates)
-    {
-        @* Value 传 id：Command 用它做过滤，不参与显示；设置动作按 setting. 前缀区分。 *@
-        <CommandItem @key="id" Value="@id" Class="@RowClass" OnSelect="_ => Run(id)">
-            <div class="flex min-w-0 flex-1 flex-col">
-                <text class="truncate text-sm">@TitleFor(id)</text>
-                @if (GroupFor(id).Length > 0)
-                {
-                    <text class="truncate text-xs text-muted-foreground">@GroupFor(id)</text>
-                }
-            </div>
-            @if (SettingActionCatalog.IsSettingAction(id) && actionById.TryGetValue(id, out var action))
-            {
-                @if (action.StateText.Length > 0)
-                {
-                    <text class="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">@action.StateText</text>
-                }
-            }
-            else
-            {
-                <KbdGroup>
-                    @foreach (var part in ChordParts(id))
-                    {
-                        <Kbd @key="id + part">@part</Kbd>
-                    }
-                </KbdGroup>
-            }
-        </CommandItem>
-    }
-    <CommandEmpty Class="p-4 text-left text-sm text-muted-foreground">@T("No matching commands")</CommandEmpty>
-</CommandPicker>
+<CommandPicker Items="@BuildItems()" Placeholder="@placeholder"
+               PanelClass="w-120 max-w-[calc(100%_-_48px)]" ListClass="flex max-h-80 flex-col gap-0.5 overflow-y-auto"
+               EmptyText="@empty" Filter="ScoreRow" OnSelect="Run" OnClose="@OnClose" />
 
 @code {
     // 由 MainPage 传入的候选命令 id，顺序即显示顺序；设置动作由 SettingActionCatalog 追加在末尾。
@@ -61,8 +30,25 @@
 
     [State] string _language = LanguageService.Current;
 
-    // 高亮行与悬停行沿用浮层材质，覆盖 CommandItem 默认的 accent 选中态。
-    const string RowClass = "min-h-11 cursor-pointer gap-2.5 rounded-lg px-2.5 py-1.5 hover:bg-foreground/12 hover:text-popover-foreground data-[selected=true]:bg-foreground/12 data-[selected=true]:text-popover-foreground";
+    IReadOnlyList<PickerItem> BuildItems()
+    {
+        var candidates = Candidates();
+        var items = new List<PickerItem>(candidates.Count);
+        foreach (var id in candidates)
+        {
+            string group = GroupFor(id);
+            string? badge = SettingActionCatalog.Find(id)?.StateText;
+            items.Add(new PickerItem(
+                id,
+                TitleFor(id),
+                Detail: group.Length > 0 ? group : null,
+                Badge: string.IsNullOrEmpty(badge) ? null : badge,
+                Keys: SettingActionCatalog.IsSettingAction(id) ? null : ChordParts(id),
+                // 过滤仍按命令 id 走命令目录自己的打分，不拿显示文本猜。
+                FilterText: id));
+        }
+        return items;
+    }
 
     IReadOnlyList<string> Candidates()
     {
@@ -109,7 +95,13 @@
         return shell?.Label;
     }
 
-    // 命中返回正分（越高越靠前），不命中返回 0；Command 的 Filter 把 0 视作 -1 过滤掉。
+    // 命中返回正分（越高越靠前），不命中返回 -1 过滤掉；value 是 PickerItem.FilterText（命令 id）。
+    double ScoreRow(string value, string search)
+    {
+        double score = ScoreOf(value, search);
+        return score > 0 ? score : -1;
+    }
+
     double ScoreOf(string value, string search)
     {
         if (SettingActionCatalog.IsSettingAction(value))
@@ -139,9 +131,6 @@
         return display.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
-    void Run(string id)
-    {
-        OnRun?.Invoke(id);
-        OnClose?.Invoke();
-    }
+    // 关闭由 CommandPicker 统一负责，这里只执行命令本身。
+    void Run(string id) => OnRun?.Invoke(id);
 }

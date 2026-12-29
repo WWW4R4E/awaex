@@ -3,7 +3,7 @@ using Awaex;
 
 namespace awaex.UI;
 
-public readonly record struct PaneRect(string BlockId, double X, double Y, double W, double H);
+public readonly record struct BlockRect(string BlockId, double X, double Y, double W, double H);
 
 // Path 为从根到该分割的子节点索引路径，Index 是分隔条后紧邻子节点的索引。
 public sealed record DividerRect(
@@ -19,25 +19,25 @@ public sealed record DividerRect(
   string? BeforeBlockId,
   string? AfterBlockId);
 
-public sealed record PaneLayoutResult(
-  IReadOnlyList<PaneRect> Panes,
+public sealed record BlockLayoutResult(
+  IReadOnlyList<BlockRect> Blocks,
   IReadOnlyList<DividerRect> Dividers);
 
-public sealed record PaneBalanceOp(string BeforeBlockId, string AfterBlockId, string Direction, double Ratio);
+public sealed record BlockBalanceOp(string BeforeBlockId, string AfterBlockId, string Direction, double Ratio);
 
 // 纯分屏计算：输出绝对像素矩形，分隔条命中区至少 6pt，拖动时两侧不小于最小尺寸。
 // 同时把 Rex session.view 的布局树解析成同一结构。
-public static class PaneLayout
+public static class BlockLayout
 {
-  public const double MinPaneSize = 60.0;
+  public const double MinBlockSize = 60.0;
 
   public const double DividerHitSize = 6.0;
 
   public const double DefaultGap = 1.0;
 
-  public static IReadOnlyList<PaneBalanceOp> ComputeBalance(RexLayoutNode? layout)
+  public static IReadOnlyList<BlockBalanceOp> ComputeBalance(RexLayoutNode? layout)
   {
-    var ops = new List<PaneBalanceOp>();
+    var ops = new List<BlockBalanceOp>();
     if (layout is null) return ops;
     Walk(layout);
     return ops;
@@ -56,16 +56,16 @@ public static class PaneLayout
         double current = pairSum > 1e-9 ? split.Children[i].Share / pairSum : 0.5;
         double ratio = 0.5; // equal target shares => 1/n / (2/n)
         if (Math.Abs(current - ratio) > 1e-4 && !string.IsNullOrEmpty(before) && !string.IsNullOrEmpty(after))
-          ops.Add(new PaneBalanceOp(before!, after!, direction, ratio));
+          ops.Add(new BlockBalanceOp(before!, after!, direction, ratio));
       }
       foreach (var child in split.Children) Walk(child.Node);
     }
   }
 
-  public static IReadOnlyList<PaneRect> ComputeFloatRects(
-    RexFloatInfo? info, double viewportWidth, double viewportHeight, double gap = DefaultGap)
+  public static IReadOnlyList<BlockRect> ComputeLayerRects(
+    RexLayerInfo? info, double viewportWidth, double viewportHeight, double gap = DefaultGap)
   {
-    var list = new List<PaneRect>();
+    var list = new List<BlockRect>();
     if (info is null || viewportWidth <= 0 || viewportHeight <= 0) return list;
     double x = info.X * viewportWidth;
     double y = info.Y * viewportHeight;
@@ -74,15 +74,15 @@ public static class PaneLayout
     if (info.Layout is not null)
     {
       var sub = ComputeRects(info.Layout, x, y, w, h, gap);
-      if (sub.Panes.Count > 0) return sub.Panes;
+      if (sub.Blocks.Count > 0) return sub.Blocks;
     }
     foreach (var id in info.AllBlockIds)
-      if (!string.IsNullOrEmpty(id)) list.Add(new PaneRect(id, x, y, w, h));
+      if (!string.IsNullOrEmpty(id)) list.Add(new BlockRect(id, x, y, w, h));
     return list;
   }
 
-  public static (double X, double Y, double W, double H) ClampFloatBounds(
-    double x, double y, double w, double h, double minSize = MinFloatSize)
+  public static (double X, double Y, double W, double H) ClampLayerBounds(
+    double x, double y, double w, double h, double minSize = MinLayerSize)
   {
     if (double.IsNaN(w) || double.IsInfinity(w) || w <= 0) w = 0.5;
     if (double.IsNaN(h) || double.IsInfinity(h) || h <= 0) h = 0.5;
@@ -96,19 +96,19 @@ public static class PaneLayout
     return (x, y, w, h);
   }
 
-  public static (double X, double Y, double W, double H) MoveFloatBounds(
-    double x, double y, double w, double h, double dx, double dy, double minSize = MinFloatSize)
-    => ClampFloatBounds(x + dx, y + dy, w, h, minSize);
+  public static (double X, double Y, double W, double H) MoveLayerBounds(
+    double x, double y, double w, double h, double dx, double dy, double minSize = MinLayerSize)
+    => ClampLayerBounds(x + dx, y + dy, w, h, minSize);
 
-  public static (double X, double Y, double W, double H) ResizeFloatBounds(
-    double x, double y, double w, double h, double dx, double dy, double minSize = MinFloatSize)
+  public static (double X, double Y, double W, double H) ResizeLayerBounds(
+    double x, double y, double w, double h, double dx, double dy, double minSize = MinLayerSize)
   {
     double min = Math.Clamp(minSize, 0.01, 1.0);
     double maxW = Math.Max(min, 1.0 - Math.Clamp(x, 0.0, 1.0));
     double maxH = Math.Max(min, 1.0 - Math.Clamp(y, 0.0, 1.0));
     double nw = Math.Clamp(w + dx, min, maxW);
     double nh = Math.Clamp(h + dy, min, maxH);
-    return ClampFloatBounds(x, y, nw, nh, min);
+    return ClampLayerBounds(x, y, nw, nh, min);
   }
 
   // 相对坐标 0..1：中心三分之一为交换区，外侧 25% 边缘停靠到前后。
@@ -132,27 +132,27 @@ public static class PaneLayout
   }
 
   // 浮动层标题条高度，终端网格从标题条下方开始。
-  public const double FloatHeaderHeight = 22.0;
+  public const double LayerHeaderHeight = 22.0;
 
-  public const double MinFloatSize = 0.1;
+  public const double MinLayerSize = 0.1;
 
-  // 最后一个子节点吸收取整误差，保证 pane 严丝合缝铺满。
-  public static PaneLayoutResult ComputeRects(
+  // 最后一个子节点吸收取整误差，保证 block 严丝合缝铺满。
+  public static BlockLayoutResult ComputeRects(
     RexLayoutNode? layout, double x, double y, double w, double h, double gap)
   {
-    var panes = new List<PaneRect>();
+    var blocks = new List<BlockRect>();
     var dividers = new List<DividerRect>();
-    if (layout is null) return new PaneLayoutResult(panes, dividers);
+    if (layout is null) return new BlockLayoutResult(blocks, dividers);
     if (gap < 0) gap = 0;
 
     Walk(layout, Array.Empty<int>(), x, y, w, h);
-    return new PaneLayoutResult(panes, dividers);
+    return new BlockLayoutResult(blocks, dividers);
 
     void Walk(RexLayoutNode node, IReadOnlyList<int> path, double px, double py, double pw, double ph)
     {
-      if (node is RexPaneLayout pane)
+      if (node is RexBlockLayout block)
       {
-        panes.Add(new PaneRect(pane.BlockId, px, py, pw, ph));
+        blocks.Add(new BlockRect(block.BlockId, px, py, pw, ph));
         return;
       }
       if (node is not RexSplitLayout split || split.Children.Count == 0) return;
@@ -249,7 +249,7 @@ public static class PaneLayout
   public static string? FirstBlockId(RexLayoutNode? node)
   {
     if (node is null) return null;
-    if (node is RexPaneLayout pane) return pane.BlockId;
+    if (node is RexBlockLayout block) return block.BlockId;
     if (node is RexSplitLayout split)
     {
       foreach (var child in split.Children)
@@ -269,9 +269,9 @@ public static class PaneLayout
 
     static void Collect(RexLayoutNode? n, List<string> ids)
     {
-      if (n is RexPaneLayout pane)
+      if (n is RexBlockLayout block)
       {
-        if (!string.IsNullOrEmpty(pane.BlockId)) ids.Add(pane.BlockId);
+        if (!string.IsNullOrEmpty(block.BlockId)) ids.Add(block.BlockId);
         return;
       }
       if (n is RexSplitLayout split)
@@ -291,7 +291,7 @@ public static class PaneLayout
       blockId.ValueKind == JsonValueKind.String &&
       !string.IsNullOrWhiteSpace(blockId.GetString()))
     {
-      return new RexPaneLayout(blockId.GetString()!);
+      return new RexBlockLayout(blockId.GetString()!);
     }
 
     if (!el.TryGetProperty("split", out var split) || split.ValueKind != JsonValueKind.Object)
@@ -345,7 +345,7 @@ public static class PaneLayout
     }
   }
 
-  // 服务端只给 block 列表而无布局树时兜底：单块用 pane，多块按序等分水平分割。
+  // 服务端只给 block 列表而无布局树时兜底：单块用 block，多块按序等分水平分割。
   public static RexLayoutNode? BuildFallback(IReadOnlyList<string>? blockIds)
   {
     if (blockIds is null || blockIds.Count == 0) return null;
@@ -358,13 +358,13 @@ public static class PaneLayout
 
     static RexLayoutNode Build(List<string> ids, int start, int count)
     {
-      if (count == 1) return new RexPaneLayout(ids[start]);
+      if (count == 1) return new RexBlockLayout(ids[start]);
       double ratio = 1.0 / count;
       return new RexSplitLayout(
         RexLayoutAxis.Horizontal,
         new[]
         {
-          new RexLayoutChild(ratio, new RexPaneLayout(ids[start])),
+          new RexLayoutChild(ratio, new RexBlockLayout(ids[start])),
           new RexLayoutChild(1.0 - ratio, Build(ids, start + 1, count - 1)),
         });
     }

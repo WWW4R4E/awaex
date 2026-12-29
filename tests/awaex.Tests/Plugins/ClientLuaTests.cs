@@ -44,7 +44,7 @@ public sealed class ClientLuaTests
         {
           "all_keys": true,
           "bindings": [
-            {"keys": ["ctrl+n"], "action": "pane.split", "source": "init.lua:12"},
+            {"keys": ["ctrl+n"], "action": "block.split", "source": "init.lua:12"},
             {"keys": ["ctrl+a", "b"], "action": "dev_layout", "mode": "resize", "source": "init.lua:20"}
           ],
           "actions": [
@@ -58,11 +58,11 @@ public sealed class ClientLuaTests
               "repeats": true,
               "source": "init.lua:3"
             },
-            {"name": "pane.split", "kind": "client", "title": "Split Pane"}
+            {"name": "block.split", "kind": "client", "title": "Split Block"}
           ],
           "diagnostics": [
             {"severity": "error", "message": "unknown key \"hoem\"", "source": "init.lua:5",
-             "key": "ctrl+hoem", "action": "pane.zoom", "mode": "resize"},
+             "key": "ctrl+hoem", "action": "block.zoom", "mode": "resize"},
             {"severity": "warning", "message": "shadowed binding"}
           ]
         }
@@ -73,7 +73,7 @@ public sealed class ClientLuaTests
 		Assert.True(info.AllKeys);
 		Assert.Equal(2, info.Bindings.Count);
 		Assert.Equal(new[] { "ctrl+n" }, info.Bindings[0].Keys);
-		Assert.Equal("pane.split", info.Bindings[0].Action);
+		Assert.Equal("block.split", info.Bindings[0].Action);
 		Assert.Null(info.Bindings[0].Mode);
 		Assert.Equal("init.lua:12", info.Bindings[0].Source);
 		Assert.Equal(new[] { "ctrl+a", "b" }, info.Bindings[1].Keys);
@@ -96,7 +96,7 @@ public sealed class ClientLuaTests
 		Assert.Equal("error", info.Diagnostics[0].Severity);
 		Assert.Equal("unknown key \"hoem\"", info.Diagnostics[0].Message);
 		Assert.Equal("ctrl+hoem", info.Diagnostics[0].Key);
-		Assert.Equal("pane.zoom", info.Diagnostics[0].Action);
+		Assert.Equal("block.zoom", info.Diagnostics[0].Action);
 		Assert.Equal("resize", info.Diagnostics[0].Mode);
 		Assert.Equal("init.lua:5", info.Diagnostics[0].Source);
 		Assert.Equal("warning", info.Diagnostics[1].Severity);
@@ -272,7 +272,7 @@ public sealed class ClientLuaTests
 		{
 			var scripts = new List<ClientScript> { new("init.lua", "return 1") };
 			var keymap = new ClientKeymapInfo(
-				new List<ClientBinding> { new(new[] { "ctrl+n" }, "pane.split", null, "init.lua:1") },
+				new List<ClientBinding> { new(new[] { "ctrl+n" }, "block.split", null, "init.lua:1") },
 				new List<ClientAction> { new("dev_layout", "Open Dev Layout", Source: "init.lua:3") },
 				new List<ClientDiagnostic> { new("warning", "careful", "init.lua:4") },
 				true);
@@ -337,7 +337,7 @@ public sealed class ClientLuaTests
 				},
 				new List<ClientDiagnostic>
 				{
-					new("error", "unknown key \"hoem\"", "init.lua:5", "pane.zoom", "ctrl+hoem"),
+					new("error", "unknown key \"hoem\"", "init.lua:5", "block.zoom", "ctrl+hoem"),
 				},
 				enabled: true,
 				lastError: null,
@@ -397,7 +397,7 @@ public sealed class ClientLuaTests
 			root.RunFrame();
 
 			var text = root.RootElement.TextContent;
-			foreach (var group in new[] { "Window", "App", "Session", "Tab", "Pane", "Edit", "View" })
+			foreach (var group in new[] { "Window", "App", "Session", "Tab", "Block", "Edit", "View" })
 				Assert.Contains(group, text);
 			Assert.Contains("From Rex / init.lua", text);
 			Assert.Contains("Open Dev Layout", text);

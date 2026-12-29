@@ -116,6 +116,42 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
 
   // 仅接受含 GHOSTSNP 魔数且到 FINISH 标记完整的快照；残缺或拿不到 SOURCE_OFFSET 时直接失败。
   // 快照偏移之后的实时 VT 字节原样交给调用方通过 WriteVt 写入，避免重复处理。
+  // 数据流层用它在非活动块没有 resize APC 时也能识别完整快照；与 LoadSnapshot 使用同一解码器。
+  public static bool IsCompleteSnapshot(byte[] data)
+  {
+    if (data.Length < SnapshotMagic.Length ||
+      !data.AsSpan(0, SnapshotMagic.Length).SequenceEqual(SnapshotMagic)) return false;
+
+    fixed (byte* source = data)
+    {
+      GhosttySnapshotDecoderImpl* decoder = null;
+      var rc = GhosttyVtNative.ghostty_snapshot_decoder_new_buf(
+        null, &decoder, source, (nuint)data.Length);
+      if (rc != GhosttyResult.GHOSTTY_SUCCESS || decoder == null) return false;
+
+      IntPtr decoded = IntPtr.Zero;
+      try
+      {
+        rc = GhosttyVtNative.ghostty_snapshot_decoder_decode(decoder, &decoded);
+        if (rc != GhosttyResult.GHOSTTY_SUCCESS || decoded == IntPtr.Zero) return false;
+        ulong sourceOffset = 0;
+        rc = GhosttyVtNative.ghostty_snapshot_decoder_get(
+          decoder,
+          GhosttySnapshotDecoderData.GHOSTTY_SNAPSHOT_DECODER_DATA_SOURCE_OFFSET,
+          &sourceOffset);
+        if (rc != GhosttyResult.GHOSTTY_SUCCESS ||
+          sourceOffset < (ulong)SnapshotMagic.Length || sourceOffset > (ulong)data.Length)
+          return false;
+        return FormatDecodedTerminal(decoded) is not null;
+      }
+      finally
+      {
+        if (decoded != IntPtr.Zero) GhosttyVtNative.ghostty_terminal_free(decoded);
+        GhosttyVtNative.ghostty_snapshot_decoder_free(decoder);
+      }
+    }
+  }
+
   public bool LoadSnapshot(ReadOnlySpan<byte> snapshotWithMagic, out byte[] trailingVt)
   {
     trailingVt = Array.Empty<byte>();

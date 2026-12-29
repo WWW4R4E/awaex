@@ -62,18 +62,19 @@ public static class SessionViewComparison
         && string.Equals(a.Cwd, b.Cwd, StringComparison.Ordinal)
         && string.Equals(a.Process, b.Process, StringComparison.Ordinal)
         && string.Equals(a.Status, b.Status, StringComparison.Ordinal)
+        && string.Equals(a.CreatorName, b.CreatorName, StringComparison.Ordinal)
         && string.Equals(a.Flavor, b.Flavor, StringComparison.Ordinal)
         && string.Equals(a.HostId, b.HostId, StringComparison.Ordinal)
         && a.BlockCount == b.BlockCount
         && a.IsRemote == b.IsRemote
         && string.Equals(a.ZoomedBlockId, b.ZoomedBlockId, StringComparison.Ordinal)
         && a.Zoomed == b.Zoomed
-        && SamePanes(a.Panes, b.Panes)
+        && SameBlocks(a.Blocks, b.Blocks)
         && SameLayout(a.Layout, b.Layout)
-        && SameFloats(a.Floats, b.Floats)
+        && SameLayers(a.Layers, b.Layers)
         && SameProgramStatus(a.ProgramStatus, b.ProgramStatus);
 
-  static bool SamePanes(IReadOnlyList<RexWindowPane>? a, IReadOnlyList<RexWindowPane>? b)
+  static bool SameBlocks(IReadOnlyList<RexWindowBlock>? a, IReadOnlyList<RexWindowBlock>? b)
   {
     if (ReferenceEquals(a, b)) return true;
     if (a is null || b is null) return false;
@@ -89,7 +90,9 @@ public static class SessionViewComparison
         || !string.Equals(x.Process, y.Process, StringComparison.Ordinal)
         || !string.Equals(x.Cwd, y.Cwd, StringComparison.Ordinal)
         || !string.Equals(x.Title, y.Title, StringComparison.Ordinal)
-        || !string.Equals(x.Status, y.Status, StringComparison.Ordinal)) return false;
+        || !string.Equals(x.Status, y.Status, StringComparison.Ordinal)
+        || !string.Equals(x.CreatorName, y.CreatorName, StringComparison.Ordinal)
+        || !string.Equals(x.Flavor, y.Flavor, StringComparison.Ordinal)) return false;
     }
     return true;
   }
@@ -100,7 +103,7 @@ public static class SessionViewComparison
     if (a is null || b is null) return false;
     switch (a)
     {
-      case RexPaneLayout pa when b is RexPaneLayout pb:
+      case RexBlockLayout pa when b is RexBlockLayout pb:
         return string.Equals(pa.BlockId, pb.BlockId, StringComparison.Ordinal);
       case RexSplitLayout sa when b is RexSplitLayout sb:
         if (sa.Axis != sb.Axis) return false;
@@ -120,7 +123,7 @@ public static class SessionViewComparison
     }
   }
 
-  static bool SameFloats(IReadOnlyList<RexFloatInfo>? a, IReadOnlyList<RexFloatInfo>? b)
+  static bool SameLayers(IReadOnlyList<RexLayerInfo>? a, IReadOnlyList<RexLayerInfo>? b)
   {
     if (ReferenceEquals(a, b)) return true;
     if (a is null || b is null) return false;

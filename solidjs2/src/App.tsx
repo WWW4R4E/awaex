@@ -163,31 +163,6 @@ export default function App() {
                   class="block h-auto w-full select-none rounded-lg"
                   draggable="false"
                 />
-                <Show when={captionKey() === 'main'}>
-                  <button
-                    type="button"
-                    class="awaex-stage-hotspot"
-                    style={SHOT_HOTSPOTS.openSettings}
-                    aria-label="打开设置"
-                    onClick={() => setCaptionKey('settings')}
-                  />
-                </Show>
-                <Show when={captionKey() === 'settings'}>
-                  <button
-                    type="button"
-                    class="awaex-stage-dismiss"
-                    aria-label="关闭设置"
-                    onClick={() => setCaptionKey('main')}
-                  />
-                  <div class="awaex-stage-dialog" style={SHOT_HOTSPOTS.settingsWindow} />
-                  <button
-                    type="button"
-                    class="awaex-stage-hotspot"
-                    style={SHOT_HOTSPOTS.closeSettings}
-                    aria-label="关闭设置"
-                    onClick={() => setCaptionKey('main')}
-                  />
-                </Show>
               </div>
             </div>
           </section>

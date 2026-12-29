@@ -152,9 +152,9 @@ public static class WindowPresentation
     return label + " · " + detail;
   }
 
-  // 按 BlockCount 生成最多 3 个稳定 chip；逐 pane 列表尚未提供，只能由前台进程/标签推断。
+  // 按 BlockCount 生成最多 3 个稳定 chip；逐 block 列表尚未提供，只能由前台进程/标签推断。
   // id 用 windowId:0/:1/:2 作稳定键。
-  public static IReadOnlyList<PaneChip> PaneChips(RexWindowInfo w)
+  public static IReadOnlyList<BlockChip> BlockChips(RexWindowInfo w)
   {
     int count = w.BlockCount > 0 ? Math.Min(w.BlockCount, 3) : 1;
     var kind = ProgramKind(w.Process);
@@ -165,9 +165,9 @@ public static class WindowPresentation
       kind = fromLabel != "other" ? fromLabel : ProgramKind(w.Title);
     }
     var glyph = GlyphFor(kind);
-    var chips = new List<PaneChip>(count);
+    var chips = new List<BlockChip>(count);
     for (int i = 0; i < count; i++)
-      chips.Add(new PaneChip(w.Id + ":" + i.ToString(CultureInfo.InvariantCulture), glyph, kind));
+      chips.Add(new BlockChip(w.Id + ":" + i.ToString(CultureInfo.InvariantCulture), glyph, kind));
     return chips;
   }
 
@@ -324,4 +324,4 @@ public static class WindowPresentation
   };
 }
 
-public sealed record PaneChip(string Id, string Glyph, string Kind);
+public sealed record BlockChip(string Id, string Glyph, string Kind);

@@ -2,10 +2,18 @@ using AwAUI;
 using AwAUI.Platform;
 using AwAUI.Shadcn;
 using AwAUI.UI;
+using awaex.I18n;
 using awaex.UI;
+using awaex.UI.ViewModels;
 using awaex.Windowing;
 
 namespace awaex;
+
+public static class AppComposition
+{
+  public static RexAppService RexApp { get; } = new();
+  public static MainViewModel? Main { get; internal set; }
+}
 
 public sealed class App : Application
 {
@@ -20,10 +28,16 @@ public sealed class App : Application
   public override void Initialize()
   {
     ShadcnTheme.Register();
+    AppComposition.RexApp.GetPlatform = () => Platform;
+    AppComposition.RexApp.T = s => LanguageService.Translate(s, LanguageService.Current);
+    AppComposition.RexApp.TFormat = (s, args) => LanguageService.TranslateFormat(s, args);
+    AppComposition.Main = new MainViewModel(AppComposition.RexApp);
   }
 
   // 每端的入口构建器把主视图放到合适的位置：桌面端放进主窗口，浏览器 / 移动端 / 无头测试直接作为整个视图
-  protected override Node CreateMainView() => new MainPage { PlatformLabel = PlatformLabel };
+  protected override Node CreateMainView() =>
+    Context.Provide<RexAppService>(AppComposition.RexApp,
+      Context.Provide<MainViewModel>(AppComposition.Main!, new MainPage { PlatformLabel = PlatformLabel }));
 
   // 只在桌面端生效；未设置的标题默认取程序集名，窗口默认居中
   protected override void ConfigureMainWindow(WindowOptions options)
