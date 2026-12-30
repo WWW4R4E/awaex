@@ -1,0 +1,339 @@
+@namespace awaex.Views.Settings.Pages
+
+<div class="flex flex-col gap-6">
+    @* ── Appearance ── *@
+    @if (SettingsVisibility.IsVisible("themes.appearance"))
+    {
+        <SettingsSection Title="@T("Appearance")">
+            @if (SettingsVisibility.IsVisible("themes.appearance.appearance"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("themes.appearance.appearance")" data-setting-id="themes.appearance.appearance">
+                    <Select Value="@Appearance" ValueChanged="SetAppearance">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue Placeholder="@T("Auto")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Auto">@T("Auto")</SelectItem>
+                            <SelectItem Value="Light">@T("Light")</SelectItem>
+                            <SelectItem Value="Dark">@T("Dark")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("themes.appearance.use_system_accent_color"))
+            {
+                <SettingsStackedRow data-setting-id="themes.appearance.use_system_accent_color">
+                    <Leading>
+                        <div class="flex items-center gap-2">
+                            <text class="text-sm awaex-set-label">@SettingsLabels.Label("themes.appearance.use_system_accent_color")</text>
+                            <SettingsSwatch Class="@AccentPreviewClass" style="@AccentPreviewStyle" />
+                        </div>
+                    </Leading>
+                    <Switch Checked="@UseSystemAccentColor" CheckedChanged="SetUseSystemAccentColor" />
+                </SettingsStackedRow>
+            }
+            @if (!UseSystemAccentColor && SettingsVisibility.IsVisible("themes.appearance.accent_color"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("themes.appearance.accent_color_dark")" data-setting-id="themes.appearance.accent_color_dark">
+                    <div class="@AccentResetClass" @onclick="() => ResetCustomAccent(true)" title="@T("Reset to Auto")">@DarkAccentLabel</div>
+                    <AccentColorSwatch Color="@DarkAccentColor" OnHexChanged="hex => OnPickerColorChanged(true, hex)" AriaLabel="@DarkAccentTitle" />
+                </SettingsRow>
+                <SettingsRow Label="@SettingsLabels.Label("themes.appearance.accent_color_light")" data-setting-id="themes.appearance.accent_color_light">
+                    <div class="@AccentResetClass" @onclick="() => ResetCustomAccent(false)" title="@T("Reset to Auto")">@LightAccentLabel</div>
+                    <AccentColorSwatch Color="@LightAccentColor" OnHexChanged="hex => OnPickerColorChanged(false, hex)" AriaLabel="@LightAccentTitle" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("themes.appearance.adaptive_color_palette"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("themes.appearance.adaptive_color_palette")" data-setting-id="themes.appearance.adaptive_color_palette">
+                    <Switch Checked="@AdaptiveColorPalette" CheckedChanged="SetAdaptiveColorPalette" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("themes.appearance.use_transparent_background"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("themes.appearance.use_transparent_background")" data-setting-id="themes.appearance.use_transparent_background">
+                    <Switch Checked="@UseTransparentBackground" CheckedChanged="SetUseTransparentBackground" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("themes.appearance.window_backdrop"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("themes.appearance.window_backdrop")" data-setting-id="themes.appearance.window_backdrop">
+                    <Select Value="@WindowBackdrop" ValueChanged="SetWindowBackdrop">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue Placeholder="@T("Acrylic")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Acrylic">@T("Acrylic")</SelectItem>
+                            <SelectItem Value="Mica">@T("Mica")</SelectItem>
+                            <SelectItem Value="None">@T("None")</SelectItem>
+                            <SelectItem Value="Solid">@T("Solid")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("themes.appearance.background_opacity"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("themes.appearance.background_opacity")" data-setting-id="themes.appearance.background_opacity">
+                    <SettingsValue Value="@SettingsStore.Format(BackgroundOpacity, "0.00")" />
+                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" data-step="0.05" Value="@BackgroundOpacity" ValueChanged="SetBackgroundOpacity" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("themes.appearance.tint_with_theme"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("themes.appearance.tint_with_theme")" data-setting-id="themes.appearance.tint_with_theme">
+                    <Switch Checked="@TintWithTheme" CheckedChanged="SetTintWithTheme" />
+                </SettingsRow>
+            }
+        </SettingsSection>
+    }
+    @* ── Light Mode ── *@
+    @if (SettingsVisibility.IsVisible("themes.light-mode"))
+    {
+        <SettingsCardStrip Title="@T("Light Mode")">
+            <Actions>
+                <div class="flex items-center gap-1">
+                    @if (SettingsVisibility.IsVisible("themes.light-mode.open"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnLightOpen" aria-label="Open light themes">
+                            <Icon Document="@ExternalGlyph" Size="0.875rem" />
+                        </Button>
+                    }
+                    @if (SettingsVisibility.IsVisible("themes.light-mode.add"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnLightAdd" aria-label="Add light theme">
+                            <Icon Document="@LucideIcons.Plus" Size="0.875rem" />
+                        </Button>
+                    }
+                </div>
+            </Actions>
+            @foreach (var theme in ThemePalette.LightCards)
+            {
+                <ThemePreviewCard @key="theme.Id" Theme="@theme" Selected="@(LightTheme == theme.Id)" Name="@T(theme.Name)" Sample="@T("Aa")" OnSelect="SelectTheme" />
+            }
+        </SettingsCardStrip>
+    }
+    @* ── Dark Mode ── *@
+    @if (SettingsVisibility.IsVisible("themes.dark-mode-active"))
+    {
+        <SettingsCardStrip Title="@T("Dark Mode")">
+            <Actions>
+                <div class="flex items-center gap-1">
+                    @if (SettingsVisibility.IsVisible("themes.dark-mode-active.open"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnDarkOpen" aria-label="Open dark themes">
+                            <Icon Document="@ExternalGlyph" Size="0.875rem" />
+                        </Button>
+                    }
+                    @if (SettingsVisibility.IsVisible("themes.dark-mode-active.add"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="OnDarkAdd" aria-label="Add dark theme">
+                            <Icon Document="@LucideIcons.Plus" Size="0.875rem" />
+                        </Button>
+                    }
+                </div>
+            </Actions>
+            @foreach (var theme in ThemePalette.DarkCards)
+            {
+                <ThemePreviewCard @key="theme.Id" Theme="@theme" Selected="@(DarkTheme == theme.Id)" Name="@T(theme.Name)" Sample="@T("Aa")" OnSelect="SelectTheme" />
+            }
+        </SettingsCardStrip>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+
+    static readonly SvgDocument ExternalGlyph = SettingsIcons.Glyph(
+        "<path d=\"M14 3h7v7\"/><path d=\"M10 14 21 3\"/>" +
+        "<path d=\"M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5\"/>");
+
+    [State] string _appearance = SettingsStore.GetString(ThemePalette.KeyAppearance);
+    [State] bool _useSystemAccentColor = SettingsStore.GetBool("themes.use_system_accent_color");
+    [State] string _darkAccent = ThemePalette.CustomAccent(true);
+    [State] string _lightAccent = ThemePalette.CustomAccent(false);
+    [State] bool _adaptiveColorPalette = SettingsStore.GetBool("themes.adaptive_color_palette");
+    [State] bool _useTransparentBackground = SettingsStore.GetBool("themes.use_transparent_background");
+    [State] string _windowBackdrop = SettingsStore.GetString("themes.window_backdrop");
+    [State] double _backgroundOpacity = SettingsStore.GetDouble("themes.background_opacity");
+    [State] bool _tintWithTheme = SettingsStore.GetBool("themes.tint_with_theme");
+    [State] string _lightTheme = ThemePalette.ForMode(false);
+    [State] string _darkTheme = ThemePalette.ForMode(true);
+    [State] int _themeRevision;
+    PlatformSettings? _platformSettings;
+
+    const string AccentResetClass = "cursor-pointer rounded px-1 py-0.5 text-xs text-muted-foreground hover:bg-overlay/14 hover:text-foreground";
+
+    void SetAppearance(string value)
+    {
+        Appearance = value ?? string.Empty;
+        ThemePalette.SetAppearance(Appearance);
+        if (Root is not null) ShadcnTheme.SetDark(Root, CommonSettings.ResolveDark());
+    }
+
+    // 始终预览系统强调色，不受自定义强调色开关与下方应用内配色影响。
+    [Computed] string AccentPreviewClass
+    {
+        get
+        {
+            _ = ThemeRevision;
+            return ThemePalette.SystemAccentCss() is not null ? string.Empty : "bg-muted-foreground/50";
+        }
+    }
+
+    [Computed] string AccentPreviewStyle
+    {
+        get
+        {
+            _ = ThemeRevision;
+            return ThemePalette.SystemAccentCss() is { } css
+                ? "background-color: " + css + ";"
+                : string.Empty;
+        }
+    }
+
+    string DarkAccentTitle => T("Accent Color (Dark Mode)");
+    string LightAccentTitle => T("Accent Color (Light Mode)");
+    string DarkAccentLabel => DarkAccent == ThemePalette.AccentAutoValue ? T("Auto") : DarkAccent;
+    string LightAccentLabel => LightAccent == ThemePalette.AccentAutoValue ? T("Auto") : LightAccent;
+    AwAUI.Color DarkAccentColor => AwAUI.Color.Parse(
+        DarkAccent == ThemePalette.AccentAutoValue ? ThemePalette.ThemeAccentCss(DarkTheme) : DarkAccent);
+    AwAUI.Color LightAccentColor => AwAUI.Color.Parse(
+        LightAccent == ThemePalette.AccentAutoValue ? ThemePalette.ThemeAccentCss(LightTheme) : LightAccent);
+
+    void OnPickerColorChanged(bool dark, string hex)
+    {
+        if (dark) DarkAccent = hex;
+        else LightAccent = hex;
+        ThemePalette.SetCustomAccent(dark, hex);
+    }
+
+    void ResetCustomAccent(bool dark)
+    {
+        ThemePalette.SetCustomAccent(dark, null);
+        if (dark) DarkAccent = ThemePalette.AccentAutoValue;
+        else LightAccent = ThemePalette.AccentAutoValue;
+    }
+
+    void SetUseSystemAccentColor(bool value)
+    {
+        UseSystemAccentColor = value;
+        SettingsStore.SetBool("themes.use_system_accent_color", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SetAdaptiveColorPalette(bool value)
+    {
+        AdaptiveColorPalette = value;
+        SettingsStore.SetBool("themes.adaptive_color_palette", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SetUseTransparentBackground(bool value)
+    {
+        UseTransparentBackground = value;
+        SettingsStore.SetBool("themes.use_transparent_background", value);
+        SettingsBridge.ApplyWindowAppearance?.Invoke();
+    }
+
+    void SetWindowBackdrop(string value)
+    {
+        WindowBackdrop = value ?? string.Empty;
+        SettingsStore.SetString("themes.window_backdrop", WindowBackdrop);
+        SettingsBridge.ApplyWindowAppearance?.Invoke();
+    }
+
+    void SetBackgroundOpacity(double value)
+    {
+        BackgroundOpacity = value;
+        SettingsStore.SetDouble("themes.background_opacity", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SetTintWithTheme(bool value)
+    {
+        TintWithTheme = value;
+        SettingsStore.SetBool("themes.tint_with_theme", value);
+        SettingsBridge.ApplyCommon?.Invoke();
+    }
+
+    void SelectTheme(string id)
+    {
+        if (!ThemePalette.Select(id)) return;
+        bool dark = ThemePalette.IsDarkTheme(id);
+        if (dark) DarkTheme = id;
+        else LightTheme = id;
+    }
+
+    // The two small header buttons open/add previews; until a theme editor exists they
+    // select the first / last preview of their row (persisted through SelectTheme).
+    void OnLightOpen() => SelectTheme(ThemePalette.LightCards[0].Id);
+    void OnLightAdd() => SelectTheme(ThemePalette.LightCards[ThemePalette.LightCards.Count - 1].Id);
+    void OnDarkOpen() => SelectTheme(ThemePalette.DarkCards[0].Id);
+    void OnDarkAdd() => SelectTheme(ThemePalette.DarkCards[ThemePalette.DarkCards.Count - 1].Id);
+    // 命令面板行内控件按 settingId 直接调用这些 SetXxx（方案 2b：页面 OnMount 注册）。
+    void RegisterWriters()
+    {
+        SettingWriters.RegisterString("themes.appearance.appearance", SetAppearance);
+        SettingWriters.RegisterBool("themes.appearance.use_system_accent_color", SetUseSystemAccentColor);
+        SettingWriters.RegisterBool("themes.appearance.adaptive_color_palette", SetAdaptiveColorPalette);
+        SettingWriters.RegisterBool("themes.appearance.use_transparent_background", SetUseTransparentBackground);
+        SettingWriters.RegisterString("themes.appearance.window_backdrop", SetWindowBackdrop);
+        SettingWriters.RegisterDouble("themes.appearance.background_opacity", SetBackgroundOpacity);
+        SettingWriters.RegisterBool("themes.appearance.tint_with_theme", SetTintWithTheme);
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        RegisterWriters();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        SettingsStore.Changed += OnSettingsChanged;
+        _platformSettings = Platform?.Settings ?? SettingsStore.Platform?.Settings;
+        if (_platformSettings is not null)
+            _platformSettings.Changed += OnPlatformSettingsChanged;
+        _ = Language;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        SettingsStore.Changed -= OnSettingsChanged;
+        if (_platformSettings is not null)
+            _platformSettings.Changed -= OnPlatformSettingsChanged;
+        _platformSettings = null;
+        base.OnUnmount();
+    }
+
+    void OnSettingsChanged(string key)
+    {
+        if (!key.StartsWith("themes.", StringComparison.Ordinal)) return;
+        Appearance = SettingsStore.GetString(ThemePalette.KeyAppearance);
+        UseSystemAccentColor = SettingsStore.GetBool("themes.use_system_accent_color");
+        DarkAccent = ThemePalette.CustomAccent(true);
+        LightAccent = ThemePalette.CustomAccent(false);
+        AdaptiveColorPalette = SettingsStore.GetBool("themes.adaptive_color_palette");
+        UseTransparentBackground = SettingsStore.GetBool("themes.use_transparent_background");
+        WindowBackdrop = SettingsStore.GetString("themes.window_backdrop");
+        BackgroundOpacity = SettingsStore.GetDouble("themes.background_opacity");
+        TintWithTheme = SettingsStore.GetBool("themes.tint_with_theme");
+        LightTheme = ThemePalette.ForMode(false);
+        DarkTheme = ThemePalette.ForMode(true);
+        ThemeRevision++;
+    }
+
+    void OnPlatformSettingsChanged() => ThemeRevision++;
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

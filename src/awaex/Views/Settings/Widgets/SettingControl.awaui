@@ -1,0 +1,270 @@
+@namespace awaex.Views.Settings.Widgets
+
+@* 命令面板行内复用设置页的原生控件；写入通过 SettingActionCatalog 驱动对应设置页的真实控件。
+   滑块旁的数字可点击进入输入框直接键入精确值，避免滑块档位（step）滑动不到目标值。 *@
+@{
+    SyncAction();
+    bool isOn = EffectiveSelectValue == "On";
+    bool isChoices = Action.Kind == SettingActionCatalog.KindCycle && Action.Choices is { Length: > 0 };
+    bool isSlider = Action.Kind == SettingActionCatalog.KindSlider && Action.SliderMax > Action.SliderMin;
+    bool isStepper = Action.Kind == SettingActionCatalog.KindStepper && Action.SliderMax > Action.SliderMin;
+}
+@if (Action.Kind == SettingActionCatalog.KindToggle)
+{
+    <Switch Checked="@isOn" CheckedChanged="OnToggle" />
+}
+@if (isChoices)
+{
+    <Select Value="@EffectiveSelectValue" ValueChanged="OnSelect">
+        <SelectTrigger Class="w-36 shrink-0 awaex-set-select">
+            <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+            @foreach (var choice in Action.Choices!)
+            {
+                <SelectItem @key="choice" Value="@choice">@choice</SelectItem>
+            }
+        </SelectContent>
+    </Select>
+}
+@if (isStepper)
+{
+    <div class="flex items-center gap-2">
+        <Kbd>@EffectiveStepperText</Kbd>
+        <SettingsStepper Value="@EffectiveStepperText" Min="@Action.SliderMin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                         Max="@Action.SliderMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                         Step="@Step.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                         UpId="@("palette-step-up-" + Action.Id)" DownId="@("palette-step-down-" + Action.Id)"
+                         UpLabel="@T("Increase")" DownLabel="@T("Decrease")"
+                         OnStepUp="() => OnStep(1)" OnStepDown="() => OnStep(-1)" />
+    </div>
+}
+@if (isSlider)
+{
+    <div class="flex items-center gap-2">
+        @if (SliderEditing)
+        {
+            <Input Value="@SliderDraft" ValueChanged="OnSliderDraftChanged" OnSubmit="OnSliderSubmit"
+                   AutoFocus="true" Ref="@_valueInput" aria-label="@Action.Label"
+                   InputType="text" InputMode="decimal"
+                   Class="h-7 w-14 shrink-0 px-1 text-right font-mono text-xs tabular-nums" @onkeydown="OnSliderKeyDown" />
+        }
+        else
+        {
+            <div class="flex h-7 min-w-8 shrink-0 cursor-text items-center justify-end rounded-md px-1 hover:bg-foreground/8"
+                 title="@T("Double-click to edit")" @onclick="BeginSliderEdit">                <text class="text-right font-mono text-xs text-muted-foreground tabular-nums">@EffectiveSliderText</text>
+            </div>
+        }
+        @if (DeferredSlider)
+        {
+            <Slider Class="w-36 shrink-0 overflow-hidden awaex-set-slider" Min="@Action.SliderMin" Max="@Action.SliderMax"
+                    Step="@Step" Value="@EffectiveSliderValue"
+                    ValueChanged="OnSliderPreview" OnValueCommit="OnSliderCommit" />
+        }
+        else
+        {
+            <Slider Class="w-36 shrink-0 overflow-hidden awaex-set-slider" Min="@Action.SliderMin" Max="@Action.SliderMax"
+                    Step="@Step" Value="@EffectiveSliderValue" ValueChanged="OnSlider" />
+        }
+    </div>
+}
+
+@code {
+    public SettingAction Action { get; set; } = null!;
+    public Action? OnChanged { get; set; }
+
+    // 缩放类滑块改松手提交，避免拖动过程中反复重排整个界面
+    bool DeferredSlider => Action.Kind == SettingActionCatalog.KindSlider
+        && SettingActionCatalog.IsDeferredSlider(Action.Id);
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+        SelectValue = Action.StateText;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+
+    [State] double _sliderValue = double.NaN;
+    [State] double _stepperValue = double.NaN;
+    [State] string _sliderText = string.Empty;
+    [State] string _selectValue = string.Empty;
+    [State] bool _sliderEditing;
+    [State] string _sliderDraft = string.Empty;
+    [State] string _language = LanguageService.Current;
+
+    // 与设置页 SettingsValue 的格式保持一致（0.## 与 0.00 差别仅显示精度，不改变实际值）
+    [Computed] double EffectiveSliderValue => double.IsNaN(SliderValue) ? Action.SliderValue : SliderValue;
+    [Computed] double EffectiveStepperValue => double.IsNaN(StepperValue) ? Action.SliderValue : StepperValue;
+    [Computed] string EffectiveStepperText => FormatStepper(EffectiveStepperValue);
+    [Computed] string EffectiveSliderText => SliderText.Length > 0 ? SliderText : Action.StateText;
+    [Computed] string EffectiveSelectValue => SelectValue.Length > 0 ? SelectValue : Action.StateText;
+
+    readonly Ref<Element> _valueInput = new();
+
+    SettingAction? _seenAction;
+
+    void SyncAction()
+    {
+        if (ReferenceEquals(_seenAction, Action)) return;
+        _seenAction = Action;
+        ResetValues();
+    }
+
+    // 步长来自设置页 Slider 声明的 Step（发现时读 data-step 写入 SettingAction.SliderStep），
+    // 没有声明时才按范围回退；不再离屏挂载设置页测量。
+    double Step => Action.SliderStep > 0 ? Action.SliderStep : FallbackStep;
+
+    // 整数范围按 1 兜底；其余按范围的 1/20（与设置页一致）
+    double FallbackStep => Action.SliderMax - Action.SliderMin >= 20 && Math.Abs(Action.SliderMax % 1) < 0.001
+        ? 1 : (Action.SliderMax - Action.SliderMin) / 20;
+
+    void ResetValues() => Reactive.Batch(() =>
+    {
+        SliderValue = double.NaN;
+        StepperValue = double.NaN;
+        SliderText = string.Empty;
+        SliderEditing = false;
+        SliderDraft = string.Empty;
+        SelectValue = string.Empty;
+    });
+
+    static string FormatStepper(double value) =>
+        value.ToString(Math.Abs(value - Math.Round(value)) < 0.001 ? "0" : "0.##",
+            System.Globalization.CultureInfo.InvariantCulture);
+
+    void OnStep(int delta)
+    {
+        double step = Action.SliderStep > 0 ? Action.SliderStep : 1;
+        double next = Math.Clamp(EffectiveStepperValue + delta * step, Action.SliderMin, Action.SliderMax);
+        if (Math.Abs(next - EffectiveStepperValue) < 0.0001) return;
+        StepperValue = next;
+        if (SettingActionCatalog.StepValue(Action, delta)) Changed();
+    }
+
+    void OnToggle(bool on)
+    {
+        SelectValue = on ? "On" : "Off";
+        if (SettingActionCatalog.Execute(Action)) Changed();
+    }
+
+    void OnSelect(string? value)
+    {
+        if (value is null) return;
+        SelectValue = value;
+        if (SettingActionCatalog.SetChoice(Action, value)) Changed();
+    }
+
+    void OnSlider(double value)
+    {
+        Reactive.Batch(() =>
+        {
+            SliderValue = value;
+            SliderText = FormatSlider(value);
+        });
+        if (SettingActionCatalog.SetSlider(Action, value)) Changed();
+    }
+
+    // 缩放类：拖动中只更新本行读数，松手才写回设置
+    void OnSliderPreview(double value)
+    {
+        Reactive.Batch(() =>
+        {
+            SliderValue = value;
+            SliderText = FormatSlider(value);
+        });
+    }
+
+    void OnSliderCommit(double value)
+    {
+        Reactive.Batch(() =>
+        {
+            SliderValue = value;
+            SliderText = FormatSlider(value);
+        });
+        if (SettingActionCatalog.SetSlider(Action, value)) Changed();
+    }
+
+    // 点击读数进入精确输入：先填入当前值
+    void BeginSliderEdit()
+    {
+        Reactive.Batch(() =>
+        {
+            SliderDraft = FormatSlider(EffectiveSliderValue);
+            SliderEditing = true;
+        });
+        Root?.RequestAfterLayout(() =>
+        {
+            var input = _valueInput.Current;
+            if (input is null) return;
+            input.Focus();
+            if (input is InputElement ie) ie.SetSelectionRange(0, SliderDraft.Length);
+        });
+    }
+
+    void OnSliderDraftChanged(string? value) => SliderDraft = value ?? string.Empty;
+
+    void OnSliderSubmit(SubmitEvent e) => CommitSlider(e.Value ?? Reactive.Untrack(() => SliderDraft));
+
+    void OnSliderKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey == PhysicalKey.Escape
+            || string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase))
+        {
+            e.PreventDefault();
+            e.StopPropagation();
+            CancelSliderEdit();
+        }
+    }
+
+    void CancelSliderEdit() => Reactive.Batch(() =>
+    {
+        SliderEditing = false;
+        SliderDraft = string.Empty;
+    });
+
+    void CommitSlider(string raw)
+    {
+        if (Reactive.Untrack(() => SliderEditing)) CancelSliderEdit();
+        if (!TryParseSlider(raw, out double parsed)) return;
+        double clamped = Math.Clamp(parsed, Action.SliderMin, Action.SliderMax);
+        // 量化到设置页 Slider 的真实步长对齐值（输入 0.37 这类值时也不至于被控件再吸附到错位）
+        double step = Step;
+        if (step > 0)
+        {
+            double index = Math.Round((clamped - Action.SliderMin) / step);
+            clamped = Math.Clamp(Action.SliderMin + index * step, Action.SliderMin, Action.SliderMax);
+        }
+        Reactive.Batch(() =>
+        {
+            SliderValue = clamped;
+            SliderText = FormatSlider(clamped);
+        });
+        if (SettingActionCatalog.SetSlider(Action, clamped)) Changed();
+    }
+
+    static bool TryParseSlider(string raw, out double value)
+    {
+        string text = (raw ?? string.Empty).Trim().Replace(',', '.');
+        return double.TryParse(text, System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+    }
+
+    static string FormatSlider(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    void Changed() => OnChanged?.Invoke();
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source);
+    }
+}

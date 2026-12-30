@@ -2,9 +2,9 @@ using System;
 using System.Linq;
 using AwAUI.UI;
 using awaex.Settings;
-using awaex.UI;
 using awaex.Settings.Catalogs;
 using Xunit;
+using awaex.Views.Workspace;
 
 namespace awaex.Tests;
 

@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using AwAUI.Platform;
 using Awaex.Protocol;
-using awaex.UI;
 using Xunit;
+using awaex.Shell.Services;
 
 namespace awaex.Tests;
 

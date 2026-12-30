@@ -12,6 +12,8 @@ using AwAUI.Render;
 using AwAUI.Text;
 using AwAUI.UI;
 using awaex.Windowing;
+using awaex.Views.Overlays;
+using awaex.Views.Windowing;
 using awaex.Settings.Catalogs;
 using awaex.Platform.Updates;
 using Xunit;
@@ -338,7 +340,7 @@ public sealed class AppMenuTests
 			"window:1", "session:1",
 			id => id == "tab.new" ? "Cmd+T" : "", UpdateAvailable: false);
 
-		var menu = NativeAppMenuBar.BuildMenu(state);
+		var menu = NativeMenuBuilder.BuildMenu(state);
 		var titles = menu.Items.Where(i => i.Submenu is not null).Select(i => i.Text).ToArray();
 		foreach (var group in AppMenuCatalog.GroupKeys)
 			Assert.Contains(group, titles);
@@ -361,6 +363,6 @@ public sealed class AppMenuTests
 		Assert.Equal("Meta+T", Find(menu, i => i.Text == "New Tab")?.Gesture);
 		Assert.True(Find(menu, i => i.Text == "zsh ~")?.IsChecked);
 		Assert.True(Find(menu, i => i.Text == "work")?.IsChecked);
-		Assert.Equal("Meta+Shift+N", NativeAppMenuBar.MacGesture("Cmd+Shift+N"));
+		Assert.Equal("Meta+Shift+N", NativeMenuBuilder.MacGesture("Cmd+Shift+N"));
 	}
 }

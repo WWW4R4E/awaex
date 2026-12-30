@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using awaex.Settings.Catalogs;
-using awaex.UI;
 
 namespace awaex.Plugins;
 

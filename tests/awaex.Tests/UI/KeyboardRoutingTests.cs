@@ -8,10 +8,11 @@ using AwAUI;
 using AwAUI.Platform;
 using AwAUI.UI;
 using Awaex;
-using awaex.UI;
 using Xunit;
 using Awaex.Protocol;
 using awaex.Settings;
+using awaex.Shell.Services;
+using awaex.Views.Workspace;
 
 #pragma warning disable CS0067 // Fake client implements the full interface; unused events are expected.
 namespace awaex.Tests;

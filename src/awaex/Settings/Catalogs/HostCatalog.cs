@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Awaex;
 using Awaex.Protocol;
 using awaex.Settings;
-using awaex.UI;
 
 namespace awaex.Settings.Catalogs;
 

@@ -1,0 +1,273 @@
+@namespace awaex.Views.Workspace
+@using AwAUI.Platform
+@using awaex.Shell.ViewModels
+@inject MainViewModel VM
+
+<ContextMenu Open="@ContextMenuOpen.Value" OnOpenChange="VM.Shell.OnContextMenuOpenChange">
+    <ContextMenuTrigger AsChild="true" Class="select-text">
+        <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host" @ref="TerminalHostRef" tabindex="0" @onpointerdown="OnTerminalPointerDown" @onwheel="OnWheel">
+            @if (WelcomeSelected.Value)
+            {
+                <div class="absolute inset-[0] z-[30] overflow-y-auto overscroll-contain bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent awaex-hello-host">
+                    <HelloPage OnFinish="FinishHello" OnOpenSettings="OpenSettings" />
+                </div>
+            }
+            else
+            {
+                @if (Blocks.Value.Count > 0)
+                {
+                    @foreach (var p in Blocks.Value)
+                    {
+                        <div @key="p.BlockId" id="awaex-block-@p.BlockId" class="@UiPresentation.BlockClass(p, ComposeBlockId.Value, Blocks.Value.Count)" style="@UiPresentation.BlockStyle(p)" @onpointerenter="() => OnBlockPointerEnter(p.BlockId)" @onpointerdown="OnBlockPointerDown" @onpointermove="OnBlockPointerMove" @onpointerup="OnBlockPointerUp" @onpointercancel="OnBlockPointerCancel">
+                            @if (p.Layer is not null)
+                            {
+                                <div id="awaex-layer-header-@p.BlockId" class="absolute top-0 right-0 left-0 z-[2] box-border flex h-[22px] w-auto cursor-grab touch-none items-center justify-between gap-[6px] border-b border-border bg-card p-[0_6px] text-foreground select-none active:cursor-grabbing awaex-layer-header" @onpointerdown="OnLayerHeaderPointerDown" @onpointermove="OnLayerHeaderPointerMove" @onpointerup="OnLayerHeaderPointerUp" @onpointercancel="OnLayerHeaderPointerCancel">
+                                    <text class="min-w-[0] overflow-hidden text-[11px] leading-[16px] text-ellipsis whitespace-nowrap awaex-layer-title">@UiPresentation.LayerTitle(p)</text>
+                                    <div class="flex shrink-0 items-center gap-[2px]">
+                                        <Button Id="awaex-layer-min-@p.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointer" @onclick="OnLayerMinimizeClick" aria-label="最小化"><Icon Document="@LucideIcons.Minus" Size="12px" /></Button>
+                                        <Button Id="awaex-layer-close-@p.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onpointerdown="StopPointer" @onclick="OnLayerCloseClick" aria-label="关闭"><Icon Document="@LucideIcons.X" Size="12px" /></Button>
+                                    </div>
+                                </div>
+                                <div class="absolute top-[22px] right-0 bottom-0 left-0 h-auto w-auto overflow-hidden awaex-layer-body">
+                                    @(p.Canvas.Element)
+                                    @if (ShowBlockError.Value && p.IsFocused) { <BlockErrorBanner Message="@StatusMessage.Value" OnRetry="Reconnect" OnDismiss="DismissBlockError" /> }
+                                    @if (ComposeBlockId.Value == p.BlockId)
+                                    {
+                                        <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-block-compose-host">
+                                            <BlockComposeBox Text="@ComposeText.Value" BlockWidth="@p.Rect.W" Attachments="@ComposeAttachments.Value" OnTextChanged="OnComposeTextChanged" OnAttachmentsChanged="OnComposeAttachmentsChanged" OnSend="VM.Workspace.OnComposeSend" />
+                                        </div>
+                                    }
+                                </div>
+                                <div id="awaex-layer-grip-@p.BlockId" class="absolute right-0 bottom-0 z-[3] h-[14px] w-[14px] cursor-nwse-resize touch-none bg-[linear-gradient(135deg,transparent_50%,var(--muted-foreground)_50%,var(--muted-foreground)_62%,transparent_62%,transparent_75%,var(--muted-foreground)_75%,var(--muted-foreground)_87%,transparent_87%)] awaex-layer-resize-grip" @onpointerdown="OnLayerGripPointerDown" @onpointermove="OnLayerResizePointerMove" @onpointerup="OnLayerResizePointerUp" @onpointercancel="OnLayerResizePointerCancel"></div>
+                            }
+                            else
+                            {
+                                @(p.Canvas.Element)
+                                @if (UiPresentation.TiledCount(Blocks.Value) > 1)
+                                {
+                                    <div id="awaex-block-handle-@p.BlockId" class="absolute top-[2px] right-[2px] z-[5] h-[18px] w-[18px] cursor-grab touch-none rounded-[4px] bg-[#7f7f7f]/18 bg-[radial-gradient(rgba(160,160,160,0.9)_1px,transparent_1px)] bg-[length:5px_5px] opacity-55 hover:bg-[#7f7f7f]/32 hover:opacity-100 awaex-block-drag-handle" @onpointerdown="OnDockHandlePointerDown" @onpointermove="OnDockHandlePointerMove" @onpointerup="OnDockHandlePointerUp" @onpointercancel="OnDockHandlePointerCancel"></div>
+                                }
+                                @if (ShowBlockError.Value && p.IsFocused) { <BlockErrorBanner Message="@StatusMessage.Value" OnRetry="Reconnect" OnDismiss="DismissBlockError" /> }
+                                @if (ComposeBlockId.Value == p.BlockId)
+                                {
+                                    <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-block-compose-host">
+                                        <BlockComposeBox Text="@ComposeText.Value" BlockWidth="@p.Rect.W" Attachments="@ComposeAttachments.Value" OnTextChanged="OnComposeTextChanged" OnAttachmentsChanged="OnComposeAttachmentsChanged" OnSend="VM.Workspace.OnComposeSend" />
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                    @foreach (var d in Dividers.Value)
+                    {
+                      <div @key="@(string.Join(".", d.Path))" id="awaex-divider-@(string.Join(".", d.Path))" class="@UiPresentation.DividerClass(d)" style="@UiPresentation.DividerStyle(d)" @onpointerdown="OnDividerPointerDown" @onpointermove="OnDividerPointerMove" @onpointerup="OnDividerPointerUp" @onpointercancel="OnDividerPointerCancel"></div>
+                    }
+                }
+                else if (CanvasReady.Value)
+                {
+                    <div class="absolute overflow-hidden awaex-terminal-block" style="left:0;top:0;width:100%;height:100%;"></div>
+                }
+
+                <div @ref="DragGuideRef" class="pointer-events-none absolute z-[210] hidden bg-ring"></div>
+                <div @ref="DockGuideRef" class="pointer-events-none absolute z-[220] box-border hidden border border-ring bg-ring/28"></div>
+
+                @foreach (var f in Layers.Value)
+                {
+                    if (f.Minimized && !string.IsNullOrEmpty(f.BlockId))
+                    {
+                        <div @key="f.LayerId" class="absolute top-[6px] right-[6px] z-[230] flex max-w-55 items-center gap-1 rounded-md border border-border bg-card px-1.5 py-1 text-foreground shadow-[0_4px_12px_rgba(0,_0,_0,_0.25)] awaex-layer-minimized-chip">
+                            <text class="min-w-0 overflow-hidden text-xs leading-4 text-ellipsis whitespace-nowrap">@UiPresentation.LayerLabel(f)</text>
+                            <Button Id="awaex-layer-restore-@f.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnLayerRestoreClick"><Icon Document="@LucideIcons.Copy" Size="12px" /></Button>
+                            <Button Id="awaex-layer-close-@f.BlockId" Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="OnLayerCloseClick"><Icon Document="@LucideIcons.X" Size="12px" /></Button>
+                        </div>
+                    }
+                }
+
+                @if (FindOpen.Value)
+                {
+                    <div class="absolute top-2 right-3 z-[6] awaex-findbar-host">
+                        <FindBar Query="@FindQuery.Value" Total="@FindTotal.Value" Selected="@FindSelected.Value" Regex="@FindRegex.Value" CaseSensitive="@FindCaseSensitive.Value" QueryChanged="OnFindQueryChanged" Next="FindNext" Previous="FindPrevious" Close="CloseFind" RegexChanged="OnFindRegexChanged" CaseSensitiveChanged="OnFindCaseSensitiveChanged" />
+                    </div>
+                }
+            }
+        </div>
+    </ContextMenuTrigger>
+    <ContextMenuContent ZOrder="70" Class="min-w-55 flex-col flex gap-0.5 p-1.5 @PopupSurface.MenuClass awaex-context-menu">
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.copy"))"><text class="min-w-0 flex-1 truncate">@T("Copy")</text><ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("block.copy")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.paste"))"><text class="min-w-0 flex-1 truncate">@T("Paste")</text><ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("block.paste")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.selectAll"))"><text class="min-w-0 flex-1 truncate">@T("Select All")</text><ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("block.selectAll")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuSeparator Class="mx-1 my-1" />
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("find.find"))"><text class="min-w-0 flex-1 truncate">@T("Find…")</text><ContextMenuShortcut Class="@MainUiStyles.ContextKeyClass">@UiPresentation.DescribeChord("find.find")</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuSeparator Class="mx-1 my-1" />
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.clear"))"><text class="min-w-0 flex-1 truncate">@T("Clear Terminal")</text></ContextMenuItem>
+        <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="@(_ => RunContextCommand("block.reset"))"><text class="min-w-0 flex-1 truncate">@T("Reset Terminal")</text></ContextMenuItem>
+    </ContextMenuContent>
+</ContextMenu>
+
+@code {
+    public const string TerminalHostKey = "awaex-terminal-host focus:outline-none";
+    void StopPointer(PointerEvent e) => e.StopPropagation();
+    void RunContextCommand(string id)
+    {
+        VM.Shell.CloseContextMenuCommand.Execute(null);
+        VM.ExecuteCommand(id);
+    }
+
+    readonly ViewModelBindings _bindings = new();
+
+    // 共享状态投影：模板与交互逻辑读取 ViewModel 的响应式 State<T>。
+    State<IReadOnlyList<TerminalBlock>> Blocks => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.Blocks), () => VM.Workspace.Blocks);
+    State<IReadOnlyList<DividerRect>> Dividers => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.Dividers), () => VM.Workspace.Dividers);
+    State<IReadOnlyList<RexLayerInfo>> Layers => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.Layers), () => VM.Workspace.Layers);
+    State<string> FocusedBlockId => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FocusedBlockId), () => VM.Workspace.FocusedBlockId);
+    State<bool> ShowBlockError => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.ShowBlockError), () => VM.Workspace.ShowBlockError);
+    State<bool> CanvasReady => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.CanvasReady), () => VM.Workspace.CanvasReady);
+    State<CommonSettings.TerminalOptions> TerminalOptions => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.TerminalOptions), () => VM.Workspace.TerminalOptions);
+    State<string> ComposeBlockId => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.ComposeBlockId), () => VM.Workspace.ComposeBlockId);
+    State<string> ComposeText => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.ComposeText), () => VM.Workspace.ComposeText);
+    State<IReadOnlyList<ComposeAttachment>> ComposeAttachments => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.ComposeAttachments), () => VM.Workspace.ComposeAttachments);
+    State<bool> FindOpen => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindOpen), () => VM.Workspace.FindOpen);
+    State<string> FindQuery => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindQuery), () => VM.Workspace.FindQuery);
+    State<int> FindTotal => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindTotal), () => VM.Workspace.FindTotal);
+    State<int> FindSelected => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindSelected), () => VM.Workspace.FindSelected);
+    State<bool> FindRegex => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindRegex), () => VM.Workspace.FindRegex);
+    State<bool> FindCaseSensitive => _bindings.For(VM.Workspace, nameof(WorkspaceViewModel.FindCaseSensitive), () => VM.Workspace.FindCaseSensitive);
+
+    State<string> StatusMessage => _bindings.For(VM.Shell, nameof(ShellViewModel.StatusMessage), () => VM.Shell.StatusMessage);
+    State<bool> WelcomeSelected => _bindings.For(VM.Shell, nameof(ShellViewModel.WelcomeSelected), () => VM.Shell.WelcomeSelected);
+    State<bool> ContextMenuOpen => _bindings.For(VM.Shell, nameof(ShellViewModel.ContextMenuOpen), () => VM.Shell.ContextMenuOpen);
+
+    // Refs
+    public Ref<Element> TerminalHostRef { get; set; } = new();
+    public Ref<Element> DragGuideRef { get; set; } = new();
+    public Ref<Element> DockGuideRef { get; set; } = new();
+
+    void OnTerminalPointerDown(PointerEvent e)
+    {
+        if (Reactive.Untrack(() => ComposeBlockId.Value).Length > 0) VM.Workspace.CloseComposeCommand.Execute(null);
+        if (Reactive.Untrack(() => WelcomeSelected.Value)) return;
+        VM.Shell.ActionHint = string.Empty;
+        e.CurrentTarget?.Focus();
+        TerminalHostRef.Current?.Focus();
+        _ = Controller?.SendFocusAsync(true);
+    }
+
+    void OnFindQueryChanged(string query) => VM.Workspace.OnFindQueryChangedCommand.Execute(query);
+    void OnFindRegexChanged(bool regex) => VM.Workspace.OnFindRegexChangedCommand.Execute(regex);
+    void OnFindCaseSensitiveChanged(bool sensitive) => VM.Workspace.OnFindCaseSensitiveChangedCommand.Execute(sensitive);
+    void FindNext() => VM.Workspace.FindNextCommand.Execute(null);
+    void FindPrevious() => VM.Workspace.FindPreviousCommand.Execute(null);
+    void CloseFind() => VM.Workspace.CloseFindCommand.Execute(null);
+    void OnComposeTextChanged(string text) => VM.Workspace.OnComposeTextChangedCommand.Execute(text);
+    void OnComposeAttachmentsChanged(IReadOnlyList<ComposeAttachment> items) => VM.Workspace.OnComposeAttachmentsChangedCommand.Execute(items);
+
+    [State] string _language = LanguageService.Current;
+
+    string T(string source)
+    {
+        _ = Language; // 切换语言时刷新右键菜单
+        return LanguageService.Translate(source, Language);
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+
+    void Reconnect() => _ = VM.Server.ReconnectAsync();
+    void DismissBlockError() => VM.Server.DismissedBlockError = Reactive.Untrack(() => StatusMessage.Value);
+    void OpenSettings() => VM.OpenSettings(string.Empty);
+
+    void FinishHello()
+    {
+        bool leavingOnboarding = Reactive.Untrack(() => VM.Shell.ShowHello);
+        HelloPage.MarkCompleted();
+        VM.Shell.ShowHello = false;
+        VM.Shell.WelcomeSelected = false;
+        if (leavingOnboarding) _ = VM.Server.ConnectWithAutoStartAsync(Reactive.Untrack(() => VM.Server.Endpoint));
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        _bindings.Dispose();
+        base.OnUnmount();
+    }
+
+    // 终端交互状态
+    TerminalSelectionController? _selection;
+    TerminalLayerDragController? _layerDrag;
+    TerminalDividerDragController? _dividerDrag;
+
+    // 控制器按需创建：读取 State<T> 时留在视图层用 Untrack 解耦依赖图。
+    TerminalSelectionController Selection => _selection ??= new TerminalSelectionController(
+        terminalHostRef: TerminalHostRef,
+        controller: () => Controller,
+        getBlocks: () => Reactive.Untrack(() => Blocks.Value),
+        getFocusedBlockId: () => Reactive.Untrack(() => FocusedBlockId.Value),
+        getComposeBlockId: () => Reactive.Untrack(() => ComposeBlockId.Value),
+        getTerminalOptions: () => Reactive.Untrack(() => TerminalOptions.Value),
+        clearActionHint: () => VM.Shell.ActionHint = string.Empty,
+        closeCompose: () => VM.Workspace.CloseComposeCommand.Execute(null),
+        pasteFromClipboard: id => VM.Workspace.PasteFromClipboardAsync(id),
+        setClipboardText: text => this.Platform.Clipboard.SetTextAsync(text));
+
+    TerminalLayerDragController LayerDrag => _layerDrag ??= new TerminalLayerDragController(
+        terminalHostRef: TerminalHostRef,
+        dockGuideRef: DockGuideRef,
+        controller: () => Controller,
+        getBlocks: () => Reactive.Untrack(() => Blocks.Value),
+        getLayers: () => Reactive.Untrack(() => Layers.Value),
+        viewportSize: () => (Root?.ViewportSize.Width ?? 1, Root?.ViewportSize.Height ?? 1),
+        postToUi: action => VM.Server.PostToUi(action));
+
+    TerminalDividerDragController DividerDrag => _dividerDrag ??= new TerminalDividerDragController(
+        terminalHostRef: TerminalHostRef,
+        dragGuideRef: DragGuideRef,
+        selection: Selection,
+        controller: () => Controller,
+        getDividers: () => Reactive.Untrack(() => Dividers.Value),
+        getWelcomeSelected: () => Reactive.Untrack(() => WelcomeSelected.Value),
+        getComposeBlockId: () => Reactive.Untrack(() => ComposeBlockId.Value),
+        getTerminalOptions: () => Reactive.Untrack(() => TerminalOptions.Value),
+        applyFontDelta: delta => VM.Shell.ApplyFontDelta(delta));
+
+    SessionController? Controller => VM.Server.Controller;
+
+    void OnBlockPointerEnter(string blockId)
+    {
+        if (!SettingsStore.GetBool("interface.focus_follows_mouse")) return;
+        if (string.Equals(blockId, Reactive.Untrack(() => FocusedBlockId.Value), StringComparison.Ordinal)) return;
+        _ = Controller?.FocusBlockAsync(blockId);
+    }
+
+    void OnBlockPointerDown(PointerEvent e) => Selection.OnBlockPointerDown(e);
+    void OnBlockPointerMove(PointerEvent e) => Selection.OnBlockPointerMove(e);
+    void OnBlockPointerUp(PointerEvent e) => Selection.OnBlockPointerUp(e);
+    void OnBlockPointerCancel(PointerEvent e) => Selection.OnBlockPointerCancel(e);
+
+    void OnLayerMinimizeClick(PointerEvent e) => LayerDrag.OnLayerMinimizeClick(e);
+    void OnLayerCloseClick(PointerEvent e) => LayerDrag.OnLayerCloseClick(e);
+    void OnLayerRestoreClick(PointerEvent e) => LayerDrag.OnLayerRestoreClick(e);
+    void OnLayerHeaderPointerDown(PointerEvent e) => LayerDrag.OnLayerHeaderPointerDown(e);
+    void OnLayerHeaderPointerMove(PointerEvent e) => LayerDrag.OnLayerHeaderPointerMove(e);
+    void OnLayerHeaderPointerUp(PointerEvent e) => LayerDrag.OnLayerHeaderPointerUp(e);
+    void OnLayerHeaderPointerCancel(PointerEvent e) => LayerDrag.OnLayerHeaderPointerCancel(e);
+    void OnLayerGripPointerDown(PointerEvent e) => LayerDrag.OnLayerGripPointerDown(e);
+    void OnLayerResizePointerMove(PointerEvent e) => LayerDrag.OnLayerResizePointerMove(e);
+    void OnLayerResizePointerUp(PointerEvent e) => LayerDrag.OnLayerResizePointerUp(e);
+    void OnLayerResizePointerCancel(PointerEvent e) => LayerDrag.OnLayerResizePointerCancel(e);
+    void OnDockHandlePointerDown(PointerEvent e) => LayerDrag.OnDockHandlePointerDown(e);
+    void OnDockHandlePointerMove(PointerEvent e) => LayerDrag.OnDockHandlePointerMove(e);
+    void OnDockHandlePointerUp(PointerEvent e) => LayerDrag.OnDockHandlePointerUp(e);
+    void OnDockHandlePointerCancel(PointerEvent e) => LayerDrag.OnDockHandlePointerCancel(e);
+
+    void OnDividerPointerDown(PointerEvent e) => DividerDrag.OnDividerPointerDown(e);
+    void OnDividerPointerMove(PointerEvent e) => DividerDrag.OnDividerPointerMove(e);
+    void OnDividerPointerUp(PointerEvent e) => DividerDrag.OnDividerPointerUp(e);
+    void OnDividerPointerCancel(PointerEvent e) => DividerDrag.OnDividerPointerCancel(e);
+
+    void OnWheel(WheelEvent e) => DividerDrag.OnWheel(e);
+}

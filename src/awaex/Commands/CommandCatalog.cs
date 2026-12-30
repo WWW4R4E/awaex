@@ -4,6 +4,8 @@ using System.Linq;
 using AwAUI.Platform;
 using awaex.I18n;
 using awaex.Settings;
+using awaex.Settings.Catalogs;
+using awaex.Windowing;
 
 namespace awaex.Commands;
 
@@ -389,9 +391,38 @@ public static class ShortcutStore
 
   public static bool IsCustomized(string id) => Raw(id).Length > 0;
 
+  // 动态 shell 命令按当前识别到的 shell 生成，默认按键沿用 ShellOption.Shortcut。
+  public static IReadOnlyList<CommandDef> ShellCommands()
+  {
+    var list = new List<CommandDef>();
+    foreach (var shell in ShellCatalog.Available())
+      if (!string.IsNullOrEmpty(shell.Id))
+        list.Add(new CommandDef(AppMenuActions.Shell(shell.Id),
+          "Open New Tab: " + shell.Label, "Shells",
+          shell.Shortcut, shell.Shortcut, shell.Shortcut,
+          Keywords: ["shell", shell.Label]));
+    return list;
+  }
+
+  public static CommandDef? FindShellCommand(string id)
+  {
+    if (!id.StartsWith(AppMenuActions.MenuShellPrefix, StringComparison.Ordinal)) return null;
+    foreach (var shell in ShellCommands())
+      if (string.Equals(shell.Id, id, StringComparison.Ordinal)) return shell;
+    return null;
+  }
+
+  public static string TitleOf(string id) => (CommandCatalog.Find(id) ?? FindShellCommand(id))?.Title ?? id;
+
   public static string[] EffectiveKeys(CommandDef c)
     => IsUnbound(c.Id) ? [] : Raw(c.Id) is { Length: > 0 } s && s != Unbound
       ? [CommandCatalog.Normalize(s)] : CommandCatalog.KeysFor(c);
+
+  public static string[] EffectiveKeys(string id)
+  {
+    var def = CommandCatalog.Find(id) ?? FindShellCommand(id);
+    return def is null ? [] : EffectiveKeys(def);
+  }
 
   public static void Record(string id, string chord)
     => SettingsStore.SetString("shortcuts." + id, CommandCatalog.Normalize(chord));
@@ -404,21 +435,26 @@ public static class ShortcutStore
   {
     foreach (var c in CommandCatalog.All)
       SettingsStore.ClearOverride("shortcuts." + c.Id);
+    foreach (var c in ShellCommands())
+      SettingsStore.ClearOverride("shortcuts." + c.Id);
   }
 
   // 用户录制优先于默认，即使另一命令的默认项在目录中更靠前；
   // 同一轮遍历中先声明者胜出。
   public static Dictionary<string, string> BuildTable()
   {
+    var commands = new List<CommandDef>(CommandCatalog.All.Count + 8);
+    commands.AddRange(CommandCatalog.All);
+    commands.AddRange(ShellCommands());
     var table = new Dictionary<string, string>(StringComparer.Ordinal);
-    foreach (var c in CommandCatalog.All)
+    foreach (var c in commands)
     {
       if (IsCustomized(c.Id)) continue;
       foreach (var key in CommandCatalog.KeysFor(c))
         if (key.Length > 0 && !table.ContainsKey(key)) table[key] = c.Id;
     }
     var claimed = new HashSet<string>(StringComparer.Ordinal);
-    foreach (var c in CommandCatalog.All)
+    foreach (var c in commands)
     {
       var raw = Raw(c.Id);
       if (raw.Length == 0 || raw == Unbound) continue;

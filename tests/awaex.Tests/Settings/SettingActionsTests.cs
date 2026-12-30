@@ -2,8 +2,8 @@ using System;
 using System.Linq;
 using AwAUI.UI;
 using awaex.Settings;
-using awaex.Settings.Pages;
 using Xunit;
+using awaex.Views.Settings.Pages;
 
 namespace awaex.Tests;
 

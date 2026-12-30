@@ -5,9 +5,10 @@ using AwAUI.Shadcn;
 using AwAUI.UI;
 using awaex.Notification;
 using awaex.Settings;
-using awaex.UI;
 using Xunit;
-using awaex.Settings.Pages;
+using awaex.Shell.Interaction;
+using awaex.Views.Notification;
+using awaex.Views.Settings.Pages;
 
 namespace awaex.Tests;
 

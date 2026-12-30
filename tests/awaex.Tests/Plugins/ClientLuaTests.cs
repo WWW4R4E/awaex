@@ -7,7 +7,7 @@ using awaex.Settings;
 using awaex.Plugins;
 using Xunit;
 using awaex;
-using awaex.Settings.Pages;
+using awaex.Views.Settings.Pages;
 
 namespace awaex.Tests;
 

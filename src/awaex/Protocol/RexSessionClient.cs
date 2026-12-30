@@ -5,13 +5,14 @@ using System.Linq;
 using System.Text.Json;
 using awaex.Notification;
 using awaex.Settings;
-using awaex.UI;
 using awaex.Plugins;
 using awaex.Settings.Catalogs;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Awaex;
+using awaex.Shell.Interaction;
+using awaex.Shell.Services;
 
 namespace Awaex.Protocol;
 

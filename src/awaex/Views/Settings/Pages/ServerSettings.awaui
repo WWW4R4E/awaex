@@ -1,0 +1,549 @@
+@namespace awaex.Views.Settings.Pages
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("server.rex-server"))
+    {
+        <SettingsSection Title="@T("Rex Server")">
+            @if (SettingsVisibility.IsVisible("server.rex-server.status"))
+            {
+                <SettingsStackedRow data-setting-id="server.rex-server.status" ControlClass="flex-[0_0_auto]!">
+                    <Leading>
+                        <div class="flex min-w-0 flex-1 flex-col gap-1">
+                            <div class="flex items-center gap-2">
+                                <span class="@StatusDotClass"></span>
+                                <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.rex-server.status")</text>
+                            </div>
+                            <SettingsHint>@StatusHint</SettingsHint>
+                        </div>
+                    </Leading>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnRestart">@T("Restart Server")</Button>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStop">@T("Stop Server")</Button>
+                </SettingsStackedRow>
+            }
+            @if (SettingsVisibility.IsVisible("server.rex-server.system_service"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("server.rex-server.system_service")" data-setting-id="server.rex-server.system_service">
+                    <Switch Checked="@SystemService" CheckedChanged="OnSystemServiceChanged" />
+                </SettingsRow>
+            }
+            <Footer>
+                <SettingsHint>@Hint</SettingsHint>
+            </Footer>
+        </SettingsSection>
+    }
+    @if (SettingsVisibility.IsVisible("server.tailscale"))
+    {
+        <SettingsSection Title="@T("Tailscale")">
+            @if (SettingsVisibility.IsVisible("server.tailscale.sign_in"))
+            {
+                <SettingsStackedRow Label="@TailscaleTitle" data-setting-id="server.tailscale.sign_in">
+                    <Hint>
+                        <SettingsHint>@TailscaleHint</SettingsHint>
+                    </Hint>
+                    @if (TailscaleSignedIn)
+                    {
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OnTailscaleSignOut">@T("Sign Out")</Button>
+                    }
+                    else
+                    {
+                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnTailscaleSignIn">@T("Sign In…")</Button>
+                    }
+                </SettingsStackedRow>
+            }
+        </SettingsSection>
+    }
+    @if (SettingsVisibility.IsVisible("server.server-version"))
+    {
+        <SettingsSection Title="@T("Server Version")">
+            <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.runtime_mode")" data-setting-id="server.server-version.runtime_mode">
+                <Hint><SettingsHint>@T("Choose between a pinned Rex build downloaded by awaex and your own Rex installation.")</SettingsHint></Hint>
+                <Select Value="@RuntimeMode" ValueChanged="OnRuntimeModeChanged">
+                    <SelectTrigger Class="w-47.5 awaex-set-select">
+                        <SelectValue Placeholder="@T("Use my own Rex")" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem Value="@ServerCatalog.RuntimeManaged">@T("Downloaded by awaex")</SelectItem>
+                        <SelectItem Value="@ServerCatalog.RuntimeBringYourOwn">@T("Use my own Rex")</SelectItem>
+                    </SelectContent>
+                </Select>
+            </SettingsStackedRow>
+            @if (IsManagedRuntime && !IsManagedInstalled)
+            {
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.download")" data-setting-id="server.server-version.download">
+                    <Hint>
+                        <SettingsHint>@DownloadHint</SettingsHint>
+                        <div class="pt-1"><RexEulaConsent /></div>
+                    </Hint>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnDownloadManaged">@T("Download")</Button>
+                </SettingsStackedRow>
+            }
+            @if (IsManagedRuntime && IsManagedInstalled && RexUpdateAvailable)
+            {
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.update")" data-setting-id="server.server-version.update">
+                    <Hint><SettingsHint>@RexUpdateHint</SettingsHint></Hint>
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnUpdateManaged">@T("Download")</Button>
+                </SettingsStackedRow>
+            }
+            @if (SettingsVisibility.IsVisible("server.server-version.installed"))
+            {
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.installed")" data-setting-id="server.server-version.installed">
+                    <Hint><SettingsHint>@InstalledHint</SettingsHint></Hint>
+                    <SettingsValue Value="@InstalledVersion" Class="font-mono" />
+                </SettingsStackedRow>
+            }
+            @if (SettingsVisibility.IsVisible("server.server-version.compatibility"))
+            {
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.compatibility")" data-setting-id="server.server-version.compatibility">
+                    <Hint><SettingsHint>@CompatibilityHint</SettingsHint></Hint>
+                    @if (IsCompatible == true)
+                    {
+                        <Icon Document="@LucideIcons.Check" Size="1rem" />
+                    }
+                </SettingsStackedRow>
+            }
+            @if (SettingsVisibility.IsVisible("server.server-version.executable_path"))
+            {
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.executable_path")" data-setting-id="server.server-version.executable_path" ControlClass="max-w-105! flex-[1_1_20rem] awaex-set-path-control">
+                    <Hint><SettingsHint>@T("The rex executable used for the local server and SSH hosts. Leave empty to use the default rex for this mode.")</SettingsHint></Hint>
+                    <Input Value="@ExecutablePath" ValueChanged="OnExecutablePathChanged" Placeholder="@BundledPath" Class="w-47.5 min-w-0 flex-1 font-mono text-xs awaex-set-select" />
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="shrink-0" aria-label="@T("Choose the rex executable…")" @onclick="OnBrowseExecutable">
+                        <Icon Document="@LucideIcons.Folder" Size="1rem" />
+                    </Button>
+                </SettingsStackedRow>
+            }
+            @if (SettingsVisibility.IsVisible("server.server-version.channel"))
+            {
+                <SettingsStackedRow Label="@SettingsLabels.Label("server.server-version.channel")" data-setting-id="server.server-version.channel">
+                    <Hint><SettingsHint>@ChannelHint</SettingsHint></Hint>
+                    <Select Value="@Channel" ValueChanged="OnChannelChanged">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue Placeholder="@T(ServerCatalog.ChannelBundled)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="Bundled">@T("Bundled")</SelectItem>
+                            <SelectItem Value="Stable">@T("Stable")</SelectItem>
+                            <SelectItem Value="Preview">@T("Preview")</SelectItem>
+                            <SelectItem Value="Snapshot">@T("Snapshot")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsStackedRow>
+            }
+        </SettingsSection>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] int _revision;
+    [State] string _executablePath = ServerCatalog.ExecutablePath;
+    [State] string _channel = ServerCatalog.Channel;
+    [State] string _runtimeMode = ServerCatalog.RuntimeMode;
+    [State] bool _systemService = ServerCatalog.SystemService;
+    [State] bool _downloading;
+    [State] double _downloadProgress;
+    [State] string _downloadError = string.Empty;
+    [State] bool _rexUpdateAvailable = RexRuntimeUpdateService.HasUpdate;
+    [State] string _rexUpdateHint = string.Empty;
+    [State] string _hint = string.Empty;
+
+    // 命令面板行内控件按 settingId 直接调用这些 SetXxx（方案 2b：页面 OnMount 注册）。
+    void RegisterWriters()
+    {
+        SettingWriters.RegisterBool("server.rex-server.system_service", OnSystemServiceChanged);
+        SettingWriters.RegisterString("server.server-version.runtime_mode", OnRuntimeModeChanged);
+        SettingWriters.RegisterString("server.server-version.executable_path", OnExecutablePathChanged);
+        SettingWriters.RegisterString("server.server-version.channel", OnChannelChanged);
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        RegisterWriters();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        ServerCatalog.Changed += OnCatalogChanged;
+        UpdateBridge.Changed += OnUpdateChanged;
+        OnUpdateChanged();
+        _ = Language;
+        _ = RefreshAsync();
+        if (ServerBridge.SetSystemService is not null) _ = DetectServiceAsync();
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        ServerCatalog.Changed -= OnCatalogChanged;
+        UpdateBridge.Changed -= OnUpdateChanged;
+        base.OnUnmount();
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+    void OnCatalogChanged() => Revision = Revision + 1;
+    void OnUpdateChanged() => Reactive.Batch(() =>
+    {
+        RexUpdateAvailable = RexRuntimeUpdateService.HasUpdate;
+        RexUpdateHint = RexRuntimeUpdateService.HasUpdate
+            ? TFormat("Rex Server {0} is available (current: {1}).",
+            RexRuntimeUpdateService.LastResult!.Release.Version, RexRuntime.ActiveVersion)
+            : string.Empty;
+    });
+
+    async Task RefreshAsync()
+    {
+        if (ServerBridge.Refresh is null) return;
+        try { await ServerBridge.Refresh(); }
+        catch { }
+    }
+
+    async Task DetectServiceAsync()
+    {
+        var installed = await ServerProcess.DetectSystemServiceAsync();
+        SystemService = installed;
+        ServerCatalog.SystemService = installed;
+    }
+
+    [Computed] bool IsConnected => ServerCatalog.Connection == Awaex.RexConnectionState.Connected;
+
+    // 形状与颜色都来自主界面同款实现，设置页不再维护第二份状态色表。
+    [Computed] string StatusDotClass
+    {
+        get
+        {
+            _ = Revision;
+            return ProgramStatusCatalog.ConnectionDotClass(ServerCatalog.Connection);
+        }
+    }
+
+    [Computed] string StatusHint
+    {
+        get
+        {
+            _ = Revision;
+            var status = ServerCatalog.Status;
+            if (IsConnected && status is not null)
+                return TFormat("PID {0} · {1} sessions · {2}", status.Pid, status.SessionCount, ServerCatalog.Endpoint);
+            if (ServerCatalog.Connection == Awaex.RexConnectionState.Connecting)
+                return T("Connecting to the local Rex server…");
+            return ServerCatalog.LastError.Length > 0 ? T(ServerCatalog.LastError) : T("Server is not running.");
+        }
+    }
+
+    [Computed] string InstalledVersion
+    {
+        get
+        {
+            _ = Revision;
+            return IsManagedRuntime
+                ? IsManagedInstalled ? RexRuntime.ActiveVersion : "—"
+                : ServerCatalog.Version?.RexVersion ?? "—";
+        }
+    }
+
+    [Computed] bool? IsCompatible
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.IsCompatible;
+        }
+    }
+
+    [Computed] string CompatibilityHint => IsCompatible switch
+    {
+        true => T("Rex and this server understand each other fully."),
+            false => T("This server's API revision is not compatible with awaex."),
+            _ => T("Checking server API revision…"),
+    };
+
+    [Computed] string BundledPath
+    {
+        get
+        {
+            _ = Revision;
+            var path = ServerCatalog.ResolveExecutablePath(string.Empty, Environment.GetEnvironmentVariable);
+            return File.Exists(path) ? path : string.Empty;
+        }
+    }
+
+    [Computed] bool IsManagedRuntime
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.IsManagedRuntime;
+        }
+    }
+
+    [Computed] bool IsManagedInstalled
+    {
+        get
+        {
+            _ = Revision;
+            return RexRuntime.IsInstalled(Environment.GetEnvironmentVariable);
+        }
+    }
+
+    [Computed] string InstalledHint
+    {
+        get
+        {
+            _ = Revision;
+            if (IsManagedRuntime)
+            {
+                return IsManagedInstalled
+                    ? TFormat("Managed Rex {0} for API revision {1}.", RexRuntime.ActiveVersion, RexRuntime.ActiveApiRevision)
+                    : T("Rex Server is not downloaded yet.");
+            }
+            var version = ServerCatalog.Version;
+            return version is not null
+                ? TFormat("Running Rex {0} (API revision {1}).", version.RexVersion, version.ApiRevision)
+                : T("Bundled with Rex.");
+        }
+    }
+
+    [Computed] string DownloadHint
+    {
+        get
+        {
+            _ = DownloadProgress;
+            _ = DownloadError;
+            if (Downloading) return TFormat("Downloading Rex Server {0}…", (int)(DownloadProgress * 100) + "%");
+            if (DownloadError.Length > 0) return DownloadError;
+            return TFormat("Rex {0} · API revision {1} · ~{2} MB", RexRuntime.Pinned.Version,
+                RexRuntime.Pinned.ApiRevision, Math.Max(1, (int)(RexRuntime.Pinned.ForRuntime(UpdateService.CurrentRuntimeId)?.Size ?? 0) / 1000000));
+        }
+    }
+
+    [Computed] string ChannelHint
+    {
+        get
+        {
+            _ = Language;
+            return ServerCatalog.DescribeChannel(Channel);
+        }
+    }
+
+    [Computed] bool TailscaleSignedIn
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.Status?.Tailscale?.State is "running" or "needs_login" or "needs_machine_approval";
+        }
+    }
+
+    [Computed] string TailscaleTitle => TailscaleSignedIn ? T("Signed in to Tailscale") : T("Sign in to Tailscale");
+
+    [Computed] string TailscaleHint
+    {
+        get
+        {
+            _ = Revision;
+            var ts = ServerCatalog.Status?.Tailscale;
+            if (ts is null) return T("Built-in Tailscale is not available on this server.");
+            if (ts.State == "running")
+                return ts.HttpsUrl ?? ts.DnsName ?? T("Access Rex securely from your other hosts.");
+            if (ts.Error is { Length: > 0 }) return T(ts.Error);
+            return T("Access Rex securely from your other hosts.");
+        }
+    }
+
+    async void OnRestart()
+    {
+        if (ServerBridge.Restart is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Restarting Server…");
+        try { Hint = T(await ServerBridge.Restart()); }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    async void OnStop()
+    {
+        if (ServerBridge.Stop is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Stopping Server…");
+        try { Hint = T(await ServerBridge.Stop()); }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    async void OnSystemServiceChanged(bool value)
+    {
+        if (ServerBridge.SetSystemService is null)
+        {
+            Hint = T("Server commands are not available on this platform.");
+            SystemService = ServerCatalog.SystemService;
+            return;
+        }
+        Hint = T(value ? "Installing Rex Server as a system service…" : "Uninstalling the Rex Server system service…");
+        try
+        {
+            Hint = T(await ServerBridge.SetSystemService(value));
+            var installed = await ServerProcess.DetectSystemServiceAsync();
+            SystemService = installed;
+            ServerCatalog.SystemService = installed;
+        }
+        catch (Exception ex)
+        {
+            Hint = ex.Message;
+            SystemService = ServerCatalog.SystemService;
+        }
+    }
+
+    async void OnTailscaleSignIn()
+    {
+        if (ServerBridge.TailscaleSignIn is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Requesting Tailscale sign-in link…");
+        try
+        {
+            Hint = T(await ServerBridge.TailscaleSignIn());
+            var url = ServerCatalog.TailscaleAuthUrl;
+            if (!string.IsNullOrWhiteSpace(url) &&
+                Platform?.Launcher is { IsSupported: true } launcher &&
+                Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                _ = launcher.LaunchUriAsync(uri);
+                ServerCatalog.PublishTailscaleAuthUrl(null);
+            }
+        }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    async void OnTailscaleSignOut()
+    {
+        if (ServerBridge.TailscaleSignOut is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Signing out of Tailscale…");
+        try { Hint = T(await ServerBridge.TailscaleSignOut()); }
+        catch (Exception ex) { Hint = ex.Message; }
+    }
+
+    void OnExecutablePathChanged(string? value)
+    {
+        ExecutablePath = value ?? string.Empty;
+        ServerCatalog.ExecutablePath = ExecutablePath;
+    }
+
+    async void OnBrowseExecutable()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            Hint = T("File selection is not supported on this platform.");
+            return;
+        }
+        var result = await files.PickFilesAsync(new FilePickerOptions
+        {
+            Title = T("Choose the rex executable…"),
+                AllowMultiple = false,
+        });
+        if (!result.IsOk)
+        {
+            if (result.Status != PickerStatus.Cancelled) Hint = T("Could not choose the rex executable.");
+            return;
+        }
+        string? path = null;
+        if (result.Value is not null)
+            foreach (var file in result.Value) { path = file.Path; break; }
+        if (string.IsNullOrWhiteSpace(path)) return;
+        ExecutablePath = path;
+        ServerCatalog.ExecutablePath = path;
+        Hint = string.Empty;
+    }
+
+    void OnChannelChanged(string value)
+    {
+        Channel = value;
+        ServerCatalog.Channel = value;
+    }
+
+    void OnRuntimeModeChanged(string value)
+    {
+        RuntimeMode = value;
+        ServerCatalog.RuntimeMode = value;
+        Hint = string.Empty;
+    }
+
+    async void OnDownloadManaged()
+    {
+        if (Downloading) return;
+        if (!ServerCatalog.EulaAccepted)
+        {
+            DownloadError = T("Please accept the Rex End User License Agreement before downloading.");
+            return;
+        }
+        Downloading = true;
+        DownloadError = string.Empty;
+        DownloadProgress = 0;
+        try
+        {
+            await RexRuntime.InstallAsync(new Progress<double>(p => PostToUi(() => DownloadProgress = p)));
+            if (ServerBridge.Start is { } start)
+            {
+                try { await start(); } catch { }
+            }
+            PostToUi(() =>
+            {
+                Downloading = false;
+                Hint = TFormat("Rex Server {0} downloaded.", RexRuntime.Pinned.Version);
+            });
+        }
+        catch (Exception ex)
+        {
+            PostToUi(() =>
+            {
+                Downloading = false;
+                DownloadError = TFormat("Could not download Rex Server: {0}", ex.Message);
+            });
+        }
+    }
+
+    async void OnUpdateManaged()
+    {
+        if (Downloading || !ServerCatalog.EulaAccepted) return;
+        Downloading = true;
+        DownloadError = string.Empty;
+        try
+        {
+            var version = RexRuntimeUpdateService.LastResult?.Release.Version ?? string.Empty;
+            if (UpdateBridge.DownloadRexUpdate is { } download) await download();
+            else await RexRuntimeUpdateService.InstallAsync();
+            PostToUi(() => Hint = TFormat("Rex Server {0} downloaded.", version));
+        }
+        catch (Exception ex)
+        {
+            PostToUi(() => DownloadError = TFormat("Could not download Rex Server: {0}", ex.Message));
+        }
+        finally { PostToUi(() => Downloading = false); }
+    }
+
+    void PostToUi(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess()) dispatcher.Post(action);
+        else action();
+    }
+
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+}

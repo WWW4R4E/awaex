@@ -1,0 +1,179 @@
+@namespace awaex.Views.Overlays
+@using awaex.Commands
+@using awaex.I18n
+@using awaex.Settings
+
+@* 命令面板：候选 = 命令目录（CommandCatalog） + 菜单专属动作（menu.*，同样在目录里） + 设置动作（SettingActionCatalog，直接翻转/循环设置）；
+   搜索按命令自己的匹配规则打分，不走设置页搜索；过滤 / 上下键 / Enter 全部交给 CommandPicker 自己的输入框与列表。 *@
+@{
+    // 属性值里不能再嵌一层双引号，翻译结果先落到局部变量。
+    var placeholder = T("Search commands…");
+    var empty = T("No matching commands");
+}
+<CommandPicker Items="@Items" Placeholder="@placeholder" PanelClass="@MainUiStyles.CommandPaletteWidthClass" ListClass="flex max-h-80 flex-col gap-0.5 overflow-x-hidden overflow-y-auto" EmptyText="@empty" Filter="ScoreRow" OnSelect="Run" OnClose="@OnClose" OnSettingChanged="OnSettingChanged" />
+
+@code {
+    // 由 MainPage 传入的候选命令 id，顺序即显示顺序；设置动作由 SettingActionCatalog 追加在末尾。
+    public IReadOnlyList<string> CommandIds { get; set; } = [];
+
+    // 设为 false 时只显示命令目录，不追加设置动作（例如纯命令面板场景）。
+    public bool IncludeSettingActions { get; set; } = true;
+
+    // 可由外部提供按键描述；缺省时取 ShortcutStore 的首个生效快捷键。
+    public Func<string, string>? Describe { get; set; }
+
+    public Action<string>? OnRun { get; set; }
+
+    public Action? OnClose { get; set; }
+
+    [State] string _language = LanguageService.Current;
+    [State] int _settingRevision;
+
+    // 首帧直接产出完整候选行，避免 _items 从空变满导致浮窗高度跳变
+    [Computed] IReadOnlyList<PickerItem> Items => BuildItems();
+
+    void OnSettingChanged()
+    {
+        // 写入由行内控件自己显示（SelectValue / SliderText / SliderValue）；
+        // 发现缓存已由 SettingsStore.Changed 标脏，下次打开面板或外部改动时重新读取真实控件状态。
+        SettingRevision = SettingRevision + 1;
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        SettingsStore.Changed += OnSettingsStoreChanged;
+    }
+
+    protected override void OnUnmount()
+    {
+        SettingsStore.Changed -= OnSettingsStoreChanged;
+        base.OnUnmount();
+    }
+
+    // 设置窗口等外部改动需要同步行内控件状态；面板自身写入期间跳过（由控件本地状态同步）。
+    void OnSettingsStoreChanged(string _)
+    {
+        if (SettingActionCatalog.IsApplying) return;
+        SettingActionCatalog.Invalidate();
+        SettingRevision = SettingRevision + 1;
+    }
+
+    IReadOnlyList<PickerItem> BuildItems()
+    {
+        _ = SettingRevision;
+        _ = Language;
+        var candidates = Candidates();
+        var items = new List<PickerItem>(candidates.Count);
+        foreach (var id in candidates)
+        {
+            string group = GroupFor(id);
+            var action = SettingActionCatalog.Find(id);
+            var inline = action is { Kind: SettingActionCatalog.KindToggle or SettingActionCatalog.KindCycle
+                    or SettingActionCatalog.KindSlider or SettingActionCatalog.KindStepper } ? action : null;
+            // 设置行复用 SettingControl 画原生控件；滑块/步进器的值由控件自己显示，这里不再放 badge。
+            items.Add(new PickerItem(
+                id,
+                TitleFor(id),
+                Detail: group.Length > 0 ? group : null,
+                Keys: SettingActionCatalog.IsSettingAction(id) ? null : ChordParts(id),
+                // 过滤仍按命令 id 走命令目录自己的打分，不拿显示文本猜。
+                FilterText: id,
+                Setting: inline));
+        }
+        return items;
+    }
+
+    IReadOnlyList<string> Candidates()
+    {
+        _ = Language;
+        // 主题由设置页的 Theme 下拉统一切换，不再列 Theme: Dark/Light/Auto 三条重复项
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var ids = new List<string>(CommandIds.Count + SettingActionCatalog.All.Count);
+        foreach (var id in CommandIds)
+        {
+            if (id.StartsWith("menu.theme.", StringComparison.Ordinal)) continue;
+            if (seen.Add(id) && TitleFor(id) != id) ids.Add(id);
+        }
+        if (!IncludeSettingActions) return ids;
+        foreach (var action in SettingActionCatalog.All)
+            if (seen.Add(action.Id)) ids.Add(action.Id);
+        return ids;
+    }
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+
+    string TFormat(string source, params object[] args) => LanguageService.TranslateFormat(source, args);
+
+    string TitleFor(string id)
+    {
+        if (SettingActionCatalog.IsSettingAction(id))
+            return SettingActionCatalog.Find(id)?.Label ?? id;
+        if (ShellLabelFor(id) is { } shellLabel)
+            return TFormat("Open New Tab: {0}", T(shellLabel));
+        var def = CommandCatalog.Find(id);
+        return def is null ? id : T(def.Title);
+    }
+
+    string GroupFor(string id)
+    {
+        if (SettingActionCatalog.IsSettingAction(id))
+            return SettingActionCatalog.Find(id)?.Group ?? string.Empty;
+        if (ShellLabelFor(id) is not null) return T("Tab");
+        var def = CommandCatalog.Find(id);
+        return def is null ? string.Empty : T(def.Group);
+    }
+
+    // 动态 shell 项（menu.shell.<id>）不在 CommandCatalog 里，从 ShellCatalog 取标签。
+    string? ShellLabelFor(string id)
+    {
+        if (!id.StartsWith(AppMenuActions.MenuShellPrefix, StringComparison.Ordinal)) return null;
+        var shell = ShellCatalog.Find(id[AppMenuActions.MenuShellPrefix.Length..]);
+        return shell?.Label;
+    }
+
+    // 命中返回正分（越高越靠前），不命中返回 -1 过滤掉；value 是 PickerItem.FilterText（命令 id）。
+    // 设置动作直接复用设置页搜索 SettingsSearchCatalog 的命中与排序，命令走 CommandCatalog。
+    double ScoreRow(string value, string search)
+    {
+        if (SettingActionCatalog.IsSettingAction(value))
+        {
+            var ranked = SettingActionCatalog.RankBySettingsSearch(search, Language);
+            for (int i = 0; i < ranked.Count; i++)
+                if (string.Equals(ranked[i], value, StringComparison.Ordinal)) return ranked.Count - i;
+            return -1;
+        }
+        double score = ScoreOf(value, search);
+        return score > 0 ? score : -1;
+    }
+
+    double ScoreOf(string value, string search)
+    {
+        if (ShortcutStore.FindShellCommand(value) is { } shellCommand)
+            return CommandCatalog.SearchScore(shellCommand, value, search, Language);
+        return CommandCatalog.SearchScore(CommandCatalog.Find(value), value, search, Language);
+    }
+
+    string ChordDisplay(string id)
+    {
+        string[] keys = ShortcutStore.EffectiveKeys(id);
+        var chord = Describe?.Invoke(id) ?? (keys.Length > 0 ? keys[0] : string.Empty);
+        if (string.IsNullOrWhiteSpace(chord) || chord == ShortcutStore.Unbound || chord == "—")
+            return "—";
+        return CommandCatalog.Display(chord);
+    }
+
+    IReadOnlyList<string> ChordParts(string id)
+    {
+        var display = ChordDisplay(id);
+        if (display == "—") return [];
+        return display.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    // 关闭由 CommandPicker 统一负责，这里只执行命令本身。
+    void Run(string id) => OnRun?.Invoke(id);
+}

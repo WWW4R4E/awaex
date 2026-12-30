@@ -4,9 +4,9 @@ using AwAUI;
 using AwAUI.Platform;
 using AwAUI.UI;
 using awaex.Settings;
-using awaex.UI;
 using awaex.Windowing;
 using awaex.Platform;
+using awaex.Views.Workspace;
 
 namespace awaex;
 

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using AwAUI.Icons.Lucide;
 using AwAUI.Svg;
 using awaex.Settings;
-using awaex.UI;
 
 namespace awaex.Windowing;
 

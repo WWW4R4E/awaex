@@ -3,9 +3,10 @@ using AwAUI.Platform;
 using AwAUI.Shadcn;
 using AwAUI.UI;
 using awaex.I18n;
-using awaex.UI;
-using awaex.UI.ViewModels;
 using awaex.Windowing;
+using awaex.Shell.Services;
+using awaex.Shell.ViewModels;
+using awaex.Views.Workspace;
 
 namespace awaex;
 

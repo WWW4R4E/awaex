@@ -4,8 +4,8 @@ using System.Text.Json;
 using Awaex;
 using Awaex.Protocol;
 using awaex.Commands;
-using awaex.UI;
 using Xunit;
+using awaex.Shell.Interaction;
 
 namespace awaex.Tests;
 

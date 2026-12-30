@@ -5,7 +5,6 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using AwAUI.Platform;
-using awaex.UI;
 
 namespace awaex.Settings;
 

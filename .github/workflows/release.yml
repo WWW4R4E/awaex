@@ -71,7 +71,7 @@ jobs:
           set -euo pipefail
           ver="${GITHUB_REF_NAME#v}"
           ver="${ver%%[-+]*}"
-          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.5"; fi
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.1.1"; fi
           export KAPSEL_VERSION="$ver"
           py="$(command -v python3 || command -v python)"
           "$py" -c 'import json, os; p = "kapsel.json"; d = json.load(open(p, encoding="utf-8")); d["product"]["version"] = os.environ["KAPSEL_VERSION"]; json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)'
@@ -128,7 +128,7 @@ jobs:
           set -euo pipefail
           ver="${GITHUB_REF_NAME#v}"
           ver="${ver%%[-+]*}"
-          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.5"; fi
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.1.1"; fi
           export KAPSEL_VERSION="$ver"
           py="$(command -v python3 || command -v python)"
           "$py" -c 'import json, os; p = "kapsel.json"; d = json.load(open(p, encoding="utf-8")); d["product"]["version"] = os.environ["KAPSEL_VERSION"]; json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)'
@@ -198,7 +198,7 @@ jobs:
           set -euo pipefail
           ver="${GITHUB_REF_NAME#v}"
           ver="${ver%%[-+]*}"
-          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.0.5"; fi
+          if ! [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then ver="0.1.1"; fi
           export KAPSEL_VERSION="$ver"
           py="$(command -v python3 || command -v python)"
           "$py" -c 'import json, os; p = "kapsel.json"; d = json.load(open(p, encoding="utf-8")); d["product"]["version"] = os.environ["KAPSEL_VERSION"]; json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)'

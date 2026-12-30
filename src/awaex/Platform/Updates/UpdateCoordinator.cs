@@ -61,8 +61,6 @@ public sealed class UpdateCoordinator : IDisposable
         NotifyUpdate(release);
         if (SettingsStore.GetBool(UpdateService.DownloadKey) && result.RecommendedAsset is { } asset)
           await DownloadAsync(release, asset).ConfigureAwait(false);
-        else if (manual && result.RecommendedAsset is null && _platform.Launcher.IsSupported)
-          await _platform.Launcher.LaunchUriAsync(new Uri(release.HtmlUrl)).ConfigureAwait(false);
       }
       else if (manual)
       {
@@ -128,8 +126,8 @@ public sealed class UpdateCoordinator : IDisposable
     asset ??= UpdateService.SelectAsset(release.Assets, release.Tag) ?? release.Assets.FirstOrDefault();
     if (asset is null)
     {
-      if (_platform.Launcher.IsSupported)
-        await _platform.Launcher.LaunchUriAsync(new Uri(release.HtmlUrl)).ConfigureAwait(false);
+      _postToUi(() => ToastCenter.Show(ToastKind.Error,
+        T("Update download failed"), T("No update is available to download.")));
       return;
     }
 

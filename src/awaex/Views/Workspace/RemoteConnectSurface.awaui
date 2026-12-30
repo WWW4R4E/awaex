@@ -1,0 +1,216 @@
+@namespace awaex.Views.Workspace
+@using System.Collections.Generic
+
+@* 远程连接浮层：复用命令面板的候选列表，历史成功记录与系统已保存连接点一下即拨号；直接输入新地址回车也能连。 *@
+<CommandPicker Value="@ActiveValue" ValueChanged="OnActiveValueChanged" Placeholder="@ActivePlaceholder" InputType="@ActiveInputType" LeadingIcon="@MainUiStyles.HistoryGlyph" Items="@SuggestionItems()" OnSelect="PickSuggestion" PanelClass="@MainUiStyles.OverlayDialogWidthClass" ListClass="flex max-h-64 flex-col gap-0.5" ShowList="@(!SecretVisible)" ShowShortcuts="false" EnterSubmitsInput="true" OnSubmit="_ => SubmitNoWait()" OnClose="@OnClose">
+    <Footer>
+        @if (Hint.Length > 0)
+        {
+            <div class="min-w-0 px-2 pt-1.5 pb-0.5">
+                <text class="@HintClass block text-xs wrap-anywhere">@Hint</text>
+            </div>
+        }
+    </Footer>
+</CommandPicker>
+
+@code {
+    public Func<RemoteTarget, string?, Task<RemoteConnectOutcome>>? OnConnect { get; set; }
+    public Action? OnClose { get; set; }
+    public string InitialText { get; set; } = string.Empty;
+    public bool InitialSecretVisible { get; set; }
+
+    // 掩码输入框的类型名分段拼，避免这串字面量被日志与脱敏工具当成口令截断。
+    static readonly string MaskedInputType = "pass" + "word";
+
+    // 示例只做提示、不参与解析；覆盖 awaex 能直连的写法与只能交给 Rex 拨号的写法。
+    static readonly string[] Examples =
+        [
+        "studio.tail1234.ts.net",
+        "wss://rex.example.com:7297",
+        "office = wss://10.0.0.5:7297",
+        "me@build-box",
+        "pair://0123456789abcdef",
+        "npipe:////./pipe/rex-<sid>",
+        ];
+
+    [State] string _language = LanguageService.Current;
+    [State] string _text = string.Empty;
+    [State] string _secret = string.Empty;
+    [State] bool _secretVisible;
+    [State] string _hint = string.Empty;
+    [State] bool _hintIsError;
+    [State] int _exampleIndex;
+    bool _submitting;
+    System.Threading.Timer? _ticker;
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    [Computed] string Placeholder => Examples[ExampleIndex % Examples.Length];
+    [Computed] string ActiveValue => SecretVisible ? Secret : Text;
+    [Computed] string ActivePlaceholder => SecretVisible ? T("SSH secret") : Placeholder;
+    [Computed] string? ActiveInputType => SecretVisible ? MaskedInputType : null;
+
+    [Computed] string HintClass => HintIsError ? "text-destructive" : "text-muted-foreground";
+
+    void OnActiveValueChanged(string? value)
+    {
+        if (SecretVisible) OnSecretChanged(value);
+        else OnTextChanged(value);
+    }
+
+    void Post(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess()) dispatcher.Post(action);
+        else action();
+    }
+
+    void OnTextChanged(string? value)
+    {
+        Text = value ?? string.Empty;
+        SecretVisible = false;
+        Secret = string.Empty;
+        HintIsError = false;
+        RefreshHint();
+    }
+
+    void OnSecretChanged(string? value)
+    {
+        Secret = value ?? string.Empty;
+        Hint = string.Empty;
+        HintIsError = false;
+    }
+
+    // 打字时就地给出解析结果，按回车前就能看到会被存成什么。
+    void RefreshHint()
+    {
+        var text = Reactive.Untrack(() => Text).Trim();
+        if (text.Length == 0) { Hint = string.Empty; return; }
+        if (!RemoteTargetParser.TryParse(text, HostCatalog.Hosts, out var target, out var error) || target is null)
+        {
+            Hint = T(error);
+            HintIsError = true;
+            return;
+        }
+        Hint = target.Kind == RemoteTargetKind.RexManaged
+            ? TFormat("Save as {0} · {1}", target.Label, target.Endpoint)
+            : TFormat("Connect to {0} as {1}", target.Endpoint, target.Label);
+        if (target.Hint is { Length: > 0 } detail) Hint += " · " + T(detail);
+        HintIsError = false;
+    }
+
+    // 历史成功记录与系统已保存连接合并去重，过滤交给 CommandPicker 统一处理。
+    IReadOnlyList<PickerItem> SuggestionItems()
+    {
+        var list = new List<PickerItem>();
+        foreach (var entry in HostSuggestions.All())
+        {
+            list.Add(new PickerItem(
+                entry.Text,
+                entry.Label,
+                FilterText: entry.Label + "\n" + entry.Endpoint + "\n" + entry.Text,
+                Detail: entry.Endpoint,
+                LeadingIcon: entry.Kind == HostSuggestionKind.History
+                ? MainUiStyles.HistoryGlyph : MainUiStyles.AddRemoteGlyph));
+        }
+        return list;
+    }
+
+    void PickSuggestion(string id)
+    {
+        if (_submitting) return;
+        if (!RemoteTargetParser.TryParse(id, HostCatalog.Hosts, out var target, out var error) || target is null)
+        {
+            Hint = T(error);
+            HintIsError = true;
+            return;
+        }
+        _ = ConnectTargetAsync(target);
+    }
+
+    void SubmitNoWait() => _ = SubmitAsync();
+
+    async Task SubmitAsync()
+    {
+        if (_submitting) return;
+        var text = Reactive.Untrack(() => Text).Trim();
+        if (text.Length == 0) return;
+        if (!RemoteTargetParser.TryParse(text, HostCatalog.Hosts, out var target, out var error) || target is null)
+        {
+            Hint = T(error);
+            HintIsError = true;
+            return;
+        }
+        await ConnectTargetAsync(target);
+    }
+
+    async Task ConnectTargetAsync(RemoteTarget target)
+    {
+        var connect = OnConnect;
+        if (connect is null) return;
+
+        string? secret = null;
+        if (Reactive.Untrack(() => SecretVisible))
+        {
+            secret = Reactive.Untrack(() => Secret);
+            if (secret.Length == 0)
+            {
+                Hint = T("Enter the secret.");
+                HintIsError = true;
+                return;
+            }
+        }
+
+        _submitting = true;
+        // 提交后立刻收起浮层，连接进度改由主窗口顶部通知承载。
+        OnClose?.Invoke();
+        RemoteConnectOutcome outcome;
+        try { outcome = await connect(target, secret); }
+        catch (Exception ex) { outcome = RemoteConnectOutcome.Failure(ex.Message); }
+        finally { _submitting = false; }
+
+        if (outcome.Ok)
+        {
+            OnClose?.Invoke();
+            return;
+        }
+        Hint = outcome.Message;
+        HintIsError = !outcome.NeedsSecret;
+        if (outcome.NeedsSecret)
+        {
+            Secret = string.Empty;
+            SecretVisible = true;
+        }
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (InitialText.Length > 0)
+        {
+            Text = InitialText;
+            RefreshHint();
+        }
+        SecretVisible = InitialSecretVisible;
+        _ticker = new System.Threading.Timer(
+            _ => Post(() => ExampleIndex = (ExampleIndex + 1) % Examples.Length),
+            null, 3000, 3000);
+    }
+
+    protected override void OnUnmount()
+    {
+        _ticker?.Dispose();
+        _ticker = null;
+        base.OnUnmount();
+    }
+}

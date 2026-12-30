@@ -1,0 +1,179 @@
+@namespace awaex.Views.Workspace
+@using System
+@using System.Collections.Generic
+@using awaex.Windowing
+
+@* 标签浮窗 / Go to tab：列出所有会话的全部标签；过滤、上下键 / Enter / Escape 交给 CommandPicker，数字键直选走 Root 级 PreviewKeyDown。 *@
+@{
+    var items = BuildItems();
+    // 打开时默认高亮当前标签（与命令面板“默认选中第一个”区分开）。
+    var currentKey = CurrentKey(items);
+}
+<CommandPicker Value="@Query" ValueChanged="OnQueryChanged" Placeholder="@T("Go to tab…")"
+               Items="@items" DefaultValue="@currentKey"
+               PanelClass="@MainUiStyles.OverlayDialogWidthClass"
+               EmptyText="@EmptyTextOf(Query)" Filter="RowFilter" OnSelect="Choose" OnClose="@OnClose" />
+
+@code {
+    sealed record Entry(string Key, string SessionId, string WindowId, string Main, string Caption, string FilterValue, bool IsCurrent);
+
+    [State] string _language = LanguageService.Current;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+        // Root-level capture keeps the switcher keyboard-first regardless of element focus.
+        if (Root is not null) Root.Input.PreviewKeyDown += OnKey;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnKey;
+        base.OnUnmount();
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+
+    // 侧栏同款会话分组逻辑：当前会话优先用实时 Windows 列表，其余用条目自带的窗口列表。
+    public IReadOnlyList<RexSessionEntryInfo> Sessions { get; set; } = [];
+
+    public IReadOnlyList<RexWindowInfo> Windows { get; set; } = [];
+
+    public string CurrentSessionId { get; set; } = string.Empty;
+
+    public string ActiveWindowId { get; set; } = string.Empty;
+
+    public Action<string, string>? OnSelect { get; set; }
+
+    public Action? OnClose { get; set; }
+
+    [State] string _query = string.Empty;
+
+    IReadOnlyList<PickerItem> BuildItems()
+    {
+        var entries = BuildEntries();
+        var items = new List<PickerItem>(entries.Count);
+        foreach (var e in entries)
+        {
+            items.Add(new PickerItem(
+                e.Key,
+                e.Main,
+                FilterText: e.FilterValue,
+                Detail: e.Caption.Length > 0 ? e.Caption : null,
+                LeadingText: ">_",
+                Badge: e.IsCurrent ? T("Current") : null));
+        }
+        return items;
+    }
+
+    IReadOnlyList<Entry> BuildEntries()
+    {
+        var sessions = Sessions ?? [];
+        var currentWindows = Windows ?? [];
+        var currentSessionId = CurrentSessionId ?? string.Empty;
+        var activeWindowId = ActiveWindowId ?? string.Empty;
+        var entries = new List<Entry>();
+        var hasCurrent = false;
+        foreach (var s in sessions)
+        {
+            if (s is null) continue;
+            bool isSessionCurrent = string.Equals(s.Id, currentSessionId, StringComparison.Ordinal);
+            if (isSessionCurrent) hasCurrent = true;
+            IReadOnlyList<RexWindowInfo> rows = isSessionCurrent && currentWindows.Count > 0
+                ? currentWindows
+                : s.Windows ?? [];
+            if (rows.Count == 0 && s.Windows is not null) continue;
+            string caption = string.IsNullOrEmpty(s.Label) ? s.Id : s.Label;
+            foreach (var w in rows)
+            {
+                if (w is null) continue;
+                string main = WindowPresentation.TitleParts(w).Main;
+                bool isCurrent = isSessionCurrent && string.Equals(w.Id, activeWindowId, StringComparison.Ordinal);
+                entries.Add(new Entry(s.Id + ":" + w.Id, s.Id, w.Id, main, caption,
+                    main + "\n" + caption + "\n" + w.Id, isCurrent));
+            }
+        }
+        if (!hasCurrent)
+        {
+            // 当前会话尚未出现在会话列表时补上，保证至少能回到当前窗口。
+            foreach (var w in currentWindows)
+            {
+                if (w is null) continue;
+                string main = WindowPresentation.TitleParts(w).Main;
+                bool isCurrent = string.Equals(w.Id, activeWindowId, StringComparison.Ordinal);
+                entries.Add(new Entry(currentSessionId + ":" + w.Id, currentSessionId, w.Id, main, string.Empty,
+                    main + "\n" + w.Id, isCurrent));
+            }
+        }
+        return entries;
+    }
+
+    // 打开时定位当前标签；当前标签不在列表里时退回第一项。
+    string? CurrentKey(IReadOnlyList<PickerItem> items)
+    {
+        foreach (var item in items)
+            if (item.Badge == T("Current")) return item.Id;
+        return items.Count > 0 ? items[0].Id : null;
+    }
+
+    // 过滤文本按行拼接主标题、会话名与 id，命中返回恒定正分（保持原顺序），否则 -1。
+    static double RowFilter(string text, string search)
+    {
+        var q = search.Trim();
+        if (q.Length == 0) return 1;
+        return PickerFilter.MatchesText(text, q) ? 1 : -1;
+    }
+
+    string EmptyTextOf(string? query)
+    {
+        var q = query?.Trim() ?? string.Empty;
+        return q.Length == 0 ? T("No tabs yet") : LanguageService.Format("No tabs match \"{0}\"", q);
+    }
+
+    void OnQueryChanged(string value) => Query = value;
+
+    // 关闭由 CommandPicker 统一负责，这里只做选择本身。
+    void Choose(string key)
+    {
+        foreach (var e in BuildEntries())
+        {
+            if (!string.Equals(e.Key, key, StringComparison.Ordinal)) continue;
+            OnSelect?.Invoke(e.SessionId, e.WindowId);
+            return;
+        }
+    }
+
+    // 数字键按可见顺序直接选中：与 CommandPicker 共用同一套过滤规则，顺序不会漂移。
+    void SelectByNumber(int number)
+    {
+        var q = Reactive.Untrack(() => Query)?.Trim() ?? string.Empty;
+        var rows = new List<Entry>();
+        foreach (var e in BuildEntries())
+            if (q.Length == 0 || RowFilter(e.FilterValue, q) > 0) rows.Add(e);
+        var index = number - 1;
+        if (index < 0 || index >= rows.Count) return;
+        OnSelect?.Invoke(rows[index].SessionId, rows[index].WindowId);
+        OnClose?.Invoke();
+    }
+
+    // 已处理的按键一律吞掉，避免继续传给终端或全局快捷键。
+    void OnKey(KeyEvent e)
+    {
+        // Escape / 上下键 / Enter 由 CommandPicker 处理，这里只接数字键直选。
+        if (e.PhysicalKey is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit9)
+        {
+            e.PreventDefault();
+            e.StopPropagation();
+            SelectByNumber((int)(e.PhysicalKey - PhysicalKey.Digit1) + 1);
+        }
+    }
+}

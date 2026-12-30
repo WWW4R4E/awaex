@@ -4,11 +4,11 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using awaex.I18n;
 using awaex.Settings;
-using awaex.UI;
 using awaex.Settings.Catalogs;
 using Xunit;
 using Awaex;
 using awaex.Commands;
+using awaex.Views.Workspace;
 
 // SettingsStore / SettingsBridge / ShortcutStore / HostCatalog / AppServices factories are
 // process-wide statics; running test classes in parallel races them (e.g. ResetAll vs Record).

@@ -9,9 +9,9 @@ using AwAUI.Headless;
 using AwAUI.UI;
 using awaex.I18n;
 using awaex.Settings;
-using awaex.Settings.Pages;
 using awaex.Settings.Catalogs;
 using Xunit;
+using awaex.Views.Settings.Pages;
 
 namespace awaex.Tests;
 

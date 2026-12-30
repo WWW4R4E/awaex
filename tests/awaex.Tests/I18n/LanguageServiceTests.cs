@@ -7,10 +7,10 @@ using AwAUI;
 using AwAUI.UI;
 using awaex.I18n;
 using awaex.Settings;
-using awaex.Settings.Pages;
-using awaex.UI;
 using awaex.Settings.Catalogs;
 using Xunit;
+using awaex.Views.Settings.Pages;
+using awaex.Views.Workspace;
 
 namespace awaex.Tests;
 

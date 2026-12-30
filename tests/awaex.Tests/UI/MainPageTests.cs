@@ -8,9 +8,10 @@ using AwAUI.Text;
 using AwAUI.UI;
 using Awaex;
 using awaex.Settings;
-using awaex.Settings.Pages;
-using awaex.UI;
 using Xunit;
+using awaex.Views.Overlays;
+using awaex.Views.Settings.Pages;
+using awaex.Views.Workspace;
 
 namespace awaex.Tests;
 

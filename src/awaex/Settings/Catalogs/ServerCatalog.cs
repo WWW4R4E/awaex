@@ -8,7 +8,6 @@ using Awaex.Protocol;
 using awaex.I18n;
 using awaex.Platform;
 using awaex.Settings;
-using awaex.UI;
 
 namespace awaex.Settings.Catalogs;
 

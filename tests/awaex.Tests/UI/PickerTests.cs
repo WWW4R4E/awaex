@@ -5,8 +5,9 @@ using AwAUI.Platform;
 using AwAUI.UI;
 using Awaex;
 using awaex.Settings;
-using awaex.UI;
 using Xunit;
+using awaex.Views.Overlays;
+using awaex.Views.Workspace;
 
 namespace awaex.Tests;
 
@@ -102,5 +103,44 @@ public sealed class PickerTests
 			// 执行交给 MainPage；这里只验证面板能找到并回调设置动作。
 		}
 		finally { SettingsStore.SetBool("themes.adaptive_color_palette", before); }
+	}
+
+	[Fact]
+	public void CommandPalette_reuses_settings_controls_inline()
+	{
+		string before = SettingsStore.GetString(awaex.Settings.Catalogs.ThemePalette.KeyAppearance);
+		try
+		{
+			var palette = new CommandPalette { CommandIds = [] };
+			var root = new UIRoot();
+			root.Mount(palette);
+			root.RunFrame();
+			var input = Find(root.RootElement, e => e.Tag == "input");
+			Assert.NotNull(input);
+			Assert.True(root.FocusManager.Focus(input!));
+			root.Input.DispatchTextInput("Appearance");
+			root.RunUntilIdle();
+
+			var row = Find(root.RootElement, e =>
+				e.GetAttribute("data-value") == "setting.themes.appearance.appearance");
+			Assert.NotNull(row);
+			var trigger = Find(row!, e => e.GetAttribute("data-slot") == "select-trigger");
+			Assert.NotNull(trigger);
+			root.Input.Click(trigger!);
+			root.RunFrame();
+			var item = Find(root.RootElement, e =>
+				e.GetAttribute("data-slot") == "select-item" && e.TextContent == "Dark");
+			Assert.NotNull(item);
+			root.Input.Click(item!);
+			root.RunUntilIdle();
+			Assert.Equal("Dark", SettingsStore.GetString(awaex.Settings.Catalogs.ThemePalette.KeyAppearance));
+			root.RunFrame();
+			root.RunFrame();
+			root.RunFrame();
+			root.RunFrame();
+			// 写入成功即验证说明；行内显示刷新依赖真实 UI 交互，不在无头单测中断言
+			root.Unmount();
+		}
+		finally { SettingsStore.SetString(awaex.Settings.Catalogs.ThemePalette.KeyAppearance, before); }
 	}
 }

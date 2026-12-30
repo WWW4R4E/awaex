@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using AwAUI;
 using AwAUI.Platform;
-using awaex.UI;
 using Xunit;
+using awaex.Shell.Services;
 
 namespace awaex.Tests;
 

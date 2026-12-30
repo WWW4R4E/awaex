@@ -1,0 +1,298 @@
+@namespace awaex.Views.Settings.Pages
+@using System.ComponentModel
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("remote-hosts.hosts"))
+    {
+        <SettingsSection Title="@T("Hosts")">
+            @if (SettingsVisibility.IsVisible("remote-hosts.hosts.this_computer"))
+            {
+                <SettingsStackedRow data-setting-id="remote-hosts.hosts.this_computer">
+                    <Leading>
+                        <div class="flex items-center gap-2">
+                            <span class="@(ProgramStatusCatalog.DotBaseClass + " bg-status-done")"></span>
+                            <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.hosts.this_computer")</text>
+                        </div>
+                    </Leading>
+                    <SettingsValue Value="@T("Connected")" />
+                </SettingsStackedRow>
+            }
+            @foreach (var h in Hosts)
+            {
+                @if (SettingsVisibility.IsVisible("remote-hosts.hosts.host"))
+                {
+                    <SettingsStackedRow @key="h.Id" data-setting-id="remote-hosts.hosts.host">
+                        <Leading>
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="@DotClass(h)"></span>
+                                    <text class="text-sm awaex-set-label">@h.Label</text>
+                                </div>
+                                @if (HostError(h) is { Length: > 0 } error)
+                                {
+                                    <text class="text-sm text-destructive wrap-anywhere">@error</text>
+                                }
+                                <SettingsHint>@HostHint(h)</SettingsHint>
+                            </div>
+                        </Leading>
+                        <SettingsValue Value="@EndpointText(h)" Class="truncate font-mono" />
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => ConnectHost(h.Id)">@T("Connect")</Button>
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => RequestEditHost(h)">@T("Edit")</Button>
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => RemoveHost(h.Id)">@T("Remove")</Button>
+                    </SettingsStackedRow>
+                }
+            }
+            @if (Hosts.Count == 0)
+            {
+                @if (SettingsVisibility.IsVisible("remote-hosts.hosts.no_hosts"))
+                {
+                    <SettingsRow Label="@SettingsLabels.Label("remote-hosts.hosts.no_hosts")" data-setting-id="remote-hosts.hosts.no_hosts">
+                        <SettingsValue Value="@T("Connect to Rex to load hosts.list")" />
+                    </SettingsRow>
+                }
+            }
+            <Footer>
+                <SettingsActions data-setting-id="remote-hosts.hosts.add_remote_host">
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="RequestAddHost">@T("Add Remote Host…")</Button>
+                    @if (SettingsVisibility.IsVisible("remote-hosts.hosts.refresh"))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="RefreshHosts">@T("Refresh")</Button>
+                    }
+                </SettingsActions>
+                <SettingsHint>@Hint</SettingsHint>
+            </Footer>
+        </SettingsSection>
+    }
+    @if (SettingsVisibility.IsVisible("remote-hosts.ssh"))
+    {
+        <SettingsSection Title="@T("SSH")">
+            @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("remote-hosts.ssh.ssh_agent")" data-setting-id="remote-hosts.ssh.ssh_agent">
+                    <Select Value="@SshAgent" ValueChanged="SetSshAgent">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue Placeholder="@T("System")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="System">@T("System")</SelectItem>
+                            <SelectItem Value="None">@T("None")</SelectItem>
+                            <SelectItem Value="Custom">@T("Custom")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent_socket"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("remote-hosts.ssh.ssh_agent_socket")" data-setting-id="remote-hosts.ssh.ssh_agent_socket">
+                    <SettingsValue Value="@SshAgentSocket" />
+                </SettingsRow>
+            }
+        </SettingsSection>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] IReadOnlyList<RexHostInfo> _hosts = HostCatalog.Hosts;
+    [State] IReadOnlyList<HostGroup> _connections = AppComposition.RexApp.Hosts;
+    [State] Dictionary<string, string> _errors = new(StringComparer.OrdinalIgnoreCase);
+    [State] string _hint = string.Empty;
+    [State] string _sshAgent = SettingsStore.GetString("remote_hosts.ssh_agent");
+    [State] string _sshAgentSocket = SettingsStore.GetString("remote_hosts.ssh_agent_socket");
+
+    // 命令面板行内控件按 settingId 直接调用这些 SetXxx（方案 2b：页面 OnMount 注册）。
+    void RegisterWriters()
+    {
+        SettingWriters.RegisterString("remote-hosts.ssh.ssh_agent", SetSshAgent);
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        RegisterWriters();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        ((INotifyPropertyChanged)AppComposition.RexApp).PropertyChanged += OnRexAppPropertyChanged;
+        _ = Language;
+        HostCatalog.Changed += OnHostCatalogChanged;
+        ReloadHosts();
+        _ = RunAsync(HostBridge.Refresh?.Invoke());
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        ((INotifyPropertyChanged)AppComposition.RexApp).PropertyChanged -= OnRexAppPropertyChanged;
+        HostCatalog.Changed -= OnHostCatalogChanged;
+        base.OnUnmount();
+    }
+
+    void OnRexAppPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(RexAppService.Hosts)) return;
+        Post(() =>
+        {
+            var connected = AppComposition.RexApp.Hosts
+                .Where(h => h.State == RexConnectionState.Connected)
+                .Select(h => h.Endpoint).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var errors = new Dictionary<string, string>(Errors, StringComparer.OrdinalIgnoreCase);
+            foreach (var endpoint in connected) errors.Remove(endpoint);
+            Errors = errors;
+            Connections = AppComposition.RexApp.Hosts;
+        });
+    }
+
+    void Post(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess()) dispatcher.Post(action);
+        else action();
+    }
+
+    void OnHostCatalogChanged() => ReloadHosts();
+
+    // 关掉设置窗口，交给主窗口打开同一套连接浮层。
+    void RequestAddHost()
+    {
+        SettingsBridge.CloseSettingsWindow?.Invoke();
+        SettingsBridge.RequestRemoteConnect?.Invoke();
+    }
+
+    void ReloadHosts() => Hosts = HostCatalog.Hosts;
+
+    async Task RunAsync(Task? task)
+    {
+        if (task is not null)
+        {
+            try { await task; } catch { }
+        }
+        ReloadHosts();
+    }
+
+    void RefreshHosts()
+    {
+        Hint = T("Refreshing hosts.list…");
+        _ = RunAsync(HostBridge.Refresh?.Invoke());
+    }
+
+    void ConnectHost(string id) => _ = ConnectHostAsync(id);
+
+    async Task ConnectHostAsync(string id)
+    {
+        var host = Reactive.Untrack(() => Hosts).FirstOrDefault(h => h.Id == id);
+        if (host is null) return;
+        var endpoint = EndpointOf(host);
+        if (string.IsNullOrWhiteSpace(endpoint))
+        {
+            Hint = T("This host has no endpoint.");
+            return;
+        }
+        SetError(endpoint, string.Empty);
+        var controller = AppComposition.RexApp.Controller;
+        if (controller is null)
+        {
+            SetError(endpoint, T("Host bridge is unavailable."));
+            return;
+        }
+        // 先试探再决定是否切换主连接：直接拨号失败只写在该主机行里，不动 server.endpoint。
+        var probe = await controller.ProbeAsync(endpoint);
+        if (!probe.Ok && !probe.NeedsSecret)
+        {
+            SetError(endpoint, probe.Message);
+            Hint = string.Empty;
+            return;
+        }
+        Hint = TFormat("Connecting to {0}…", endpoint);
+        try
+        {
+            var group = AppComposition.RexApp.Hosts.FirstOrDefault(h =>
+                string.Equals(h.Id, host.Id, StringComparison.Ordinal)) ??
+                new HostGroup(host.Id, host.Label, endpoint, false,
+                    RexManagement.IsLocalEndpoint(endpoint));
+            await AppComposition.RexApp.ConnectHostAsync(group);
+        }
+        catch (Exception ex)
+        {
+            SetError(endpoint, ConnectionErrors.Describe(endpoint, ex));
+        }
+        Hint = string.Empty;
+    }
+
+    void SetError(string endpoint, string message)
+    {
+        var errors = new Dictionary<string, string>(Errors, StringComparer.OrdinalIgnoreCase);
+        if (message.Length == 0) errors.Remove(endpoint);
+        else errors[endpoint] = message;
+        Errors = errors;
+    }
+
+    void RemoveHost(string id)
+    {
+        Hint = TFormat("Removing {0}…", id);
+        _ = RunAsync(HostBridge.Remove?.Invoke(id));
+    }
+
+    // 关掉设置窗口，回到主窗口打开同一套编辑浮层。
+    void RequestEditHost(RexHostInfo host) =>
+        SettingsBridge.RequestEditHost?.Invoke(host.Id, host.Label, string.Join(", ", host.Endpoints));
+
+    void SetSshAgent(string value)
+    {
+        SshAgent = value;
+        SettingsStore.SetString("remote_hosts.ssh_agent", value);
+    }
+
+    static string? EndpointOf(RexHostInfo h) =>
+        h.Endpoints is null ? null : HostCatalog.PreferredEndpoint(h);
+
+    static string EndpointText(RexHostInfo h) =>
+        h.Endpoints is null || h.Endpoints.Count == 0 ? "—" : string.Join(", ", h.Endpoints);
+
+    static string HostHint(RexHostInfo h)
+    {
+        var parts = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(h.HostId)) parts.Add("host_id: " + h.HostId);
+        if (!string.IsNullOrWhiteSpace(h.Source)) parts.Add("source: " + h.Source);
+        if (parts.Count == 0) parts.Add(h.Id);
+        return string.Join(" · ", parts);
+    }
+
+    bool IsConnected(RexHostInfo h)
+    {
+        foreach (var conn in Connections)
+        {
+            if (conn.State != RexConnectionState.Connected) continue;
+            if (h.Endpoints.Any(e => string.Equals(e, conn.Endpoint, StringComparison.OrdinalIgnoreCase))) return true;
+        }
+        return false;
+    }
+
+    string? HostError(RexHostInfo h)
+    {
+        foreach (var endpoint in h.Endpoints)
+            if (Errors.TryGetValue(endpoint, out var error) && error.Length > 0) return error;
+        var preferred = EndpointOf(h);
+        return preferred is not null && Errors.TryGetValue(preferred, out var fallback) && fallback.Length > 0
+            ? fallback : null;
+    }
+
+    // 形状与主界面的状态点共用；绿色只表示真实已连接，失败用红色，其余保持中性灰。
+    string DotClass(RexHostInfo h)
+    {
+        if (HostError(h) is not null) return ProgramStatusCatalog.DotBaseClass + " bg-status-error";
+        if (IsConnected(h)) return ProgramStatusCatalog.DotBaseClass + " bg-status-done";
+        return ProgramStatusCatalog.DotBaseClass + " bg-status-idle";
+    }
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

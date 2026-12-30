@@ -1,0 +1,90 @@
+@namespace awaex.Views.Overlays
+@using awaex.I18n
+
+<div class="@MainUiStyles.OverlayDialogWidthClass flex flex-col gap-4 p-6 @PopupSurface.SurfaceClass" @onclick="PopupSurface.StopClick">
+    <div class="flex items-center justify-between gap-2">
+        <text class="@MainUiStyles.OverlayTitleClass">@T("Edit Host")</text>
+    </div>
+    <div class="flex flex-col gap-1.5">
+        <text class="@MainUiStyles.OverlayFieldLabelClass">@T("Endpoints")</text>
+        <Input Value="@EndpointsDraft" ValueChanged="v => EndpointsDraft = v ?? string.Empty" Placeholder="ssh://user@host:22" Class="w-full text-sm awaex-set-select" />
+        <text class="@MainUiStyles.OverlayHintClass">@T("Separate multiple endpoints with commas.")</text>
+    </div>
+    <div class="flex flex-col gap-1.5">
+        <text class="@MainUiStyles.OverlayFieldLabelClass">@T("Label")</text>
+        <Input Value="@LabelDraft" ValueChanged="v => LabelDraft = v ?? string.Empty" Placeholder="@T("My remote machine")" Class="w-full text-sm awaex-set-select" />
+    </div>
+    @if (Hint.Length > 0)
+    {
+        <text class="@MainUiStyles.OverlayErrorClass">@Hint</text>
+    }
+    <div class="@MainUiStyles.OverlayActionsClass">
+        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="Close">@T("Cancel")</Button>
+        <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="Save">@T("Save")</Button>
+    </div>
+</div>
+
+@code {
+    public string HostId { get; set; } = string.Empty;
+    public string InitialLabel { get; set; } = string.Empty;
+    public string InitialEndpoints { get; set; } = string.Empty;
+    public Action? OnClose { get; set; }
+
+    [State] string _language = LanguageService.Current;
+    [State] string _labelDraft = string.Empty;
+    [State] string _endpointsDraft = string.Empty;
+    [State] string _hint = string.Empty;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        LabelDraft = InitialLabel;
+        EndpointsDraft = InitialEndpoints;
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        base.OnUnmount();
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+
+    void Close() => OnClose?.Invoke();
+
+    void Save() => _ = SaveAsync();
+
+    async Task SaveAsync()
+    {
+        string label = Reactive.Untrack(() => LabelDraft).Trim();
+        string raw = Reactive.Untrack(() => EndpointsDraft).Trim();
+        var endpoints = raw.Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (label.Length == 0 || endpoints.Length == 0)
+        {
+            Hint = T("Enter a label and at least one endpoint.");
+            return;
+        }
+        var controller = AppComposition.RexApp.Controller;
+        if (controller is null)
+        {
+            Hint = T("Host bridge is unavailable.");
+            return;
+        }
+        bool ok;
+        try { ok = await controller.PutHostAsync(HostId, label, endpoints); }
+        catch { ok = false; }
+        if (!ok)
+        {
+            Hint = T("Could not save the host.");
+            return;
+        }
+        Close();
+    }
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source);
+    }
+}

@@ -6,8 +6,8 @@ using AwAUI.Platform;
 using AwAUI.Render;
 using AwAUI.Text;
 using AwAUI.UI;
-using awaex.Settings.Pages;
 using Xunit;
+using awaex.Views.Settings.Widgets;
 
 namespace awaex.Tests;
 

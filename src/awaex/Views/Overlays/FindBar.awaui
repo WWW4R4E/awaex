@@ -1,0 +1,58 @@
+@* 终端内查找条：搜索 libghostty-vt scrollback，Enter/Shift+Enter 下一个/上一个，Esc 关闭。 *@
+
+@namespace awaex.Views.Overlays
+
+<div class="flex h-10 items-center gap-1 rounded-4xl px-2.5 @PopupSurface.BarClass awaex-findbar" id="awaex-findbar">
+    <Input Id="awaex-find-input" Class="h-7 min-w-30 bg-transparent p-1" Value="@Query" ValueChanged="HandleQueryChanged" AutoFocus="true" />
+    <Toggle Pressed="@Regex" Variant="ToggleVariant.Default" Size="ToggleSize.Sm" Class="@RegexClass" @onclick="HandleRegex" aria-label="Regular expression">
+        <text class="text-xs leading-none font-semibold">.*</text>
+    </Toggle>
+    <Toggle Pressed="@CaseSensitive" Variant="ToggleVariant.Default" Size="ToggleSize.Sm" Class="@CaseClass" @onclick="HandleCaseSensitive" aria-label="Match case">
+        <text class="text-xs leading-none font-semibold">Aa</text>
+    </Toggle>
+    <text class="shrink-0 text-xs text-muted-foreground tabular-nums">@Counter</text>
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="HandlePrevious" aria-label="Previous match">
+        <Icon Document="@ChevronUpGlyph" Size="14px" />
+    </Button>
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="HandleNext" aria-label="Next match">
+        <Icon Document="@ChevronDownGlyph" Size="14px" />
+    </Button>
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" @onclick="HandleClose" aria-label="Close find">
+        <Icon Document="@LucideIcons.X" Size="14px" />
+    </Button>
+</div>
+
+@code {
+    static readonly SvgDocument ChevronUpGlyph = SettingsIcons.Glyph("<path d=\"m18 15-6-6-6 6\"/>");
+    static readonly SvgDocument ChevronDownGlyph = SettingsIcons.Glyph("<path d=\"m6 9 6 6 6-6\"/>");
+
+    public string Query { get; set; } = string.Empty;
+    public int Total { get; set; }
+    public int Selected { get; set; } = -1;
+    public bool Regex { get; set; }
+    public bool CaseSensitive { get; set; }
+    public Action<string>? QueryChanged { get; set; }
+    public Action? Next { get; set; }
+    public Action? Previous { get; set; }
+    public Action? Close { get; set; }
+    public Action<bool>? RegexChanged { get; set; }
+    public Action<bool>? CaseSensitiveChanged { get; set; }
+
+    string Counter => Query.Length == 0
+        ? string.Empty
+        : Total <= 0 ? "No results" : $"{Selected + 1}/{Total}";
+
+    // 选中态的 accent 底色由 Toggle 的 Pressed 提供；这里只把 Sm 尺寸压回 24px 图标按钮，悬停沿用 Ghost 配色。
+    const string ToggleClass = "h-6 min-w-6 px-0 text-muted-foreground hover:bg-accent hover:text-accent-foreground";
+
+    string RegexClass => Regex ? ToggleClass + " awaex-findbar-toggle-active" : ToggleClass;
+
+    string CaseClass => CaseSensitive ? ToggleClass + " awaex-findbar-toggle-active" : ToggleClass;
+
+    void HandleQueryChanged(string value) => QueryChanged?.Invoke(value ?? string.Empty);
+    void HandleNext() => Next?.Invoke();
+    void HandlePrevious() => Previous?.Invoke();
+    void HandleClose() => Close?.Invoke();
+    void HandleRegex() => RegexChanged?.Invoke(!Regex);
+    void HandleCaseSensitive() => CaseSensitiveChanged?.Invoke(!CaseSensitive);
+}

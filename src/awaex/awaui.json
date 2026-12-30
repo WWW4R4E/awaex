@@ -3,8 +3,5 @@
   "tailwind": {
     "css": "Styles/app.css"
   },
-  "aliases": {
-    "ui": "Components/Ui"
-  },
   "registry": "builtin"
 }

@@ -6,8 +6,8 @@ using Awaex;
 using awaex.Platform;
 using awaex.Settings;
 using awaex.Settings.Catalogs;
-using awaex.UI;
 using Xunit;
+using awaex.Views.Workspace;
 
 namespace awaex.Tests;
 

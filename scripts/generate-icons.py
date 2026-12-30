@@ -9,7 +9,7 @@ Outputs:
     src/awaex.Desktop/app.ico          Windows executable icon (ApplicationIcon)
     src/awaex.Desktop/app.icns         macOS bundle icon
     solidjs2/public/favicon.ico        web demo favicon (multi-size)
-    solidjs2/public/icon.png           web demo PNG icon
+    solidjs2/public/awaex-icon.png     web demo PNG icon
 """
 
 from __future__ import annotations
@@ -83,7 +83,7 @@ def main() -> None:
 
     runtime_png = ROOT / "src/awaex/Assets/app-icon.png"
     runtime_png.parent.mkdir(parents=True, exist_ok=True)
-    resize(src, 128).save(runtime_png, format="PNG", optimize=True)
+    resize(src, 256).save(runtime_png, format="PNG", optimize=True)
 
     # Uncompressed BMP frames for the Windows PE resource: maximum compatibility
     # with Explorer, Win32 LoadIcon and NativeAOT's win32icon linker.
@@ -92,7 +92,7 @@ def main() -> None:
 
     web_public = ROOT / "solidjs2/public"
     save_ico(src, web_public / "favicon.ico", ICO_SIZES)
-    resize(src, 192).save(web_public / "icon.png", format="PNG", optimize=True)
+    resize(src, 192).save(web_public / "awaex-icon.png", format="PNG", optimize=True)
 
     print("Generated icon assets from", SOURCE.relative_to(ROOT))
 

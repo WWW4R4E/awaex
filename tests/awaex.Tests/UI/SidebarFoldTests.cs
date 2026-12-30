@@ -5,9 +5,10 @@ using AwAUI.Platform;
 using AwAUI.UI;
 using awaex.Commands;
 using awaex.Settings;
-using awaex.UI;
 using awaex.Windowing;
 using Xunit;
+using awaex.Views.Windowing;
+using awaex.Views.Workspace;
 
 namespace awaex.Tests;
 

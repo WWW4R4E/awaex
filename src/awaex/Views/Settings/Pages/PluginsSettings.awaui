@@ -1,0 +1,394 @@
+@* Plugins 分类：Rex 服务端 Lua（init.lua）+ 现有设置开关 / 占位市场入口。 *@
+
+@namespace awaex.Views.Settings.Pages
+@using System.IO
+@using awaex.Plugins
+
+<div class="flex flex-col gap-6">
+    @if (SettingsVisibility.IsVisible("plugins.installed"))
+    {
+        <SettingsGroup Title="@T("Installed")">
+            @* 这个分区里每组都有独立的卡片和计数说明，所以不用 SettingsSection（它会强制套一层分组框）。 *@
+            <SettingsSection>
+                @if (SettingsVisibility.IsVisible("plugins.installed.init_lua"))
+                {
+                    <SettingsStackedRow Label="@SettingsLabels.Label("plugins.installed.init_lua")" data-setting-id="plugins.installed.init_lua">
+                        <Hint><SettingsHint>@StatusText</SettingsHint></Hint>
+                        <SettingsValue Value="@LuaPath" Class="font-mono" />
+                    </SettingsStackedRow>
+                }
+                @if (LastError.Length != 0 && SettingsVisibility.IsVisible("plugins.installed.last_error"))
+                {
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.last_error")" data-setting-id="plugins.installed.last_error">
+                        <SettingsValue Value="@LastError" />
+                    </SettingsRow>
+                }
+            </SettingsSection>
+            <SettingsHint>@InstalledHint</SettingsHint>
+            <SettingsHint>@TFormat("Scripts ({0})", Scripts.Count)</SettingsHint>
+            <SettingsSection>
+                @foreach (var s in Scripts)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.script"))
+                    {
+                    <SettingsStackedRow @key="s.Name" Label="@s.Name" LabelClass="font-mono" data-setting-id="plugins.installed.script">
+                        <SettingsValue Value="@ScriptMeta(s)" />
+                    </SettingsStackedRow>
+                    }
+                }
+                @if (Scripts.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_scripts_loaded"))
+                {
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_scripts_loaded")" data-setting-id="plugins.installed.no_scripts_loaded">
+                        <SettingsValue Value="@T("Create init.lua or reload plugins")" />
+                    </SettingsRow>
+                }
+            </SettingsSection>
+            <SettingsHint>@TFormat("Actions ({0})", Actions.Count)</SettingsHint>
+            <SettingsSection>
+                @foreach (var a in Actions)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.action"))
+                    {
+                        <SettingsStackedRow @key="@a.Name" Label="@ClientLuaDisplay.ActionLabel(a)" data-setting-id="plugins.installed.action">
+                            <Hint><SettingsHint>@ClientLuaDisplay.ActionHint(a)</SettingsHint></Hint>
+                            <SettingsValue Value="@a.Name" Class="font-mono" />
+                        </SettingsStackedRow>
+                    }
+                }
+                @if (Actions.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_actions"))
+                {
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_actions")" data-setting-id="plugins.installed.no_actions">
+                        <SettingsValue Value="@T("client.keymap has no actions")" />
+                    </SettingsRow>
+                }
+            </SettingsSection>
+            <SettingsHint>@TFormat("Bindings ({0})", Bindings.Count)</SettingsHint>
+            <SettingsSection>
+                @foreach (var b in BindingRows)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.binding"))
+                    {
+                        <SettingsStackedRow @key="b.Id" Label="@b.Keys" LabelClass="font-mono" data-setting-id="plugins.installed.binding">
+                            <Hint><SettingsHint>@ClientLuaDisplay.BindingHint(b)</SettingsHint></Hint>
+                            <SettingsValue Value="@b.ActionTitle" />
+                        </SettingsStackedRow>
+                    }
+                }
+                @if (Bindings.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_lua_bindings"))
+                {
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_lua_bindings")" data-setting-id="plugins.installed.no_lua_bindings">
+                        <SettingsValue Value="@T("Bindings appear after connecting to Rex")" />
+                    </SettingsRow>
+                }
+            </SettingsSection>
+            <SettingsHint>@TFormat("Diagnostics ({0})", Diagnostics.Count)</SettingsHint>
+            <SettingsSection>
+                @foreach (var d in DiagnosticRows)
+                {
+                    @if (SettingsVisibility.IsVisible("plugins.installed.diagnostic"))
+                    {
+                        <SettingsStackedRow @key="d.Id" Label="@d.Severity" data-setting-id="plugins.installed.diagnostic">
+                            <Hint><SettingsHint>@ClientLuaDisplay.DiagnosticHint(d)</SettingsHint></Hint>
+                            <SettingsValue Value="@d.Message" />
+                        </SettingsStackedRow>
+                    }
+                }
+                @if (Diagnostics.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_diagnostics"))
+                {
+                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_diagnostics")" data-setting-id="plugins.installed.no_diagnostics">
+                        <SettingsValue Value="@T("init.lua loaded cleanly")" />
+                    </SettingsRow>
+                }
+            </SettingsSection>
+        </SettingsGroup>
+    }
+    @if (SettingsVisibility.IsVisible("plugins.behaviour"))
+    {
+        <SettingsSection Title="@T("Behaviour")">
+            @if (SettingsVisibility.IsVisible("plugins.behaviour.enable_plugins"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.enable_plugins")" data-setting-id="plugins.behaviour.enable_plugins">
+                    <Switch Checked="@PluginsEnabled" CheckedChanged="SetPluginsEnabled" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("plugins.behaviour.load_community_plugins"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.load_community_plugins")" data-setting-id="plugins.behaviour.load_community_plugins">
+                    <Switch Checked="@Community" CheckedChanged="SetCommunity" />
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("plugins.behaviour.plugin_directory"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.plugin_directory")" data-setting-id="plugins.behaviour.plugin_directory">
+                    <SettingsValue Value="@PluginDir" Class="font-mono" />
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OpenPluginDir">@T("Open…")</Button>
+                </SettingsRow>
+            }
+            @if (SettingsVisibility.IsVisible("plugins.behaviour.update_policy"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.update_policy")" data-setting-id="plugins.behaviour.update_policy">
+                    <Select Value="@UpdatePolicy" ValueChanged="SetUpdatePolicy">
+                        <SelectTrigger Class="w-47.5 awaex-set-select">
+                            <SelectValue Placeholder="@T("选择")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem Value="auto">@T("Automatic")</SelectItem>
+                            <SelectItem Value="ask">@T("Ask first")</SelectItem>
+                            <SelectItem Value="off">@T("Never")</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingsRow>
+            }
+        </SettingsSection>
+    }
+    @if (SettingsVisibility.IsVisible("plugins.marketplace"))
+    {
+        <SettingsGroup Title="@T("Marketplace")">
+            <SettingsActions>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Browse">@T("Browse plugins…")</Button>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Install">@T("Install from file…")</Button>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ReloadPlugins">@T("Reload plugins")</Button>
+            </SettingsActions>
+            <SettingsHint>@Hint</SettingsHint>
+        </SettingsGroup>
+    }
+</div>
+
+@code {
+    [State] string _language = LanguageService.Current;
+    [State] bool _pluginsEnabled = SettingsStore.GetBool("plugins.enabled");
+    [State] bool _community = SettingsStore.GetBool("plugins.community");
+    [State] string _pluginDir = SettingsStore.GetString("plugins.dir").Length == 0
+        ? ClientLuaConfig.DefaultPluginsDirectory()
+        : SettingsStore.GetString("plugins.dir");
+    [State] string _updatePolicy = SettingsStore.GetString("plugins.update_policy");
+    [State] string _hint = string.Empty;
+
+    [State] IReadOnlyList<ClientScript> _scripts = ClientLuaStore.Scripts;
+    [State] IReadOnlyList<ClientAction> _actions = ClientLuaStore.Actions;
+    [State] IReadOnlyList<ClientBinding> _bindings = ClientLuaStore.Bindings;
+    [State] IReadOnlyList<ClientDiagnostic> _diagnostics = ClientLuaStore.Diagnostics;
+    [State] bool _luaEnabled = ClientLuaStore.Enabled;
+    [State] string _loadedAt = FormatLoadedAt(ClientLuaStore.LoadedAt);
+    [State] string _lastError = ClientLuaStore.LastError ?? string.Empty;
+    [State] string _luaPath = ClientLuaConfig.ResolveInitLuaPath();
+
+    [Computed] IReadOnlyList<ClientBindingRow> BindingRows =>
+        ClientLuaDisplay.BindingRows(Bindings, Actions, Diagnostics);
+
+    [Computed] IReadOnlyList<ClientDiagnosticRow> DiagnosticRows =>
+        ClientLuaDisplay.DiagnosticRows(Diagnostics);
+
+    [Computed] string StatusText
+    {
+        get
+        {
+            _ = Language;
+            if (!LuaEnabled) return T("Disabled (plugins.enabled = false)");
+            if (LastError.Length != 0) return T("Error loading scripts");
+            if (Scripts.Count == 0) return T("No init.lua found");
+            return LoadedAt.Length == 0
+                ? TFormat("Loaded {0} script(s)", Scripts.Count)
+                : TFormat("Loaded {0} script(s) at {1}", Scripts.Count, LoadedAt);
+        }
+    }
+
+    string InstalledHint
+    {
+        get
+        {
+            _ = Language;
+            return T("Rex runs init.lua on the server through client.set_script; bindings come from client.keymap.");
+        }
+    }
+
+    // 命令面板行内控件按 settingId 直接调用这些 SetXxx（方案 2b：页面 OnMount 注册）。
+    void RegisterWriters()
+    {
+        SettingWriters.RegisterBool("plugins.behaviour.enable_plugins", SetPluginsEnabled);
+        SettingWriters.RegisterBool("plugins.behaviour.load_community_plugins", SetCommunity);
+        SettingWriters.RegisterString("plugins.behaviour.update_policy", SetUpdatePolicy);
+    }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        RegisterWriters();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        _ = Language;
+        ClientLuaStore.Changed += OnClientLuaChanged;
+        SyncFromStore();
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        ClientLuaStore.Changed -= OnClientLuaChanged;
+        base.OnUnmount();
+    }
+
+    void OnClientLuaChanged() => SyncFromStore();
+
+    void SyncFromStore()
+    {
+        var scripts = ClientLuaStore.Scripts;
+        var actions = ClientLuaStore.Actions;
+        var bindings = ClientLuaStore.Bindings;
+        var diagnostics = ClientLuaStore.Diagnostics;
+        bool enabled = ClientLuaStore.Enabled;
+        string loadedAt = FormatLoadedAt(ClientLuaStore.LoadedAt);
+        string lastError = ClientLuaStore.LastError ?? string.Empty;
+        string path = ClientLuaConfig.ResolveInitLuaPath();
+        Reactive.Batch(() =>
+        {
+            Scripts = scripts;
+            Actions = actions;
+            Bindings = bindings;
+            Diagnostics = diagnostics;
+            LuaEnabled = enabled;
+            LoadedAt = loadedAt;
+            LastError = lastError;
+            LuaPath = path;
+        });
+    }
+
+    static string FormatLoadedAt(DateTimeOffset? value) =>
+        value is { } t ? t.ToLocalTime().ToString("HH:mm:ss") : string.Empty;
+
+    string ScriptMeta(ClientScript script)
+    {
+        var source = script.Source ?? string.Empty;
+        int lines = 1;
+        foreach (var ch in source)
+            if (ch == '\n') lines++;
+        return lines == 1 ? TFormat("{0} line", lines) : TFormat("{0} lines", lines);
+    }
+
+    void SetPluginsEnabled(bool v)
+    {
+        PluginsEnabled = v;
+        SettingsStore.SetBool("plugins.enabled", v);
+        if (ClientLuaBridge.Reload is not null) ReloadPlugins();
+        else Hint = v
+            ? T("Plugins enabled. Reload plugins when connected to Rex to apply.")
+            : T("Plugins disabled. Reload plugins when connected to Rex to unload.");
+    }
+
+    void SetCommunity(bool v) { Community = v; SettingsStore.SetBool("plugins.community", v); }
+    void SetUpdatePolicy(string v) { UpdatePolicy = v; SettingsStore.SetString("plugins.update_policy", v); }
+
+    async void OpenPluginDir()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            Hint = T("Folder selection is not supported on this platform.");
+            return;
+        }
+        var result = await files.PickFolderAsync(new FilePickerOptions
+        {
+            Title = T("Choose the plugin config folder…"),
+        });
+        if (!result.IsOk)
+        {
+            if (result.Status == PickerStatus.Cancelled) return;
+            Hint = T("Could not choose the plugin config folder.");
+            return;
+        }
+        var path = result.Value?.Path;
+        if (string.IsNullOrWhiteSpace(path)) return;
+        PluginDir = path;
+        SettingsStore.SetString("plugins.dir", path);
+        Hint = TFormat("Plugin config folder: {0}", path);
+        if (ClientLuaBridge.Reload is not null) ReloadPlugins();
+    }
+
+    void Browse() => Hint = T("Plugin marketplace is not available in this phase.");
+
+    async void Install()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            Hint = T("File selection is not supported on this platform.");
+            return;
+        }
+        var result = await files.PickFilesAsync(new FilePickerOptions
+        {
+            Title = T("Choose Lua plugin files…"),
+                AllowMultiple = true,
+        });
+        if (!result.IsOk)
+        {
+            if (result.Status != PickerStatus.Cancelled) Hint = T("Could not choose plugin files.");
+            return;
+        }
+        if (result.Value is null || result.Value.Count == 0) return;
+        try
+        {
+            var dir = Path.Combine(ClientLuaConfig.ResolveConfigDirectory(), ClientLuaConfig.PluginsDirectoryName);
+            Directory.CreateDirectory(dir);
+            int installed = 0;
+            foreach (var file in result.Value)
+            {
+                if (string.IsNullOrWhiteSpace(file.Name)) continue;
+                var target = Path.Combine(dir, Path.GetFileName(file.Name));
+                using var source = await file.OpenReadAsync();
+                using var destination = File.Create(target);
+                await source.CopyToAsync(destination);
+                installed++;
+            }
+            Hint = TFormat("Installed {0} plugin file(s).", installed);
+            if (ClientLuaBridge.Reload is not null) ReloadPlugins();
+        }
+        catch (Exception ex)
+        {
+            Hint = TFormat("Could not install plugin files: {0}", ex.Message);
+        }
+    }
+
+    void ReloadPlugins()
+    {
+        var reload = ClientLuaBridge.Reload;
+        if (reload is null)
+        {
+            Hint = T("Not connected to a Rex session; reload is unavailable.");
+            return;
+        }
+        Hint = T("Reloading init.lua…");
+        _ = RunReloadAsync(reload);
+    }
+
+    async Task RunReloadAsync(Func<Task> reload)
+    {
+        string message;
+        try
+        {
+            await reload();
+            SyncFromStore();
+            var error = ClientLuaStore.LastError;
+            message = string.IsNullOrEmpty(error)
+                ? TFormat("Reloaded {0} script(s).", ClientLuaStore.Scripts.Count)
+                : TFormat("Reload finished with errors: {0}", error);
+        }
+        catch (Exception ex)
+        {
+            SyncFromStore();
+            message = TFormat("Reload failed: {0}", ex.Message);
+        }
+        Hint = message;
+    }
+    string T(string source)
+    {
+        _ = Language; // keep localized text reactive to language changes
+        return LanguageService.Translate(source);
+    }
+
+    string TFormat(string source, params object[] args)
+    {
+        _ = Language;
+        return LanguageService.TranslateFormat(source, args);
+    }
+
+    void OnServiceLanguageChanged(string id) => Language = id;
+}

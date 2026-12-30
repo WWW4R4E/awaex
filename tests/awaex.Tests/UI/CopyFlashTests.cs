@@ -5,7 +5,7 @@ using AwAUI.UI;
 using Awaex;
 using Xunit;
 using awaex.Settings;
-using awaex.UI;
+using awaex.Shell.Services;
 
 namespace awaex.Tests;
 

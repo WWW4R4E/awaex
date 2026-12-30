@@ -1,7 +1,8 @@
 using AwAUI;
 using AwAUI.UI;
-using awaex.UI;
-using awaex.UI.ViewModels;
+using awaex.Shell.Services;
+using awaex.Shell.ViewModels;
+using awaex.Views.Workspace;
 
 namespace awaex.Tests;
 
