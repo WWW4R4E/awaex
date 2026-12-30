@@ -14,6 +14,12 @@ public static class AppComposition
 {
   public static RexAppService RexApp { get; } = new();
   public static MainViewModel? Main { get; internal set; }
+
+
+  public static Node CreateMainPage(string platformLabel, bool createSession = false) =>
+    Context.Provide<RexAppService>(RexApp,
+      Context.Provide<MainViewModel>(Main!,
+        new MainPage { PlatformLabel = platformLabel, CreateSessionOnConnect = createSession }));
 }
 
 public sealed class App : Application
@@ -36,9 +42,7 @@ public sealed class App : Application
   }
 
   // 每端的入口构建器把主视图放到合适的位置：桌面端放进主窗口，浏览器 / 移动端 / 无头测试直接作为整个视图
-  protected override Node CreateMainView() =>
-    Context.Provide<RexAppService>(AppComposition.RexApp,
-      Context.Provide<MainViewModel>(AppComposition.Main!, new MainPage { PlatformLabel = PlatformLabel }));
+  protected override Node CreateMainView() => AppComposition.CreateMainPage(PlatformLabel);
 
   // 只在桌面端生效；未设置的标题默认取程序集名，窗口默认居中
   protected override void ConfigureMainWindow(WindowOptions options)

@@ -168,7 +168,7 @@
             return Task.FromResult(true);
         };
         ServerBridge.Refresh = () => _controller?.RefreshServerAsync() ?? Task.FromResult<RexServerStatus?>(null);
-        ServerBridge.Stop = () => _controller?.StopServerAsync() ?? Task.FromResult("Server control is unavailable.");
+        ServerBridge.Stop = () => _controller?.StopServerAsync() ?? Task.FromResult(new ServerCommandResult(false, "Server control is unavailable."));
         ServerBridge.Start = VM.StartLocalServerAsync;
         ServerBridge.Restart = VM.RestartLocalServerAsync;
         ServerBridge.SetSystemService = async install =>

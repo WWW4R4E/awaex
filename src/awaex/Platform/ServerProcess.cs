@@ -25,28 +25,30 @@ public static class ServerProcess
     RunProcessAsync(executable,
       arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), timeoutMs);
 
-  // 仅当托管模式、已安装托管版本、无显式端点覆盖且本地服务未运行时才自动启动。
-  public static bool ShouldStartManagedServer(string endpoint, Func<string, string?> getEnv)
+  // 本地端点未运行时尝试用可用的 rex 启动本机服务；显式端点覆盖交给外部管理。
+  public static bool ShouldStartLocalServer(string endpoint, Func<string, string?> getEnv)
   {
-    if (!string.Equals(ServerCatalog.RuntimeMode, ServerCatalog.RuntimeManaged, StringComparison.OrdinalIgnoreCase)) return false;
-    if (!RexRuntime.IsInstalled(getEnv)) return false;
     if (!string.IsNullOrWhiteSpace(getEnv(RexLocalEndpoint.EnvVar))) return false;
     if (!string.IsNullOrWhiteSpace(getEnv(RexLocalEndpoint.PipeEnvVar))) return false;
     string local = RexLocalEndpoint.Resolve(getEnv);
     if (string.IsNullOrWhiteSpace(local) || !string.Equals(endpoint.Trim(), local, StringComparison.Ordinal)) return false;
-    return !RexLocalEndpoint.IsAvailable(endpoint);
+    if (RexLocalEndpoint.IsAvailable(endpoint)) return false;
+    string exe = ServerCatalog.ResolveExecutablePath(ServerCatalog.ExecutablePath, getEnv);
+    return !string.IsNullOrWhiteSpace(exe) && File.Exists(exe);
   }
 
-  // 需要时启动托管服务，并轮询等待本地监听就绪。
-  public static async Task<bool> EnsureManagedServerStartedAsync(string endpoint, Func<string, string?> getEnv, int waitMs = 10000)
+  // 需要时启动本机服务并轮询等待监听就绪；Attempted=false 表示无需由 awaex 启动。
+  public static async Task<(bool Attempted, bool Ok, string Output)> EnsureLocalServerStartedAsync(
+    string endpoint, Func<string, string?> getEnv, int waitMs = 10000)
   {
-    if (!ShouldStartManagedServer(endpoint, getEnv))
-      return RexLocalEndpoint.IsAvailable(endpoint);
-    var (ok, _) = await RunAsync("server start").ConfigureAwait(false);
-    if (!ok) return false;
+    if (!ShouldStartLocalServer(endpoint, getEnv))
+      return (false, RexLocalEndpoint.IsAvailable(endpoint), string.Empty);
+    var (ok, output) = await RunAsync("server start").ConfigureAwait(false);
+    if (!ok) return (true, false, output);
     for (int waited = 0; waited < waitMs && !RexLocalEndpoint.IsAvailable(endpoint); waited += 250)
       await Task.Delay(250).ConfigureAwait(false);
-    return RexLocalEndpoint.IsAvailable(endpoint);
+    bool available = RexLocalEndpoint.IsAvailable(endpoint);
+    return (true, available, available ? string.Empty : "Rex Server did not become available after starting.");
   }
 
   public static async Task<(bool Ok, string Output)> RunProcessAsync(string executable,

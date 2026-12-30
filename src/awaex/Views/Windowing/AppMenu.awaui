@@ -74,7 +74,7 @@
                         <text class="min-w-0 flex-1 truncate">@T("Open New Tab")</text>
                         <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-arrow">›</text>
                     </Button>
-                    <Separator Class="mx-1 my-1" />
+                    <div class="mx-1"><Separator Class="my-1" /></div>
                     @foreach (var g in AppMenuCatalog.GroupKeys)
                     {
                         <Button @key="g" Variant="ButtonVariant.Ghost" Class="@RowClass @GroupClass(g)" @onpointerenter="e => EnterGroup(g, e)" @onclick="e => ToggleGroup(g, e)">
@@ -82,7 +82,7 @@
                             <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-arrow">›</text>
                         </Button>
                     }
-                    <Separator Class="mx-1 my-1" />
+                    <div class="mx-1"><Separator Class="my-1" /></div>
                     <Button Variant="ButtonVariant.Ghost" Class="@RowClass" @onclick="() => Run(AppMenuCatalog.CmdSettings)">
                         <MenuGlyph Glyph="@AppMenuCatalog.Settings" Icon="@LucideIcons.Settings" UseWindowsGlyphs="@UseWindowsGlyphs" />
                         <text class="min-w-0 flex-1 truncate">@T("Settings …")</text>
@@ -97,7 +97,7 @@
                     </Button>
                     @if (SettingsVisibility.IsVisible("app-menu.check_for_updates"))
                     {
-                        <Separator Class="mx-1 my-1" />
+                        <div class="mx-1"><Separator Class="my-1" /></div>
                         <Button Variant="ButtonVariant.Ghost" Class="@RowClass" @onclick="OnCheckUpdates">
                             <MenuGlyph Glyph="@AppMenuCatalog.Download" Icon="@UpdateIcon" UseWindowsGlyphs="@UseWindowsGlyphs" />
                             <text class="min-w-0 flex-1 truncate">@T("Check for Updates …")</text>
@@ -118,7 +118,7 @@
                         <MenuGlyph Glyph="@AppMenuCatalog.Info" Icon="@LucideIcons.Info" UseWindowsGlyphs="@UseWindowsGlyphs" />
                         <text class="min-w-0 flex-1 truncate">@T("About awaex")</text>
                     </Button>
-                    <Separator Class="mx-1 my-1" />
+                    <div class="mx-1"><Separator Class="my-1" /></div>
                     <Button Variant="ButtonVariant.Ghost" Class="@RowClass" @onclick="() => Run(AppMenuCatalog.CmdCloseWindow)">
                         <MenuGlyph Glyph="@AppMenuCatalog.CloseWindow" Icon="@LucideIcons.X" UseWindowsGlyphs="@UseWindowsGlyphs" />
                         <text class="min-w-0 flex-1 truncate">@T("Close Window")</text>
@@ -134,7 +134,7 @@
                         {
                             @if (row.Divider)
                             {
-                                <Separator @key="row" Class="mx-1 my-1" />
+                                <div @key="row" class="mx-1"><Separator Class="my-1" /></div>
                             }
                             else
                             {
@@ -173,7 +173,7 @@
                             {
                                 @if (row.Divider)
                                 {
-                                    <Separator @key="row" Class="mx-1 my-1" />
+                                    <div @key="row" class="mx-1"><Separator Class="my-1" /></div>
                                 }
                                 else
                                 {

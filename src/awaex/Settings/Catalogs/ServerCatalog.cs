@@ -42,6 +42,8 @@ public sealed record RexServerVersion(
   int ApiMinRevision = 0,
   bool Dirty = false);
 
+public sealed record ServerCommandResult(bool Ok, string Message);
+
 // 供 Server 设置页使用的可选协议接缝，由 RexSessionClient 实现；
 // 与 IRexSessionClient 分离，让非 Rex 测试客户端保持简单且 NativeAOT 安全。
 public interface IRexServerControl
@@ -324,9 +326,9 @@ public static class ServerCatalog
 public static class ServerBridge
 {
   public static Func<Task<RexServerStatus?>>? Refresh { get; set; }
-  public static Func<Task<string>>? Stop { get; set; }
-  public static Func<Task<string>>? Start { get; set; }
-  public static Func<Task<string>>? Restart { get; set; }
+  public static Func<Task<ServerCommandResult>>? Stop { get; set; }
+  public static Func<Task<ServerCommandResult>>? Start { get; set; }
+  public static Func<Task<ServerCommandResult>>? Restart { get; set; }
   public static Func<bool, Task<string>>? SetSystemService { get; set; }
   public static Func<Task<string>>? TailscaleSignIn { get; set; }
   public static Func<Task<string>>? TailscaleSignOut { get; set; }

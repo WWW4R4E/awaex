@@ -84,9 +84,11 @@ public sealed class HostViewModel : ObservableObject
     MoveWindowToCommand = new RelayCommand<(string, string, string?)>(p =>
       _ = _server.Controller?.MoveWindowAsync(p.Item1, p.Item2, p.Item3));
     CloseCurrentSessionCommand = new RelayCommand(() => _ = CloseCurrentSessionAsync());
+    CloseSessionCommand = new RelayCommand<string>(id => _ = CloseSessionAsync(id ?? string.Empty));
+    CloseOtherSessionsCommand = new RelayCommand(() => _ = CloseOtherSessionsAsync());
+    CloseOtherSessionsExceptCommand = new RelayCommand<string>(id => _ = CloseOtherSessionsAsync(id));
     CycleSessionCommand = new RelayCommand<int>(CycleSession);
     GoToWindowCommand = new RelayCommand<int>(GoToWindow);
-    CloseOtherSessionsCommand = new RelayCommand(() => _ = CloseOtherSessionsAsync());
   }
 
   // ── 投影属性 ──
@@ -141,9 +143,11 @@ public sealed class HostViewModel : ObservableObject
   public RelayCommand<(string, string?)> MoveSessionCommand { get; }
   public RelayCommand<(string, string, string?)> MoveWindowToCommand { get; }
   public RelayCommand CloseCurrentSessionCommand { get; }
+  public RelayCommand<string> CloseSessionCommand { get; }
   public RelayCommand<int> CycleSessionCommand { get; }
   public RelayCommand<int> GoToWindowCommand { get; }
   public RelayCommand CloseOtherSessionsCommand { get; }
+  public RelayCommand<string> CloseOtherSessionsExceptCommand { get; }
 
   async Task ConnectRemoteCoreAsync(RemoteTarget target, string? secret)
   {
@@ -214,13 +218,13 @@ public sealed class HostViewModel : ObservableObject
       _server.GetHostWindow()?.Close();
   }
 
-  public async Task CloseCurrentSessionAsync()
+  public Task CloseCurrentSessionAsync() => CloseSessionAsync(_server.CurrentSessionId);
+
+  public async Task CloseSessionAsync(string sessionId)
   {
     var controller = _server.Controller;
-    if (controller is null) return;
-    string sid = _server.CurrentSessionId;
-    if (sid.Length == 0) return;
-    await controller.CloseSessionAsync(sid);
+    if (controller is null || string.IsNullOrEmpty(sessionId)) return;
+    await controller.CloseSessionAsync(sessionId);
     if (await controller.ListSessionsAsync() is { Count: 0 })
       _server.GetHostWindow()?.Close();
   }
@@ -233,15 +237,18 @@ public sealed class HostViewModel : ObservableObject
     return string.Empty;
   }
 
-  public async Task CloseOtherSessionsAsync()
+  public async Task CloseOtherSessionsAsync(string? keepSessionId = null)
   {
     var controller = _server.Controller;
     if (controller is null) return;
-    string current = _server.CurrentSessionId;
+    string keep = string.IsNullOrEmpty(keepSessionId) ? _server.CurrentSessionId : keepSessionId!;
+    if (keep.Length == 0) return;
+    if (!string.Equals(keep, _server.CurrentSessionId, StringComparison.Ordinal))
+      await controller.SelectSessionAsync(keep);
     foreach (var s in _server.Sessions)
     {
       if (s is null || string.IsNullOrEmpty(s.Id)) continue;
-      if (string.Equals(s.Id, current, StringComparison.Ordinal)) continue;
+      if (string.Equals(s.Id, keep, StringComparison.Ordinal)) continue;
       await controller.CloseSessionAsync(s.Id);
     }
   }

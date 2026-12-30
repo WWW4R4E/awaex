@@ -217,7 +217,7 @@ public sealed class LanguageServiceTests
 	[InlineData("notifications", "General", "常规", "启用通知")]
 	[InlineData("plugins", "Installed", "已安装", "更新策略")]
 	[InlineData("remote-hosts", "Hosts", "主机列表", "添加主机")]
-	[InlineData("server", "Rex Server", "Rex 服务器", "重启服务器")]
+	[InlineData("server", "Rex Server", "Rex 服务器", "启动服务器")]
 	[InlineData("developer", "Diagnostics", "诊断", "帧预算（毫秒）")]
 	public void Every_settings_detail_page_translates_reactively(
 		string key, string englishSection, string chineseSection, string chineseRow)

@@ -538,22 +538,23 @@ public sealed class SessionController : IDisposable
     }
     catch (Exception ex)
     {
-      ServerCatalog.PublishConnection(State, Endpoint, ex.Message);
+      if (State == RexConnectionState.Connected)
+        ServerCatalog.PublishConnection(State, Endpoint, ex.Message);
     }
     return ServerCatalog.Status;
   }
 
-  public async Task<string> StopServerAsync(CancellationToken ct = default)
+  public async Task<ServerCommandResult> StopServerAsync(CancellationToken ct = default)
   {
     if (Client is not IRexServerControl server || _disposed)
-      return "Server control is unavailable.";
+      return new(false, "Server control is unavailable.");
     try
     {
       await server.ServerStopAsync(ifIdle: false, ct).ConfigureAwait(false);
       ServerCatalog.MarkStopped();
-      return "Server stopped.";
+      return new(true, "Server stopped.");
     }
-    catch (Exception ex) { return ex.Message; }
+    catch (Exception ex) { return new(false, ex.Message); }
   }
 
   public async Task<string> TailscaleSignInAsync(CancellationToken ct = default)

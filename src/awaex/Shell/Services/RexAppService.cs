@@ -558,8 +558,14 @@ public sealed class RexAppService : ObservableObject
   {
     var controller = Controller;
     if (controller is null) return;
-    try { await ServerProcess.EnsureManagedServerStartedAsync(endpoint, Environment.GetEnvironmentVariable); }
-    catch { }
+    bool attempted = false, started = false;
+    string startOutput = string.Empty;
+    try
+    {
+      (attempted, started, startOutput) =
+        await ServerProcess.EnsureLocalServerStartedAsync(endpoint, Environment.GetEnvironmentVariable);
+    }
+    catch (Exception ex) { startOutput = ex.Message; }
     if (Controller is null) return;
 
     var status = ServerCatalog.Status;
@@ -569,9 +575,21 @@ public sealed class RexAppService : ObservableObject
     RegisterConnection(local);
     ActiveHostId = id;
     Hosts = BuildHosts();
-    await local.ConnectAsync(endpoint);
-    // AttachClient 是幂等的（同一个 Client），这里只刷新视图把会话与标签挂上。
-    await controller.RefreshViewAsync();
+    string? failure = attempted && !started
+      ? TFormat("Could not start Rex Server: {0}", [string.IsNullOrWhiteSpace(startOutput) ? T("Server is not running.") : startOutput])
+      : null;
+    bool connected = false;
+    try { connected = await local.ConnectAsync(endpoint); }
+    catch (Exception ex) { failure ??= ConnectionErrors.Describe(endpoint, ex); }
+    if (!connected)
+    {
+      ShowConnectToast(failure ?? T("Server is not running."), ToastKind.Error);
+    }
+    else
+    {
+      // AttachClient 是幂等的（同一个 Client），这里只刷新视图把会话与标签挂上。
+      await controller.RefreshViewAsync();
+    }
     await RefreshManagedHostsAsync();
     _hostWatcher ??= new ManagedHostWatcher(AppPreferences.DefaultEndpoint, OnManagedHostsChanged);
     Diag.Write($"AUTOSTART endpoint={endpoint} hosts={ManagedHostCatalog.Hosts.Count}");
@@ -834,6 +852,7 @@ public sealed class RexAppService : ObservableObject
   {
     var controller = Controller;
     if (controller is null) return;
+    bool reconnected = false;
     if (!_connections.TryGetValue(host.Id, out var conn))
     {
       string? connect = connectOverride ?? await ResolveConnectAsync(host, askForSecret: true);
@@ -861,23 +880,32 @@ public sealed class RexAppService : ObservableObject
       if (!host.IsLocal && !shared)
         _ = OfficialHostBridge.ConnectHostAsync(AppPreferences.DefaultEndpoint, host.Label);
     }
-    else if (force)
+    else if (force || conn.State != RexConnectionState.Connected)
     {
       string? connect = connectOverride ?? await ResolveConnectAsync(host, askForSecret: true);
       if (connect is null) return;
       bool shared = connect.StartsWith("ws://", StringComparison.OrdinalIgnoreCase);
       conn.Connect = connect;
-      try { await conn.ConnectAsync(connect); }
+      try
+      {
+        if (!await conn.ConnectAsync(connect))
+        {
+          PostToUi(() => ActionHint = string.Empty);
+          ShowConnectToast(ConnectionErrors.Describe(connect, null), ToastKind.Error);
+          return;
+        }
+      }
       catch (Exception ex)
       {
         PostToUi(() => ActionHint = string.Empty);
         ShowConnectToast(ConnectionErrors.Describe(connect, ex), ToastKind.Error);
         return;
       }
+      reconnected = true;
       if (!host.IsLocal && !shared)
         _ = OfficialHostBridge.ConnectHostAsync(AppPreferences.DefaultEndpoint, host.Label);
     }
-    if (activate && (!host.IsActive || force)) await ActivateHostAsync(conn);
+    if (activate && (!host.IsActive || force || reconnected)) await ActivateHostAsync(conn);
   }
 
   // 断开远端设备但保留 hosts.list 登记，下次点「重新连接」即可恢复。

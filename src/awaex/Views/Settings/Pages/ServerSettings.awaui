@@ -11,13 +11,20 @@
                         <div class="flex min-w-0 flex-1 flex-col gap-1">
                             <div class="flex items-center gap-2">
                                 <span class="@StatusDotClass"></span>
-                                <text class="text-sm awaex-set-label">@SettingsLabels.Label("server.rex-server.status")</text>
+                                <text class="text-sm awaex-set-label">@StatusLabel</text>
                             </div>
                             <SettingsHint>@StatusHint</SettingsHint>
                         </div>
                     </Leading>
-                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnRestart">@T("Restart Server")</Button>
-                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStop">@T("Stop Server")</Button>
+                    @if (IsConnected || IsConnecting)
+                    {
+                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnRestart">@T("Restart Server")</Button>
+                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStop">@T("Stop Server")</Button>
+                    }
+                    else
+                    {
+                        <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnStart">@T("Start Server")</Button>
+                    }
                 </SettingsStackedRow>
             }
             @if (SettingsVisibility.IsVisible("server.rex-server.system_service"))
@@ -27,7 +34,10 @@
                 </SettingsRow>
             }
             <Footer>
-                <SettingsHint>@Hint</SettingsHint>
+                @if (ShowHint)
+                {
+                    <SettingsHint>@Hint</SettingsHint>
+                }
             </Footer>
         </SettingsSection>
     }
@@ -201,9 +211,43 @@
         ServerCatalog.SystemService = installed;
     }
 
-    [Computed] bool IsConnected => ServerCatalog.Connection == Awaex.RexConnectionState.Connected;
+    [Computed] bool IsConnected
+    {
+        get { _ = Revision; return ServerCatalog.Connection == Awaex.RexConnectionState.Connected; }
+    }
 
-    // 形状与颜色都来自主界面同款实现，设置页不再维护第二份状态色表。
+    [Computed] bool IsConnecting
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.Connection is Awaex.RexConnectionState.Connecting or Awaex.RexConnectionState.Reconnecting;
+        }
+    }
+
+    [Computed] bool ShowHint
+    {
+        get
+        {
+            _ = Hint;
+            return Hint.Length > 0 && !string.Equals(Hint, StatusHint, StringComparison.Ordinal);
+        }
+    }
+
+    [Computed] string StatusLabel
+    {
+        get
+        {
+            _ = Revision;
+            return ServerCatalog.Connection switch
+            {
+                Awaex.RexConnectionState.Connected => T("Connected to the Rex server on this computer"),
+                Awaex.RexConnectionState.Connecting or Awaex.RexConnectionState.Reconnecting => T("Connecting to the Rex server on this computer…"),
+                _ => T("Not connected to the Rex server on this computer"),
+            };
+        }
+    }
+
     [Computed] string StatusDotClass
     {
         get
@@ -221,7 +265,9 @@
             var status = ServerCatalog.Status;
             if (IsConnected && status is not null)
                 return TFormat("PID {0} · {1} sessions · {2}", status.Pid, status.SessionCount, ServerCatalog.Endpoint);
-            if (ServerCatalog.Connection == Awaex.RexConnectionState.Connecting)
+            if (IsConnected)
+                return ServerCatalog.Endpoint;
+            if (IsConnecting)
                 return T("Connecting to the local Rex server…");
             return ServerCatalog.LastError.Length > 0 ? T(ServerCatalog.LastError) : T("Server is not running.");
         }
@@ -347,6 +393,18 @@
         }
     }
 
+    async void OnStart()
+    {
+        if (ServerBridge.Start is null)
+        {
+            Hint = T("Server bridge is unavailable.");
+            return;
+        }
+        Hint = T("Starting Server…");
+        try { ApplyServerResult(await ServerBridge.Start()); }
+        catch (Exception ex) { Hint = ex.Message; ShowServerError(ex.Message); }
+    }
+
     async void OnRestart()
     {
         if (ServerBridge.Restart is null)
@@ -355,8 +413,8 @@
             return;
         }
         Hint = T("Restarting Server…");
-        try { Hint = T(await ServerBridge.Restart()); }
-        catch (Exception ex) { Hint = ex.Message; }
+        try { ApplyServerResult(await ServerBridge.Restart()); }
+        catch (Exception ex) { Hint = ex.Message; ShowServerError(ex.Message); }
     }
 
     async void OnStop()
@@ -367,9 +425,19 @@
             return;
         }
         Hint = T("Stopping Server…");
-        try { Hint = T(await ServerBridge.Stop()); }
-        catch (Exception ex) { Hint = ex.Message; }
+        try { ApplyServerResult(await ServerBridge.Stop()); }
+        catch (Exception ex) { Hint = ex.Message; ShowServerError(ex.Message); }
     }
+
+    void ApplyServerResult(ServerCommandResult result)
+    {
+        string message = T(result.Message);
+        Hint = message;
+        if (!result.Ok) ShowServerError(message);
+    }
+
+    void ShowServerError(string message) =>
+        ToastCenter.Show(ToastKind.Error, T("Rex Server"), message);
 
     async void OnSystemServiceChanged(bool value)
     {
@@ -491,7 +559,12 @@
             await RexRuntime.InstallAsync(new Progress<double>(p => PostToUi(() => DownloadProgress = p)));
             if (ServerBridge.Start is { } start)
             {
-                try { await start(); } catch { }
+                try
+                {
+                    var result = await start();
+                    if (!result.Ok) PostToUi(() => ShowServerError(T(result.Message)));
+                }
+                catch (Exception ex) { PostToUi(() => ShowServerError(ex.Message)); }
             }
             PostToUi(() =>
             {

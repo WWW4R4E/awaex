@@ -21,11 +21,9 @@ public static class AppInstance
   public static void OnSecondaryLaunch(IReadOnlyList<string>? arguments = null)
   {
     if (arguments is { Count: > 0 }) ApplyEndpointArg(arguments);
-    if (Application.Current?.Lifetime is not DesktopApplicationLifetime lifetime) return;
-
-    // When everything was minimized to the tray, a new launch restores the existing windows
-    // instead of piling up duplicates.
-    if (TrayService.Current is { HasVisibleWindows: false } tray && lifetime.Windows.Count > 0)
+    if (Application.Current?.Lifetime is DesktopApplicationLifetime lifetime &&
+        TrayService.Current is { HasVisibleWindows: false } tray &&
+        lifetime.Windows.Count > 0)
     {
       tray.RestoreAllWindows();
       return;
@@ -41,7 +39,7 @@ public static class AppInstance
     WindowAppearance.Configure(options);
     var window = new Window(options)
     {
-      Content = new MainPage { PlatformLabel = "Desktop", CreateSessionOnConnect = createSession },
+      Content = AppComposition.CreateMainPage("Desktop", createSession),
     };
     window.Show();
     return window;

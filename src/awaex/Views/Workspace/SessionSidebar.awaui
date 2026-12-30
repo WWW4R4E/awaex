@@ -138,6 +138,13 @@
                             <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="_ => VM.Hosts.MoveSessionByDelta(g.Id, 1)">
                                 <text class="min-w-0 flex-1 truncate">@T("Move Down")</text>
                             </ContextMenuItem>
+                            <ContextMenuSeparator Class="mx-1 my-1" />
+                            <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="_ => VM.Hosts.CloseSessionCommand.Execute(g.Id)">
+                                <text class="min-w-0 flex-1 truncate">@T("Close Session")</text>
+                            </ContextMenuItem>
+                            <ContextMenuItem Class="@MainUiStyles.ContextRowClass" OnSelect="_ => VM.Hosts.CloseOtherSessionsExceptCommand.Execute(g.Id)">
+                                <text class="min-w-0 flex-1 truncate">@T("Close Other Sessions")</text>
+                            </ContextMenuItem>
                         </ContextMenuContent>
                     </ContextMenu>
                     <CollapsibleContent>

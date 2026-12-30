@@ -278,34 +278,41 @@ public sealed class MainViewModel : ObservableObject
       SettingsStore.GetBool("plugins.enabled"), ClientLuaStore.LastError));
   }
 
-  public async Task<string> StartLocalServerAsync()
+  public async Task<ServerCommandResult> StartLocalServerAsync()
   {
-    var (ok, output) = await ServerProcess.RunAsync("server start");
-    if (!ok) return output;
     var endpoint = AppPreferences.DefaultEndpoint;
-    for (int i = 0; i < 40 && !RexLocalEndpoint.IsAvailable(endpoint); i++)
-      await Task.Delay(250);
+    if (!RexLocalEndpoint.IsAvailable(endpoint))
+    {
+      var (ok, output) = await ServerProcess.RunAsync("server start");
+      if (!ok) return new(false, output);
+      for (int i = 0; i < 40 && !RexLocalEndpoint.IsAvailable(endpoint); i++)
+        await Task.Delay(250);
+      if (!RexLocalEndpoint.IsAvailable(endpoint))
+        return new(false, "Rex Server did not become available after starting.");
+    }
     Server.ConnectFromSettings(endpoint);
-    return "Server started.";
+    return new(true, "Server started.");
   }
 
-  public async Task<string> RestartLocalServerAsync()
+  public async Task<ServerCommandResult> RestartLocalServerAsync()
   {
     var controller = Server.Controller;
-    if (controller is null) return "Server control is unavailable.";
+    if (controller is null) return new(false, "Server control is unavailable.");
     var stop = await controller.StopServerAsync();
-    if (stop != "Server stopped.") return stop;
+    if (!stop.Ok) return stop;
     var (ok, output) = await ServerProcess.RunAsync("server start");
     if (!ok)
     {
       ServerCatalog.MarkStopped();
-      return output;
+      return new(false, output);
     }
     var endpoint = AppPreferences.DefaultEndpoint;
     for (int i = 0; i < 40 && !RexLocalEndpoint.IsAvailable(endpoint); i++)
       await Task.Delay(250);
+    if (!RexLocalEndpoint.IsAvailable(endpoint))
+      return new(false, "Rex Server did not become available after starting.");
     Server.ConnectFromSettings(endpoint);
-    return "Server restarted.";
+    return new(true, "Server restarted.");
   }
 
   string T(string source) => Server.T(source);
@@ -403,8 +410,8 @@ public sealed class MainViewModel : ObservableObject
     }
     try
     {
-      string result = await action();
-      ToastCenter.Show(ToastKind.Info, T("Server"), T(result));
+      var result = await action();
+      ToastCenter.Show(result.Ok ? ToastKind.Info : ToastKind.Error, T("Server"), T(result.Message));
     }
     catch (Exception ex)
     {

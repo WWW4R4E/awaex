@@ -60,8 +60,10 @@ public sealed class TrayService : IDisposable
     lock (Sync)
     {
       // A different platform object means the previous service came from a discarded host
-      // (e.g. headless tests); release it so the tray icon never belongs to a stale backend.
-      if (_current is { _disposed: false } && !ReferenceEquals(_current._platform, platform))
+      // (e.g. headless tests); in the desktop app each window can expose its own PlatformServices
+      // wrapper, so keep the process-wide tray and register the new window instead of replacing it.
+      if (_current is { _disposed: false } && !ReferenceEquals(_current._platform, platform) &&
+          Application.Current?.Lifetime is null)
         _current.Dispose();
 
       if (_current is { _disposed: false })
