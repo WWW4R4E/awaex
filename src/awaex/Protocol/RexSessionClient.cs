@@ -1234,7 +1234,13 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
       do
       {
         Interlocked.Exchange(ref _refreshPending, 0);
-        await ReadViewAndRebindAsync(ct).ConfigureAwait(false);
+        // 仅当配置选择 New Session 时才自动补建标签，其余策略保留空 session。
+        if (!await ReadViewAndRebindAsync(ct).ConfigureAwait(false) &&
+            ShouldAutoCreateWindow() && Volatile.Read(ref _sessionId) is { } sid)
+        {
+          if (await EnsureWindowAsync(sid, ct).ConfigureAwait(false))
+            await ReadViewAndRebindAsync(ct, force: true).ConfigureAwait(false);
+        }
       } while (Volatile.Read(ref _refreshPending) != 0 && !ct.IsCancellationRequested);
     }
     catch
@@ -1434,13 +1440,19 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
   private long _lastEnsureTicks;
   private string? _lastEnsureSid;
 
-  // 重读 session.view，并在聚焦块变化时重启数据流；会话无窗口时只补建一个标签页，
-  // 避免 shell 在后台运行却没有可见标签页。
+  // 重读 session.view，并在聚焦块变化时重启数据流；空 session 是否自动补建由关闭最后一个标签的设置决定。
   private async Task<bool> RefreshViewAndRebindAsync(CancellationToken ct, bool force = false)
+    => await RefreshViewAndRebindAsync(ct, force,
+      allowAutoCreateWindow: ShouldAutoCreateWindow()).ConfigureAwait(false);
+
+  static bool ShouldAutoCreateWindow()
+    => SettingsStore.GetString("interface.closing_last_tab") == "New Session";
+
+  private async Task<bool> RefreshViewAndRebindAsync(CancellationToken ct, bool force, bool allowAutoCreateWindow)
   {
     if (await ReadViewAndRebindAsync(ct, force).ConfigureAwait(false)) return true;
     var sid = Volatile.Read(ref _sessionId);
-    if (sid is null) return false;
+    if (sid is null || !allowAutoCreateWindow) return false;
     if (!await EnsureWindowAsync(sid, ct).ConfigureAwait(false)) return false;
     return await ReadViewAndRebindAsync(ct, force: true).ConfigureAwait(false);
   }
@@ -1552,7 +1564,9 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
         ReportState(""); // control + data are connected again
         return;
       }
-      ReportState("没有可用的终端块");
+      // 空 session 是用户选择的正常状态，不报成缺块错误。
+      if (!ShouldAutoCreateWindow()) ReportState("");
+      else ReportState("没有可用的终端块");
     }
     catch { ReportState("terminal block closed"); }
   }
@@ -1651,7 +1665,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
     catch { return null; }
   }
 
-  public async Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, CancellationToken ct = default)
+  public async Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, bool keepUndo = true, CancellationToken ct = default)
   {
     ThrowIfDisposed();
     var sid = RequireSession();
@@ -1661,12 +1675,13 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
       {
         ["session_id"] = sid,
         ["window_id"] = windowId,
-        ["undoable_for_secs"] = CommonSettings.ResolveUndoCloseSeconds(),
+        ["undoable_for_secs"] = keepUndo ? CommonSettings.ResolveUndoCloseSeconds() : 0,
       }, ct).ConfigureAwait(false);
 
       if (!destroyEmptySession)
       {
-        await RefreshViewAndRebindAsync(ct).ConfigureAwait(false);
+        // 保留空 session：刷新视图但不自动补建标签页，让上层显示 Empty Session 页面。
+        await RefreshViewAndRebindAsync(ct, force: true, allowAutoCreateWindow: false).ConfigureAwait(false);
         return;
       }
 

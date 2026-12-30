@@ -1,0 +1,24 @@
+@* 空 session（无标签）时的主内容占位页。 *@
+
+@namespace awaex.Views.Workspace
+
+<div class="absolute inset-[0] z-[20] flex flex-col items-center justify-center gap-3 bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent">
+    <Icon Document="@SettingsIcons.Terminal" Size="2rem" />
+    <text class="text-sm font-medium">@T("Empty Session")</text>
+    <text class="max-w-80 text-center text-xs text-muted-foreground">@T("This session has no tabs.")</text>
+    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnNewTab">
+        <Icon Document="@LucideIcons.Plus" Size="1rem" />
+        <text>@T("New Tab")</text>
+    </Button>
+</div>
+
+@code {
+    public Action? OnNewTab { get; set; }
+    [State] string _language = LanguageService.Current;
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source, Language);
+    }
+}

@@ -78,7 +78,6 @@ public sealed class HostConnection : IAsyncDisposable
       bool isCurrent = string.Equals(s.Id, currentId, StringComparison.Ordinal);
       // 活动会话的窗口来自 session.view，不在 session.list 里，需要合并进本设备的缓存。
       var rows = isCurrent && activeWindows is { Count: > 0 } ? activeWindows : s.Windows ?? [];
-      if (rows.Count == 0 && s.Windows is not null) continue;
       // 每个会话的活动窗口由 RexSessionEntryInfo 维护；活动会话以最新 view 为准。
       var activeWindow = isCurrent ? (View?.ActiveWindowId ?? s.ActiveWindowId) : s.ActiveWindowId;
       groups.Add(new SessionGroup(s.Id, string.IsNullOrEmpty(s.Label) ? s.Id : s.Label, rows, isCurrent, activeWindow));

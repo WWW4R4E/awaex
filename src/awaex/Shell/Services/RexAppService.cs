@@ -443,7 +443,6 @@ public sealed class RexAppService : ObservableObject
       IReadOnlyList<RexWindowInfo> rows = isCurrent && windows.Count > 0
         ? windows
         : s.Windows ?? [];
-      if (rows.Count == 0 && s.Windows is not null) continue;
       groups.Add(new SessionGroup(s.Id, string.IsNullOrEmpty(s.Label) ? s.Id : s.Label, rows, isCurrent,
         isCurrent ? ActiveWindowId : s.ActiveWindowId));
     }

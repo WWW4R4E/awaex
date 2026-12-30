@@ -39,6 +39,7 @@ public static class CommonSettings
 
   // ── CSS 自定义属性（由根元素继承到全树）──
   public const string VarUiScale = "--awaex-ui-scale";
+  public const string TerminalFontStack = "var(--awaex-terminal-font-family, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)";
   public const string VarUiFontFamily = "--awaex-ui-font-family";
   public const string VarUiFontWeight = "--awaex-ui-font-weight";
   public const string VarHexInputFontFamily = "--awaex-hex-input-font-family";
@@ -96,6 +97,15 @@ public static class CommonSettings
     => string.Create(CultureInfo.InvariantCulture,
       $"rgba({(rgb >> 16) & 0xFF}, {(rgb >> 8) & 0xFF}, {rgb & 0xFF}, {alpha:0.###})");
   static string Bool(bool value) => value ? "true" : "false";
+
+  static string TerminalFontStackCss()
+  {
+    const string fallback = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    string family = AppPreferences.Load().FontFamily;
+    if (string.Equals(family, SystemFontCatalog.DefaultFamily, StringComparison.OrdinalIgnoreCase))
+      return fallback;
+    return "\"" + family.Replace("\"", string.Empty) + "\", " + fallback;
+  }
 
   // 优先取界面自定义的 Client Info 标签，未设置则用系统用户名。
   public static string ClientLabel
@@ -220,6 +230,7 @@ public static class CommonSettings
     el.SetStyleOverride("font-size", "calc(16px * var(--awaex-ui-scale, 1))");
     el.SetStyleOverride(VarUiFontFamily, SystemFontCatalog.ResolveUiFontStack(
       SettingsStore.GetString("interface.ui_font_family")));
+    el.SetStyleOverride("--awaex-terminal-font-family", TerminalFontStackCss());
     el.SetStyleOverride(VarHexInputFontFamily, SystemFontCatalog.HexInputFontStack);
     el.SetStyleOverride(VarUiFontWeight, F(Math.Clamp(SettingsStore.GetDouble("interface.ui_font_weight"), 100, 900)));
     el.SetStyleOverride(VarSidebarTextSize, F(Math.Clamp(SettingsStore.GetDouble("interface.sidebar_text_size"), 8, 20)) + "px");
@@ -302,7 +313,11 @@ public static class CommonSettings
     public string SelectionForeground { get; init; } = string.Empty;
     public string SelectionBackground { get; init; } = string.Empty;
     public bool WarnBeforePasting { get; init; }
+    public bool UseComposeInputOnUnsafePaste { get; init; }
     public bool TrimTrailingWhitespaceWhenPasting { get; init; }
+    public double FilesToUploadAtOnce { get; init; }
+    public string SendWith { get; init; } = string.Empty;
+    public bool UseTerminalFont { get; init; }
     public double CharacterSpacing { get; init; }
     public bool Ligatures { get; init; }
     public string FontFeatures { get; init; } = string.Empty;
@@ -366,9 +381,13 @@ public static class CommonSettings
     SelectionForeground = SettingsStore.GetString("terminal.selection_foreground"),
     SelectionBackground = SettingsStore.GetString("terminal.selection_background"),
 
-    // 粘贴
+    // 粘贴与 Compose Input
     WarnBeforePasting = SettingsStore.GetBool("terminal.warn_before_pasting"),
+    UseComposeInputOnUnsafePaste = SettingsStore.GetBool("terminal.use_compose_input_on_unsafe_paste"),
     TrimTrailingWhitespaceWhenPasting = SettingsStore.GetBool("terminal.trim_trailing_whitespace_when_pasting"),
+    FilesToUploadAtOnce = SettingsStore.GetDouble("terminal.files_to_upload_at_once"),
+    SendWith = SettingsStore.GetString("terminal.send_with"),
+    UseTerminalFont = SettingsStore.GetBool("terminal.use_terminal_font"),
 
     // 外观与提示
     UseTransparentTerminalBackground = SettingsStore.GetBool("terminal.use_transparent_terminal_background"),

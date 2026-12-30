@@ -400,6 +400,7 @@
     {
         UseComposeInputOnUnsafePaste = value;
         SettingsStore.SetBool("terminal.use_compose_input_on_unsafe_paste", value);
+        SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
     void SetTrimTrailingWhitespaceWhenPasting(bool value)

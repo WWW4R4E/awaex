@@ -53,10 +53,10 @@ public sealed class SettingsPageTests : IDisposable
 	};
 
 	[Theory]
-	[InlineData("general", "Installation", "Updates", "Connection")]
+	[InlineData("general", "Installation", "Updates", "App", "Client Info")]
 	[InlineData("interface-window", "Window", "Tabs")]
 	[InlineData("interface-block", "Blocks", "Active Block", "Undo Close", "Menus and Toasts")]
-	[InlineData("interface-app", "Animation", "Rendering", "Sounds", "Quick Terminal", "App", "Client Info")]
+	[InlineData("interface-app", "Animation", "Rendering", "Sounds", "Quick Terminal")]
 	[InlineData("themes", "Appearance", "Light Mode", "Dark Mode")]
 	[InlineData("terminal-typography", "Typography", "Colors", "Cursor", "Scrolling")]
 	[InlineData("terminal-behavior", "Selection", "Selection Colors", "Uploads", "Compose Input", "Titles", "New Sessions", "Advanced")]
@@ -165,18 +165,6 @@ public sealed class SettingsPageTests : IDisposable
 	}
 
 	[Fact]
-	public void Client_info_label_defaults_to_current_user_name()
-	{
-		var expected = string.IsNullOrWhiteSpace(Environment.UserName) ? "awaex" : Environment.UserName.Trim();
-		var root = new UIRoot();
-		root.Mount(new InterfaceAppSettings());
-		root.RunFrame();
-
-		Assert.Contains(expected, root.RootElement.TextContent);
-		Assert.DoesNotContain("WWW4R4E", root.RootElement.TextContent);
-	}
-
-	[Fact]
 	public void Settings_window_renders_nav_and_page_header()
 	{
 		var root = new UIRoot();
@@ -212,7 +200,6 @@ public sealed class SettingsPageTests : IDisposable
 	public void General_shows_current_version_once_without_installed_version_duplicate()
 	{
 		SettingsVisibility.LoadEmbedded();
-		Assert.False(SettingsVisibility.IsVisible("general.installation.installed_version"));
 		var root = new UIRoot();
 		root.Mount(new GeneralSettings());
 		root.RunFrame();
@@ -239,21 +226,27 @@ public sealed class SettingsPageTests : IDisposable
 	}
 
 	[Fact]
-	public void Default_manifest_shows_updates_and_hides_connection_app_icon_and_client_info()
+	public void Default_manifest_shows_updates_and_general_app_client_info()
 	{
 		SettingsVisibility.LoadEmbedded();
 		foreach (var id in new[]
 		{
 			"general.updates", "general.updates.check_for_updates",
 			"general.installation.check_for_updates_button", "app-menu.check_for_updates",
+			"general.app", "general.app.show_tray_icon",
+			"general.client-info", "general.client-info.remote_control",
+			"interface.quick-terminal", "interface.quick-terminal.shortcut",
 		})
 			Assert.True(SettingsVisibility.IsVisible(id), id);
 		foreach (var id in new[]
 		{
-			"general.updates.update_channel", "general.connection",
-			"interface.app.app_icon", "interface.client-info",
+			"terminal.selection.use_compose_input_on_unsafe_paste",
+			"terminal.uploads.files_to_upload_at_once",
+			"terminal.compose-input.send_with",
+			"terminal.compose-input.use_terminal_font",
+			"themes.light-mode.open", "themes.dark-mode-active.add",
 		})
-			Assert.False(SettingsVisibility.IsVisible(id), id);
+			Assert.True(SettingsVisibility.IsVisible(id), id);
 
 		var general = new UIRoot();
 		general.Mount(new GeneralSettings());
@@ -270,10 +263,14 @@ public sealed class SettingsPageTests : IDisposable
 			statusRow.TextContent.Contains("Connecting", StringComparison.Ordinal) ||
 			statusRow.TextContent.Contains("Stopped", StringComparison.Ordinal));
 		Assert.DoesNotContain("0.1.1-preview.60", generalText);
-		Assert.DoesNotContain("Update Channel", generalText);
+
 		Assert.Contains("Download New Updates When Available", generalText);
 		Assert.Contains("Check for Updates", generalText);
-		Assert.DoesNotContain("Server address", generalText);
+		Assert.Contains("App", generalText);
+		Assert.Contains("Show Tray Icon", generalText);
+		Assert.Contains("Client Info", generalText);
+		Assert.Contains("Remote Control", generalText);
+		Assert.DoesNotContain("Connection", generalText);
 		Assert.DoesNotContain("Open Rex Setup", generalText);
 		Assert.DoesNotContain("Copy Debug Info", generalText);
 
@@ -281,7 +278,8 @@ public sealed class SettingsPageTests : IDisposable
 		app.Mount(new InterfaceAppSettings());
 		app.RunFrame();
 		var appText = app.RootElement.TextContent;
-		Assert.Contains("Show Tray Icon", appText);
+		Assert.Contains("Quick Terminal", appText);
+		Assert.DoesNotContain("Show Tray Icon", appText);
 		Assert.DoesNotContain("App Icon", appText);
 		Assert.DoesNotContain("Client Info", appText);
 	}

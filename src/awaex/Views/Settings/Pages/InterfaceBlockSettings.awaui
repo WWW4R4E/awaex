@@ -184,12 +184,6 @@
     @if (SettingsVisibility.IsVisible("interface.menus-and-toasts"))
     {
         <SettingsSection Title="@T("Menus and Toasts")">
-            @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.use_native_context_menus"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.menus-and-toasts.use_native_context_menus")" data-setting-id="interface.menus-and-toasts.use_native_context_menus">
-                    <Switch Checked="@UseNativeContextMenus" CheckedChanged="SetUseNativeContextMenus" />
-                </SettingsRow>
-            }
             @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.show_copy_paste_toasts"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.menus-and-toasts.show_copy_paste_toasts")" data-setting-id="interface.menus-and-toasts.show_copy_paste_toasts">
@@ -226,7 +220,6 @@
 
     [State] string _undoCloseTimeLimit = SettingsStore.GetString("interface.undo_close_time_limit");
 
-    [State] bool _useNativeContextMenus = SettingsStore.GetBool("interface.use_native_context_menus");
     [State] bool _showCopyPasteToasts = SettingsStore.GetBool("interface.show_copy_paste_toasts");
     [State] bool _showKeySequenceHints = SettingsStore.GetBool("interface.show_key_sequence_hints");
 
@@ -322,11 +315,6 @@
         SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
-    void SetUseNativeContextMenus(bool value)
-    {
-        UseNativeContextMenus = value;
-        SettingsStore.SetBool("interface.use_native_context_menus", value);
-    }
     void SetShowCopyPasteToasts(bool value)
     {
         ShowCopyPasteToasts = value;
@@ -359,7 +347,6 @@
         SettingWriters.RegisterDouble("interface.active-block.highlight_opacity", SetHighlightOpacity);
         SettingWriters.RegisterString("interface.active-block.animate_active_block_highlight", SetAnimateActiveBlockHighlight);
         SettingWriters.RegisterString("interface.undo-close.undo_close_time_limit", SetUndoCloseTimeLimit);
-        SettingWriters.RegisterBool("interface.menus-and-toasts.use_native_context_menus", SetUseNativeContextMenus);
         SettingWriters.RegisterBool("interface.menus-and-toasts.show_copy_paste_toasts", SetShowCopyPasteToasts);
         SettingWriters.RegisterBool("interface.menus-and-toasts.show_key_sequence_hints", SetShowKeySequenceHints);
     }

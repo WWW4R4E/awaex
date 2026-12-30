@@ -127,8 +127,9 @@
                             <SelectValue Placeholder="@T("Closing last tab")" />
                         </SelectTrigger>
                         <SelectContent>
+                            <SelectItem Value="Keep Session">@T("Keep Session")</SelectItem>
                             <SelectItem Value="New Session">@T("New Session")</SelectItem>
-                            <SelectItem Value="Close Window">@T("Close Window")</SelectItem>
+                            <SelectItem Value="Close Session">@T("Close Session")</SelectItem>
                         </SelectContent>
                     </Select>
                 </SettingsRow>
@@ -389,7 +390,7 @@
         SettingsBridge.ApplyCommon?.Invoke();
     }
     static string NormalizeClosingLastTab(string value) =>
-        value is "Close Session" or "Keep Open" ? "New Session" : value;
+        value is "Close Session" or "New Session" ? value : "Keep Session";
 
     void SetClosingLastTab(string value)
     {

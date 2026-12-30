@@ -250,8 +250,8 @@ public interface IRexSessionClient : IAsyncDisposable
   // shellPath 为 null 时使用默认 shell。
   Task<string?> NewWindowAsync(string? shellPath, CancellationToken ct = default) => NewWindowAsync(ct);
 
-  // undoable 为 true 时保留 block 供 client.undo_close 恢复。
-  Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, CancellationToken ct = default);
+  // destroyEmptySession 决定关掉最后标签后是否销毁空 session；keepUndo 关闭最后标签时保留撤销期。
+  Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, bool keepUndo = true, CancellationToken ct = default);
 
   Task NewSplitAsync(string direction, CancellationToken ct = default);
 

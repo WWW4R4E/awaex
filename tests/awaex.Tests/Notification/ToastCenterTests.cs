@@ -395,7 +395,7 @@ public sealed class ToastCenterTests
 	}
 
 	[Fact]
-	public void NotificationsSettings_embedded_visibility_hides_legacy_awaex_rows()
+	public void NotificationsSettings_embedded_visibility_shows_legacy_awaex_rows()
 	{
 		SettingsVisibility.LoadEmbedded();
 		var root = new UIRoot();
@@ -406,7 +406,7 @@ public sealed class ToastCenterTests
 		Assert.Contains("Terminal Bell", text);
 		Assert.Contains("Program Status", text);
 		Assert.Contains("System Notifications", text);
-		Assert.DoesNotContain("Enable notifications", text);
+		Assert.Contains("Enable notifications", text);
 		Assert.DoesNotContain("Toast position", text);
 		Assert.DoesNotContain("Events", text);
 		Assert.DoesNotContain("Delivery", text);

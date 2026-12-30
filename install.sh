@@ -57,7 +57,10 @@ uninstall() {
       echo "Removed awaex Linux installation."
       ;;
     Darwin)
-      rm -rf "$(macos_app_dir)" "$BIN_DIR/awaex"
+      for d in /Applications/awaex.app "$HOME/Applications/awaex.app"; do
+        [ -e "$d" ] && rm -rf "$d"
+      done
+      rm -f "$BIN_DIR/awaex"
       echo "Removed awaex macOS installation."
       ;;
     *) echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
@@ -83,20 +86,24 @@ case "$OS:$machine" in
 esac
 
 case "$OS" in
-  Linux) command -v tar >/dev/null 2>&1 || { echo "Missing required command: tar" >&2; exit 1; } ;;
-  macos) command -v unzip >/dev/null 2>&1 || { echo "Missing required command: unzip" >&2; exit 1; } ;;
+  linux)  command -v tar   >/dev/null 2>&1 || { echo "Missing required command: tar" >&2; exit 1; } ;;
+  macos)  command -v unzip >/dev/null 2>&1 || { echo "Missing required command: unzip" >&2; exit 1; } ;;
 esac
 
 API="https://api.github.com/repos/$REPO/releases/$( [ -n "$TAG" ] && echo "tags/$TAG" || echo 'latest' )"
 echo "Querying GitHub release: $API"
 JSON="$(curl -fsSL -H 'Accept: application/vnd.github+json' -H 'User-Agent: awaex-installer' "$API")"
-# GitHub API returns compact single-line JSON; split on commas so sed sees one field per line.
-JSON_LINES="$(printf '%s\n' "$JSON" | tr ',' '\n')"
-TAG="$(printf '%s\n' "$JSON_LINES" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+
+TAG="$(printf '%s' "$JSON" \
+  | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' \
+  | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/')"
 [ -n "$TAG" ] || { echo "Failed to resolve release tag" >&2; exit 1; }
 
 ASSET_NAME="awaex-${TAG#v}-$ASSET_SUFFIX"
-ASSET_URL="$(printf '%s\n' "$JSON_LINES" | sed -n 's/.*"browser_download_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | grep -F "/$ASSET_NAME" | head -n 1)"
+ASSET_URL="$(printf '%s' "$JSON" \
+  | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*"' \
+  | sed 's/.*"\(https[^"]*\)"$/\1/' \
+  | grep -F "/$ASSET_NAME" | head -n 1)"
 [ -n "$ASSET_URL" ] || { echo "Release $TAG does not contain $ASSET_NAME" >&2; exit 1; }
 
 TMP="$(mktemp -d)"
@@ -111,7 +118,7 @@ verify_sha256() {
     echo 'Warning: SHA256SUMS.txt unavailable, skipping checksum verification.' >&2
     return 0
   fi
-  expected="$(awk -v n="$name" '$2 == n {print $1; exit}' "$sums")"
+  expected="$(awk -v n="$name" '{f=$2; sub(/^\*/, "", f); if (f==n) {print $1; exit}}' "$sums")"
   [ -n "$expected" ] || { echo "Warning: no SHA256 entry for $name" >&2; return 0; }
   if command -v sha256sum >/dev/null 2>&1; then
     actual="$(sha256sum "$file" | awk '{print $1}')"
@@ -129,7 +136,7 @@ verify_sha256 "$PKG" "$ASSET_NAME"
 mkdir -p "$BIN_DIR"
 
 case "$OS" in
-  Linux)
+  linux)
     linux_paths
     mkdir -p "$TMP/extract"
     tar -xzf "$PKG" -C "$TMP/extract"
@@ -139,7 +146,7 @@ case "$OS" in
 
     cat > "$BIN_DIR/awaex" <<EOF
 #!/bin/sh
-export LD_LIBRARY_PATH="$LIB_DIR"\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}
+export LD_LIBRARY_PATH="\$LD_LIBRARY_PATH:$LIB_DIR"
 exec "$LIB_DIR/awaex.Desktop" "\$@"
 EOF
     chmod +x "$BIN_DIR/awaex"
@@ -166,11 +173,15 @@ EOF
     echo "Desktop entry: $APP_DIR/awaex.desktop"
     ;;
 
-  macOS)
+  macos)
     unzip -q "$PKG" -d "$TMP/extract"
     APP_DEST="$(macos_app_dir)"
     rm -rf "$APP_DEST"
     mkdir -p "$(dirname "$APP_DEST")"
+    if [ ! -d "$TMP/extract/awaex.app" ]; then
+      echo "Expected awaex.app in archive but not found" >&2
+      exit 1
+    fi
     mv "$TMP/extract/awaex.app" "$APP_DEST"
     # Release .app is ad-hoc signed; drop quarantine so Gatekeeper does not block it.
     xattr -dr com.apple.quarantine "$APP_DEST" 2>/dev/null || true

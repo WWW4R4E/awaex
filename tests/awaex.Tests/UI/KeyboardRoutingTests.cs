@@ -83,7 +83,7 @@ public sealed class KeyboardRoutingTests
 			NewWindowCalls++;
 			return Task.FromResult<string?>("window:test");
 		}
-		public Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, CancellationToken ct = default) => Task.CompletedTask;
+		public Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, bool keepUndo = true, CancellationToken ct = default) => Task.CompletedTask;
 		public Task NewSplitAsync(string direction, CancellationToken ct = default)
 		{
 			SplitCalls++;

@@ -1,6 +1,7 @@
 @* 面板底部的多行粘贴/草稿缓存区：可编辑、可追加、可选文件附件、发送后写入终端。 *@
 
 @namespace awaex.Views.Workspace
+@using System.Linq
 @using awaex.I18n
 
 <div id="awaex-compose-root" class="awaex-block-compose @PopupSurface.SurfaceClass flex flex-col rounded-xl overflow-hidden [&_:focus]:border-none! [&_:focus]:shadow-none! [&_:focus]:outline-none! [&_:focus-within]:border-none! [&_:focus-within]:shadow-none! [&_:focus-within]:outline-none! [&_:focus-visible]:border-none! [&_:focus-visible]:shadow-none! [&_:focus-visible]:outline-none! [&_.awaex-paste-editor]:border-none! [&_.awaex-paste-editor]:shadow-none! [&_.awaex-paste-editor]:outline-none! [&_.awaex-paste-scroll]:border-none! [&_.awaex-paste-scroll]:shadow-none! [&_.awaex-paste-scroll]:outline-none!" @onpointerdown="PopupSurface.StopClick" @onclick="PopupSurface.StopClick">
@@ -26,7 +27,7 @@
         </div>
     }
     <div class="h-45 max-h-[45vh] w-full [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklab,var(--color-overlay)_55%,transparent)_transparent] overflow-x-auto overflow-y-scroll awaex-paste-scroll">
-        <InputGroupTextarea Value="@Text" ValueChanged="OnTextChanged" Class="h-auto w-full overflow-visible rounded-none bg-transparent font-mono text-xs wrap-anywhere whitespace-pre-wrap awaex-paste-editor" style="@($"min-height:{EditorHeight}px;")" aria-label="@T("Paste multi-line text")" />
+        <InputGroupTextarea Value="@Text" ValueChanged="OnTextChanged" Class="@($"h-auto w-full overflow-visible rounded-none bg-transparent text-xs wrap-anywhere whitespace-pre-wrap awaex-paste-editor {EditorFontClass}")" style="@($"min-height:{EditorHeight}px;{EditorFontStyle}")" aria-label="@T("Paste multi-line text")" />
     </div>
     <div class="flex min-h-11 w-full items-center justify-between px-3 py-1.5">
         <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.IconXs" Class="h-7.5 w-7.5 rounded-lg" @onclick="OnAttachClick" title="@T("Attach files")" aria-label="@T("Attach files")">
@@ -49,9 +50,40 @@
     public string Text { get; set; } = string.Empty;
     public double BlockWidth { get; set; } = 600;
     public IReadOnlyList<ComposeAttachment> Attachments { get; set; } = [];
+    public string SendWith { get; set; } = "Ctrl+Enter";
+    public bool UseTerminalFont { get; set; }
+    public int MaxFilesAtOnce { get; set; } = 4;
     public Action<string>? OnTextChanged { get; set; }
     public Action<IReadOnlyList<ComposeAttachment>>? OnAttachmentsChanged { get; set; }
     public Func<string, Task>? OnSend { get; set; }
+    [State] string _language = LanguageService.Current;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.Input.PreviewKeyDown += OnPreviewKeyDown;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.Input.PreviewKeyDown -= OnPreviewKeyDown;
+        base.OnUnmount();
+    }
+
+    void OnPreviewKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey is not (PhysicalKey.Enter or PhysicalKey.NumpadEnter)) return;
+        string chord = CommandCatalog.ChordOf(e.PhysicalKey, e.Key, e.Modifiers);
+        if (!string.Equals(chord, SendWith, StringComparison.OrdinalIgnoreCase)) return;
+        e.PreventDefault();
+        e.StopPropagation();
+        OnSendClick();
+    }
+
+    string EditorFontClass => UseTerminalFont ? "font-mono" : string.Empty;
+    string EditorFontStyle => UseTerminalFont
+      ? $"font-family: {CommonSettings.TerminalFontStack};"
+      : string.Empty;
 
     string T(string source) => LanguageService.Translate(source);
 
@@ -101,7 +133,7 @@
         if (!result.IsOk || result.Value is null) return;
 
         var added = new List<ComposeAttachment>();
-        foreach (var file in result.Value)
+        foreach (var file in result.Value.Take(Math.Max(1, MaxFilesAtOnce)))
         {
             string path = file.Path ?? file.Name ?? string.Empty;
             string name = file.Name ?? path;

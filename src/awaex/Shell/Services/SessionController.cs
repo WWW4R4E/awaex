@@ -373,8 +373,8 @@ public sealed class SessionController : IDisposable
   public Task<string?> NewWindowAsync(string? shellPath, CancellationToken ct = default) =>
     SafeClientCall(c => c.NewWindowAsync(shellPath, ct), (string?)null);
 
-  public Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, CancellationToken ct = default) =>
-    SafeClientCall(c => c.CloseWindowAsync(windowId, destroyEmptySession, ct));
+  public Task CloseWindowAsync(string windowId, bool destroyEmptySession = true, bool keepUndo = true, CancellationToken ct = default) =>
+    SafeClientCall(c => c.CloseWindowAsync(windowId, destroyEmptySession, keepUndo, ct));
 
   public Task NewSplitAsync(string direction, CancellationToken ct = default) =>
     SafeClientCall(c => c.NewSplitAsync(direction, ct));

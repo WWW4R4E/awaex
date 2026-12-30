@@ -179,27 +179,39 @@ public sealed class HostViewModel : ObservableObject
     _server.FollowOfficialTab(windowId);
   }
 
-  // 只有最后一个会话的最后一个窗口才应用关窗策略；多窗口/多会话时只关当前标签。
+  // 关掉某个 session 内最后一个标签时按设置决定保留空 session 还是关闭 session。
   public async Task CloseWindowAsync(string id)
   {
     if (id.Length == 0) return;
     var controller = _server.Controller;
     if (controller is null) return;
-    bool lastSessionAndPanel = _server.Windows.Count <= 1 && _server.Sessions.Count <= 1;
-    if (!lastSessionAndPanel)
+
+    string sid = FindSessionForWindow(id);
+    var group = sid.Length == 0 ? null : _server.BuildSessionGroups().FirstOrDefault(g => g.Id == sid);
+    int windowCount = group?.Windows.Count ?? _server.Windows.Count;
+    if (sid.Length == 0 || windowCount > 1)
     {
       await controller.CloseWindowAsync(id);
       return;
     }
+
     string behavior = SettingsStore.GetString("interface.closing_last_tab");
-    await controller.CloseWindowAsync(id, destroyEmptySession: true);
-    if (behavior == "Close Window")
+    if (behavior == "Keep Session")
     {
-      _server.GetHostWindow()?.Close();
+      // 最后一个标签关掉后立即进入空 session，不保留撤销期也不自动补建标签。
+      await controller.CloseWindowAsync(id, destroyEmptySession: false, keepUndo: false);
       return;
     }
-    if (await controller.ListSessionsAsync() is not { Count: 0 }) return;
-    await controller.CreateSessionAsync();
+    if (behavior == "New Session")
+    {
+      await controller.CloseWindowAsync(id, destroyEmptySession: true, keepUndo: false);
+      if (await controller.ListSessionsAsync() is { Count: 0 })
+        await controller.CreateSessionAsync();
+      return;
+    }
+    await controller.CloseSessionAsync(sid);
+    if (await controller.ListSessionsAsync() is { Count: 0 })
+      _server.GetHostWindow()?.Close();
   }
 
   public async Task CloseCurrentSessionAsync()
@@ -209,13 +221,16 @@ public sealed class HostViewModel : ObservableObject
     string sid = _server.CurrentSessionId;
     if (sid.Length == 0) return;
     await controller.CloseSessionAsync(sid);
-    if (await controller.ListSessionsAsync() is not { Count: 0 }) return;
-    if (SettingsStore.GetString("interface.closing_last_tab") == "Close Window")
-    {
+    if (await controller.ListSessionsAsync() is { Count: 0 })
       _server.GetHostWindow()?.Close();
-      return;
-    }
-    await controller.CreateSessionAsync();
+  }
+
+  string FindSessionForWindow(string windowId)
+  {
+    foreach (var group in _server.BuildSessionGroups())
+      foreach (var w in group.Windows)
+        if (string.Equals(w.Id, windowId, StringComparison.Ordinal)) return group.Id;
+    return string.Empty;
   }
 
   public async Task CloseOtherSessionsAsync()

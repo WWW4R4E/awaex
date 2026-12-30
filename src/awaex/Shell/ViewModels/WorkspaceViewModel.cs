@@ -476,6 +476,14 @@ public sealed class WorkspaceViewModel : ObservableObject
     ShowCopyPasteToast("Pasted");
   }
 
+  // 控制字符或 OSC 序列直接粘进终端可能误触发命令/标题改写，先放进 Compose Input 检查。
+  static bool IsUnsafePaste(string text)
+  {
+    foreach (char c in text)
+      if (c < 0x20 && c is not ('\n' or '\r' or '\t')) return true;
+    return text.Contains('\x1b');
+  }
+
   public async Task PasteFromClipboardAsync(string? blockId = null)
   {
     try
@@ -493,7 +501,9 @@ public sealed class WorkspaceViewModel : ObservableObject
         OpenCompose(target, text);
         return;
       }
-      if (options.WarnBeforePasting && (text.Contains('\n') || text.Contains('\r')))
+      bool unsafePaste = IsUnsafePaste(text);
+      if ((options.WarnBeforePasting && (text.Contains('\n') || text.Contains('\r'))) ||
+          (options.UseComposeInputOnUnsafePaste && unsafePaste))
       {
         OpenCompose(target, text);
         return;

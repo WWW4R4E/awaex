@@ -39,21 +39,6 @@
                 {
                     <SettingsHint>@StartAtLoginHint</SettingsHint>
                 }
-                @if (SettingsVisibility.IsVisible("general.installation.open_setup") ||
-                     SettingsVisibility.IsVisible("general.installation.copy_debug_info"))
-                {
-                    <SettingsActions>
-                        @if (SettingsVisibility.IsVisible("general.installation.open_setup"))
-                        {
-                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnOpenSetup">@T("Open Rex Setup…")</Button>
-                        }
-                        @if (SettingsVisibility.IsVisible("general.installation.copy_debug_info"))
-                        {
-                            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCopyDebugInfo">@T("Copy Debug Info")</Button>
-                        }
-                    </SettingsActions>
-                    <SettingsHint>@LastAction</SettingsHint>
-                }
             </Footer>
         </SettingsSection>
     }
@@ -107,34 +92,35 @@
             </Footer>
         </SettingsSection>
     }
-    @if (SettingsVisibility.IsVisible("general.connection"))
+    @if (SettingsVisibility.IsVisible("general.app"))
     {
-        <SettingsSection Title="@T("Connection")">
-            @if (SettingsVisibility.IsVisible("general.connection.dark_theme"))
+        <SettingsSection Title="@T("App")">
+            @if (SettingsVisibility.IsVisible("general.app.show_tray_icon"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("general.connection.dark_theme")" data-setting-id="general.connection.dark_theme">
-                    <Switch Checked="@Dark" CheckedChanged="OnDarkChanged" />
+                <SettingsRow Label="@SettingsLabels.Label("general.app.show_tray_icon")" data-setting-id="general.app.show_tray_icon">
+                    <Switch Checked="@ShowTrayIcon" CheckedChanged="SetShowTrayIcon" />
                 </SettingsRow>
             }
-            @if (SettingsVisibility.IsVisible("general.connection.server_address"))
+            @if (SettingsVisibility.IsVisible("general.app.restore_window_position"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("general.connection.server_address")" data-setting-id="general.connection.server_address">
-                    <Input Value="@Endpoint" ValueChanged="OnEndpointChanged" Placeholder="@RexLocalEndpoint.Placeholder" Class="w-47.5 font-mono text-xs awaex-set-select" />
-                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OnConnectClick">@T("连接 / 重连")</Button>
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="OnUseLocalDefault">@T("本机默认")</Button>
+                <SettingsRow Label="@SettingsLabels.Label("general.app.restore_window_position")" data-setting-id="general.app.restore_window_position">
+                    <Switch Checked="@RestoreWindowPosition" CheckedChanged="SetRestoreWindowPosition" />
                 </SettingsRow>
             }
-            <Footer>
-                <SettingsHint>@ConnectionStatus</SettingsHint>
-            </Footer>
+            @if (SettingsVisibility.IsVisible("general.app.minimize_to_tray_on_quit"))
+            {
+                <SettingsRow Label="@SettingsLabels.Label("general.app.minimize_to_tray_on_quit")" data-setting-id="general.app.minimize_to_tray_on_quit">
+                    <Switch Checked="@MinimizeToTrayOnQuit" CheckedChanged="SetMinimizeToTrayOnQuit" />
+                </SettingsRow>
+            }
         </SettingsSection>
     }
     @if (SettingsVisibility.IsVisible("general.client-info"))
     {
         <SettingsSection Title="@T("Client Info")">
-            @if (SettingsVisibility.IsVisible("general.client-info.official_tab_follow"))
+            @if (SettingsVisibility.IsVisible("general.client-info.remote_control"))
             {
-                <SettingsRow Label="@SettingsLabels.Label("general.client-info.official_tab_follow")" data-setting-id="general.client-info.official_tab_follow">
+                <SettingsRow Label="@SettingsLabels.Label("general.client-info.remote_control")" data-setting-id="general.client-info.remote_control">
                     <Select Value="@OfficialTabFollow" ValueChanged="SetOfficialTabFollow">
                         <SelectTrigger Class="w-47.5 awaex-set-select">
                             <SelectValue Placeholder="@T("Follow Both")" />
@@ -160,13 +146,13 @@
     [State] string _checkForUpdates = SettingsStore.GetString("general.check_for_updates");
     [State] bool _downloadUpdates = SettingsStore.GetBool("general.download_updates");
     [State] bool _autoInstallUpdates = SettingsStore.GetBool("general.auto_install_updates");
-    [State] string _lastAction = string.Empty;
+    [State] bool _showTrayIcon = SettingsStore.GetBool(TrayService.ShowTrayIconKey);
+    [State] bool _restoreWindowPosition = SettingsStore.GetBool("interface.restore_window_position");
+    [State] bool _minimizeToTrayOnQuit = SettingsStore.GetBool(TrayService.MinimizeToTrayOnQuitKey);
     [State] bool _updateAvailable = UpdateService.HasUpdate;
     [State] string _updateResult = string.Empty;
     [State] bool _rexUpdateAvailable = RexRuntimeUpdateService.HasUpdate;
 
-    [State] bool _dark = true;
-    [State] string _endpoint = AppPreferences.DefaultEndpoint;
     [State] string _officialTabFollow = NormalizeTabFollow(SettingsStore.GetString(OfficialTabFollowSettings.SettingKey));
 
     static string NormalizeTabFollow(string value) => value.ToLowerInvariant() switch
@@ -175,6 +161,24 @@
             "receive" => "receive",
             _ => "both",
     };
+
+    void SetShowTrayIcon(bool value)
+    {
+        ShowTrayIcon = value;
+        SettingsStore.SetBool(TrayService.ShowTrayIconKey, value);
+        SettingsBridge.ApplyTray?.Invoke();
+    }
+    void SetRestoreWindowPosition(bool value)
+    {
+        RestoreWindowPosition = value;
+        SettingsStore.SetBool("interface.restore_window_position", value);
+    }
+    void SetMinimizeToTrayOnQuit(bool value)
+    {
+        MinimizeToTrayOnQuit = value;
+        SettingsStore.SetBool(TrayService.MinimizeToTrayOnQuitKey, value);
+        SettingsBridge.ApplyTray?.Invoke();
+    }
 
     void SetOfficialTabFollow(string value)
     {
@@ -189,9 +193,10 @@
         SettingWriters.RegisterString("general.updates.check_for_updates", SetCheckForUpdates);
         SettingWriters.RegisterBool("general.updates.download_new_updates_when_available", SetDownloadUpdates);
         SettingWriters.RegisterBool("general.updates.automatically_install_updates", SetAutoInstallUpdates);
-        SettingWriters.RegisterBool("general.connection.dark_theme", OnDarkChanged);
-        SettingWriters.RegisterString("general.connection.server_address", OnEndpointChanged);
-        SettingWriters.RegisterString("general.client-info.official_tab_follow", SetOfficialTabFollow);
+        SettingWriters.RegisterBool("general.app.show_tray_icon", SetShowTrayIcon);
+        SettingWriters.RegisterBool("general.app.restore_window_position", SetRestoreWindowPosition);
+        SettingWriters.RegisterBool("general.app.minimize_to_tray_on_quit", SetMinimizeToTrayOnQuit);
+        SettingWriters.RegisterString("general.client-info.remote_control", SetOfficialTabFollow);
     }
 
     protected override void OnMount()
@@ -203,14 +208,7 @@
         UpdateBridge.Changed += OnUpdateChanged;
         OnUpdateChanged();
         _ = Language;
-        // Platform is only available after mount; load persisted defaults here.
-        var prefs = AppPreferences.Load(Platform);
-        Reactive.Batch(() =>
-        {
-            Location = AppInstallInfo.Location;
-            Dark = prefs.Dark;
-            Endpoint = prefs.Endpoint;
-        });
+        Location = AppInstallInfo.Location;
     }
 
     [Computed] string RexVersionText
@@ -237,18 +235,6 @@
             };
         }
     }
-
-    string ConnectionStatus => SettingsBridge.GetStatusText?.Invoke() ?? string.Empty;
-    void OnDarkChanged(bool dark)
-    {
-        Dark = dark;
-        if (Root is not null) ShadcnTheme.SetDark(Root, dark);
-        SettingsBridge.ApplyDark?.Invoke(dark);
-        SettingsBridge.ApplyCommon?.Invoke();
-    }
-    void OnEndpointChanged(string? value) => Endpoint = value ?? string.Empty;
-    void OnConnectClick() => SettingsBridge.Connect?.Invoke(Reactive.Untrack(() => Endpoint));
-    void OnUseLocalDefault() => Endpoint = RexLocalEndpoint.Resolve();
 
     void SetStartAtLogin(bool value)
     {
@@ -281,20 +267,6 @@
     {
         AutoInstallUpdates = value;
         SettingsStore.SetBool("general.auto_install_updates", value);
-    }
-
-    async void OnOpenSetup()
-    {
-        if (!ServerProcess.IsSupported)
-        {
-            LastAction = T("Server commands are not available on this platform.");
-            return;
-        }
-        LastAction = T("Opening Rex Setup…");
-        var (ok, output) = await ServerProcess.RunAsync("app", 8000);
-        LastAction = ok
-            ? T("Rex Setup opened.")
-            : TFormat("Could not open Rex Setup: {0}", output);
     }
 
     async void OnCheckUpdates()
@@ -377,24 +349,6 @@
         RexUpdateAvailable = RexRuntimeUpdateService.HasUpdate;
     });
 
-    async void OnCopyDebugInfo()
-    {
-        var clipboard = Platform?.Clipboard;
-        if (clipboard is null || !clipboard.IsSupported)
-        {
-            LastAction = T("Clipboard is not available on this platform.");
-            return;
-        }
-        try
-        {
-            await clipboard.SetTextAsync(DeveloperSettings.BuildDebugSummary(Platform));
-            LastAction = T("Debug info copied to clipboard.");
-        }
-        catch (Exception ex)
-        {
-            LastAction = TFormat("Could not copy debug info: {0}", ex.Message);
-        }
-    }
     protected override void OnUnmount()
     {
         LanguageService.Changed -= OnServiceLanguageChanged;

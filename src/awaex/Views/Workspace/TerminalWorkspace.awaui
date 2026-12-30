@@ -34,7 +34,7 @@
                                     @if (ComposeBlockId.Value == p.BlockId)
                                     {
                                         <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-block-compose-host">
-                                            <BlockComposeBox Text="@ComposeText.Value" BlockWidth="@p.Rect.W" Attachments="@ComposeAttachments.Value" OnTextChanged="OnComposeTextChanged" OnAttachmentsChanged="OnComposeAttachmentsChanged" OnSend="VM.Workspace.OnComposeSend" />
+                                            <BlockComposeBox Text="@ComposeText.Value" BlockWidth="@p.Rect.W" Attachments="@ComposeAttachments.Value" SendWith="@TerminalOptions.Value.SendWith" UseTerminalFont="@TerminalOptions.Value.UseTerminalFont" MaxFilesAtOnce="@((int)TerminalOptions.Value.FilesToUploadAtOnce)" OnTextChanged="OnComposeTextChanged" OnAttachmentsChanged="OnComposeAttachmentsChanged" OnSend="VM.Workspace.OnComposeSend" />
                                         </div>
                                     }
                                 </div>
@@ -51,7 +51,7 @@
                                 @if (ComposeBlockId.Value == p.BlockId)
                                 {
                                     <div class="absolute right-2 bottom-2 left-2 z-[8] h-auto w-auto awaex-block-compose-host">
-                                        <BlockComposeBox Text="@ComposeText.Value" BlockWidth="@p.Rect.W" Attachments="@ComposeAttachments.Value" OnTextChanged="OnComposeTextChanged" OnAttachmentsChanged="OnComposeAttachmentsChanged" OnSend="VM.Workspace.OnComposeSend" />
+                                        <BlockComposeBox Text="@ComposeText.Value" BlockWidth="@p.Rect.W" Attachments="@ComposeAttachments.Value" SendWith="@TerminalOptions.Value.SendWith" UseTerminalFont="@TerminalOptions.Value.UseTerminalFont" MaxFilesAtOnce="@((int)TerminalOptions.Value.FilesToUploadAtOnce)" OnTextChanged="OnComposeTextChanged" OnAttachmentsChanged="OnComposeAttachmentsChanged" OnSend="VM.Workspace.OnComposeSend" />
                                     </div>
                                 }
                             }
@@ -64,7 +64,7 @@
                 }
                 else if (CanvasReady.Value)
                 {
-                    <div class="absolute overflow-hidden awaex-terminal-block" style="left:0;top:0;width:100%;height:100%;"></div>
+                    <EmptySessionPage OnNewTab="() => VM.Hosts.NewWindowCommand.Execute(null)" />
                 }
 
                 <div @ref="DragGuideRef" class="pointer-events-none absolute z-[210] hidden bg-ring"></div>

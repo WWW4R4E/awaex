@@ -278,7 +278,6 @@ public static class LocalizedStrings
     ["本机默认"] = "本机默认",
     ["连接 / 重连"] = "连接 / 重连",
     ["深色主题 · Dark theme"] = "深色主题 · Dark theme",
-    ["服务器地址 · Server address"] = "服务器地址 · Server address",
 
     // ── 常规 / 安装 / 更新 / 连接 ──
     ["Installation"] = "安装",
@@ -317,6 +316,8 @@ public static class LocalizedStrings
     ["Hide tab bar when there's only one tab"] = "仅一个标签时隐藏标签栏",
     ["Show Tab Close On Hover"] = "悬停时显示标签关闭按钮",
     ["Closing last tab"] = "关闭最后一个标签时",
+    ["Keep Session"] = "保持会话",
+    ["New Session"] = "新建会话",
     ["Close Session"] = "关闭会话",
     ["Close Window"] = "关闭窗口",
     ["Show tab icons"] = "显示标签图标数量",
@@ -388,12 +389,11 @@ public static class LocalizedStrings
     ["Restore Window Position"] = "恢复窗口位置",
     ["Minimize to Tray on Quit"] = "退出时最小化到托盘",
     ["Client Info"] = "客户端信息",
-    ["Tab Follow with Rex.app"] = "与 Rex.app 同步标签选中",
+    ["Remote Control"] = "与 Rex.app 同步标签选中",
     ["Follow Off"] = "不跟随",
     ["Receive from Rex.app"] = "仅接收 Rex.app 的切换",
     ["Follow Both"] = "双向跟随",
     ["Label"] = "标签",
-    ["Remote Control"] = "远程控制",
 
     // ── 主题 ──
     ["Appearance"] = "外观",
@@ -819,6 +819,8 @@ public static class LocalizedStrings
     ["Tab"] = "标签",
     ["Go to tab…"] = "跳转到标签…",
     ["Current"] = "当前",
+    ["Empty Session"] = "空会话",
+    ["This session has no tabs."] = "此会话中暂无标签。",
     ["No tabs yet"] = "暂无标签",
     ["No tabs match \"{0}\""] = "没有匹配“{0}”的标签",
     ["Block"] = "块",
