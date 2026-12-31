@@ -16,10 +16,9 @@ public static class ConnectHistory
     get
     {
       var raw = SettingsStore.GetString(Key);
-      if (raw.Length == 0) return Array.Empty<string>();
+      if (raw.Length == 0) return [];
       var list = new List<string>(MaxEntries);
-      foreach (var item in raw.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        list.Add(item);
+      list.AddRange(raw.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
       return list;
     }
   }

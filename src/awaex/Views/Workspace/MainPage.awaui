@@ -70,6 +70,7 @@
         base.OnMount();
         _prefs = AppPreferences.Load(Platform);
         SettingsStore.Platform = Platform;
+        QuickTerminalService.Start(Platform, HostWindow);
         VM.Server.PostToUi = PostToUi;
         VM.Server.PostToUiDeferred = PostToUiDeferred;
         VM.Server.GetHostWindow = () => HostWindow;

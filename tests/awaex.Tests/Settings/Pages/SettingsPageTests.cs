@@ -79,6 +79,21 @@ public sealed class SettingsPageTests : IDisposable
 		Assert.NotNull(Find(root.RootElement, e => e.Classes.Contains("awaex-set-row")));
 	}
 
+	[Fact]
+	public void Quick_terminal_shortcut_is_configured_only_in_shortcuts_page()
+	{
+		var shortcutsRoot = new UIRoot();
+		shortcutsRoot.Mount(new ShortcutsSettings());
+		shortcutsRoot.RunFrame();
+		Assert.Contains("Open Quick Terminal", shortcutsRoot.RootElement.TextContent);
+
+		var interfaceRoot = new UIRoot();
+		interfaceRoot.Mount(new InterfaceAppSettings());
+		interfaceRoot.RunFrame();
+		Assert.Null(Find(interfaceRoot.RootElement, e =>
+			string.Equals(e.GetAttribute("data-setting-id"), "interface.quick-terminal.shortcut", StringComparison.Ordinal)));
+	}
+
 	static List<Element> Collect(Element element, Func<Element, bool> predicate)
 	{
 		var list = new List<Element>();
@@ -235,7 +250,7 @@ public sealed class SettingsPageTests : IDisposable
 			"general.installation.check_for_updates_button", "app-menu.check_for_updates",
 			"general.app", "general.app.show_tray_icon",
 			"general.client-info", "general.client-info.remote_control",
-			"interface.quick-terminal", "interface.quick-terminal.shortcut",
+			"interface.quick-terminal",
 		})
 			Assert.True(SettingsVisibility.IsVisible(id), id);
 		foreach (var id in new[]

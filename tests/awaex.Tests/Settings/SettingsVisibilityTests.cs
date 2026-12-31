@@ -42,7 +42,6 @@ public sealed class SettingsVisibilityTests : IDisposable
             """);
 
 		Assert.False(SettingsVisibility.IsVisible("interface.quick-terminal"));
-		Assert.False(SettingsVisibility.IsVisible("interface.quick-terminal.shortcut"));
 		Assert.False(SettingsVisibility.IsVisible("interface.quick-terminal.hide_during_screen_sharing"));
 		Assert.False(SettingsVisibility.IsVisible("interface.window.boomer_mode"));
 		Assert.True(SettingsVisibility.IsVisible("interface.window.ui_scale_factor"));

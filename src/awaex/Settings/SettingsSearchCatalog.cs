@@ -89,7 +89,7 @@ public static class SettingsSearchCatalog
       int cmp = b.Score.CompareTo(a.Score);
       return cmp != 0 ? cmp : a.Index.CompareTo(b.Index);
     });
-    return results.Select(r => r.Entry).ToArray();
+    return [.. results.Select(r => r.Entry)];
   }
 
   static int ScoreToken(SettingSearchEntry e, string language, string token)

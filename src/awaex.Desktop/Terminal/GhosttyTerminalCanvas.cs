@@ -375,7 +375,7 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
       RenderItalic: renderItalic,
       CharacterSpacingPx: (float)Math.Clamp(o.CharacterSpacing, -4.0, 16.0),
       Features: BuildFontFeatures(o.Ligatures, o.FontFeatures),
-      FallbackFamilies: ParseFallbackFamilies(o.FallbackFonts),
+      FallbackFamilies: BuildFallbackFamilies(o.FallbackFonts, o.IconFallbackFont),
       SelectionForeground: selectionForeground,
       SelectionBackground: selectionBackground);
   }
@@ -401,6 +401,18 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
     {
       return [];
     }
+  }
+
+  private static string[] BuildFallbackFamilies(string? fallbackFonts, string? iconFallbackFont)
+  {
+    var families = ParseFallbackFamilies(fallbackFonts);
+    if (string.IsNullOrWhiteSpace(iconFallbackFont) || iconFallbackFont == "Default") return families;
+    foreach (var family in families)
+      if (string.Equals(family, iconFallbackFont, StringComparison.OrdinalIgnoreCase)) return families;
+    var combined = new string[families.Length + 1];
+    Array.Copy(families, combined, families.Length);
+    combined[^1] = iconFallbackFont.Trim();
+    return combined;
   }
 
   // font_features 支持 JSON 数组（如 ["ss01", "+liga", "-calt", "cv02=1"]）或对象（{"ss01": 1}）。

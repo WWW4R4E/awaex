@@ -67,10 +67,10 @@ public static class UiPresentation
     foreach (var w in windows)
     {
       if (w.Id != activeWindowId) continue;
-      string process = (w.Process ?? string.Empty).Trim();
-      string label = process.Length > 0 ? process : WindowPresentation.TitleParts(w).Main;
-      string cwd = WindowPresentation.ShortPath(w.Cwd ?? string.Empty);
-      if (cwd.Length > 0) label += " " + cwd;
+      var title = WindowPresentation.TitleParts(w,
+        SettingsStore.GetBool("terminal.prefer_generated_titles"));
+      string label = title.Main;
+      if (title.Detail.Length > 0) label += " " + title.Detail;
       return badge + label;
     }
     return badge + "awaex";

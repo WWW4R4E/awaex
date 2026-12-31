@@ -371,6 +371,7 @@ public static class LocalizedStrings
     ["Disable All Sounds"] = "禁用所有声音",
     ["Sound Volume"] = "音量",
     ["Quick Terminal"] = "快速终端",
+    ["Open Quick Terminal"] = "打开快速终端",
     ["Shortcut"] = "快捷键",
     ["Host"] = "主机",
     ["This Computer"] = "本机",
@@ -584,8 +585,8 @@ public static class LocalizedStrings
     ["Terminal notifications"] = "终端通知",
     ["Sound"] = "声音",
     ["Toast position"] = "通知气泡位置",
-    ["System notifications use Platform.Notifications where supported. Sound plays the OS notification sound (NotificationRequest.Silent); no bundled WAV."] =
-      "支持的系统会使用 Platform.Notifications 发送系统通知。声音播放系统通知音（NotificationRequest.Silent），不附带 WAV 文件。",
+    ["System notifications use Platform.Notifications where supported. Notification sounds are synthesized and played by the host; no external audio files are required."] =
+      "支持的系统会使用 Platform.Notifications 发送系统通知；提示音由宿主合成并播放，不依赖外部音效文件。",
     ["In-app toasts appear in the chosen screen corner for up to 6 seconds; up to 4 are shown at once."] =
       "应用内气泡在所选屏幕角落显示最多 6 秒，同时最多显示 4 条。",
 

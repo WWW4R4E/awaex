@@ -25,6 +25,8 @@ public sealed class TerminalDividerDragController
   readonly Func<string> _getComposeBlockId;
   readonly Func<CommonSettings.TerminalOptions> _getTerminalOptions;
   readonly Action<double> _applyFontDelta;
+  IDisposable? _smoothScrollTimer;
+  int _smoothScrollRemaining;
 
   DividerRect? _dragDivider;
   double _dragStart;
@@ -165,6 +167,31 @@ public sealed class TerminalDividerDragController
     if (Math.Abs(e.DeltaY) < 0.01f) return;
     double speed = Math.Clamp(options.ScrollSpeedMultiplier, 0.1, 10.0);
     int lines = (int)Math.Sign(e.DeltaY) * Math.Max(1, (int)(Math.Abs(e.DeltaY) * speed / 24f));
-    _controller()?.ScrollBy(lines);
+    if (!options.SmoothScrolling || SettingsStore.GetBool("interface.disable_animations"))
+    {
+      _controller()?.ScrollBy(lines);
+      return;
+    }
+    var clock = _terminalHostRef.Current?.Root?.Clock;
+    if (clock is null)
+    {
+      _controller()?.ScrollBy(lines);
+      return;
+    }
+    _smoothScrollRemaining = Math.Clamp(_smoothScrollRemaining + lines, -80, 80);
+    ScheduleSmoothScroll(clock);
+  }
+
+  void ScheduleSmoothScroll(UIClock clock)
+  {
+    if (_smoothScrollTimer is not null || _smoothScrollRemaining == 0) return;
+    _smoothScrollTimer = clock.Schedule(TimeSpan.FromMilliseconds(12), () =>
+    {
+      _smoothScrollTimer = null;
+      int step = Math.Sign(_smoothScrollRemaining);
+      _smoothScrollRemaining -= step;
+      _controller()?.ScrollBy(step);
+      ScheduleSmoothScroll(clock);
+    });
   }
 }

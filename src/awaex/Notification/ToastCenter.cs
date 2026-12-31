@@ -36,8 +36,8 @@ public static class ToastCenter
 
   public const string PositionSettingKey = "notifications.toast_position";
 
-  static readonly object Gate = new();
-  static readonly List<ToastItem> Queued = new();
+  static readonly Lock Gate = new();
+  static readonly List<ToastItem> Queued = [];
   static readonly Dictionary<string, long> LastShown = new(StringComparer.Ordinal);
   static long _nextId;
 
@@ -50,7 +50,7 @@ public static class ToastCenter
   {
     get
     {
-      lock (Gate) return Queued.ToArray();
+      lock (Gate) return [.. Queued];
     }
   }
 
@@ -65,13 +65,13 @@ public static class ToastCenter
     return key.Length != 0 && SettingsStore.GetBool(key);
   }
 
-  // 项目不打包音频资源，提示音由系统通知在 notifications.system 开启时提供。
+  // 项目不打包音频资源，提示音由宿主合成 WAV 播放。
   public static bool ShouldPlaySystemSound()
     => SettingsStore.GetBool("notifications.enabled")
        && SettingsStore.GetBool("notifications.sound")
        && SettingsStore.GetBool("notifications.system");
 
-  // "None" 静音；否则由宿主 beep 钩子播放指定提示音。
+  // "None" 静音；否则由宿主合成并播放指定提示音。
   public static bool ShouldPlaySystemSound(string? tone)
     => NotificationSettings.ShouldPlaySound(tone);
 
@@ -88,7 +88,7 @@ public static class ToastCenter
   public static ToasterPosition ToPosition(string? value)
   {
     if (string.IsNullOrWhiteSpace(value)) return ToasterPosition.BottomRight;
-    var compact = new string(value!.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+    var compact = new string([.. value!.Where(char.IsLetterOrDigit)]).ToLowerInvariant();
     return compact switch
     {
       "topleft" => ToasterPosition.TopLeft,
@@ -248,7 +248,7 @@ public static class ToastCenter
     foreach (var pair in LastShown)
     {
       if (now >= pair.Value && now - pair.Value >= DedupeWindowMs)
-        (stale ??= new List<string>()).Add(pair.Key);
+        (stale ??= []).Add(pair.Key);
     }
     if (stale is null) return;
     foreach (var key in stale) LastShown.Remove(key);

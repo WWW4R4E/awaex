@@ -56,7 +56,6 @@ public static class SettingsLabels
     ["interface.quick-terminal.host"] = "Host",
     ["interface.quick-terminal.open_on"] = "Open on",
     ["interface.quick-terminal.pin_to"] = "Pin to",
-    ["interface.quick-terminal.shortcut"] = "Shortcut",
     ["interface.quick-terminal.toolbar"] = "Toolbar",
     ["interface.rendering.enable_vsync"] = "Enable VSync",
     ["interface.rendering.preferred_gpu_driver"] = "Preferred GPU Driver",

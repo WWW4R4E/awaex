@@ -9,9 +9,9 @@ namespace awaex.Windowing;
 // 纯计算，不用反射，除启动时读取一次的主目录外无可变静态状态。
 public static class WindowPresentation
 {
-  // 标题优先级：用户自定义名 > shell 所在目录 > OSC 标题 > 程序名。
+  // 标题优先级：用户自定义名 > 按偏好排序的生成标题 / OSC 标题 > 程序名。
   // Main 保证非空。
-  public static (string Main, string Detail) TitleParts(RexWindowInfo w)
+  public static (string Main, string Detail) TitleParts(RexWindowInfo w, bool preferGeneratedTitles = true)
   {
     var label = (w.Label ?? string.Empty).Trim();
     var process = (w.Process ?? string.Empty).Trim();
@@ -21,8 +21,8 @@ public static class WindowPresentation
     // A given name wins. Rex's generated labels are not names.
     if (HasCustomLabel(label)) return (label, string.Empty);
 
-    // A shell at its prompt, unnamed, in a known folder: name the tab after that folder.
-    if (cwd.Length > 0 && IsShell(process))
+    bool hasGeneratedFolderTitle = cwd.Length > 0 && IsShell(process);
+    if (preferGeneratedTitles && hasGeneratedFolderTitle)
     {
       var folder = FolderTitleParts(cwd);
       return (NonEmpty(folder.Main) ?? (label.Length > 0 ? label : "Window"), folder.Detail);
@@ -33,6 +33,12 @@ public static class WindowPresentation
     {
       var detail = !HasPathSeparator(title) && cwd.Length > 0 ? ShortPath(cwd) : string.Empty;
       return (title, detail);
+    }
+
+    if (hasGeneratedFolderTitle)
+    {
+      var folder = FolderTitleParts(cwd);
+      return (NonEmpty(folder.Main) ?? (label.Length > 0 ? label : "Window"), folder.Detail);
     }
 
     var main = process;

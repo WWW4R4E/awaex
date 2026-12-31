@@ -23,6 +23,14 @@ public sealed class WindowPresentationTests
 	}
 
 	[Fact]
+	public void Generated_title_preference_controls_osc_priority()
+	{
+		var window = Window(title: "Editor", cwd: "/home/zd/work/awaex", process: "fish");
+		Assert.Equal("awaex", WindowPresentation.TitleParts(window, true).Main);
+		Assert.Equal("Editor", WindowPresentation.TitleParts(window, false).Main);
+	}
+
+	[Fact]
 	public void Meaningful_osc_title_wins_over_program()
 	{
 		var parts = WindowPresentation.TitleParts(Window(title: "OpenCode", cwd: "/home/zd", process: "opencode"));

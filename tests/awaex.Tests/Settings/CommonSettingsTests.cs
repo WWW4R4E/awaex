@@ -97,10 +97,30 @@ public sealed class CommonSettingsTests
 		// asserted here so persisted app preferences cannot alter default expectations.
 		var originalForeground = SettingsStore.GetString("terminal.selection_foreground");
 		var originalBackground = SettingsStore.GetString("terminal.selection_background");
+		var originalIconFallbackFont = SettingsStore.GetString("terminal.icon_fallback_font");
+		var originalPreferGeneratedTitles = SettingsStore.GetBool("terminal.prefer_generated_titles");
+		var originalUseClearType = SettingsStore.GetBool("terminal.use_cleartype");
+		var originalClearTypeGamma = SettingsStore.GetDouble("terminal.cleartype_gamma");
+		var originalClearTypeContrast = SettingsStore.GetDouble("terminal.cleartype_contrast");
+		var originalBoldBrightColors = SettingsStore.GetString("terminal.bold_text_bright_colors");
+		var originalForceCursorStyle = SettingsStore.GetBool("terminal.cursor_force_style");
+		var originalHideMouseWhileTyping = SettingsStore.GetBool("terminal.hide_mouse_while_typing");
+		var originalSmoothScrolling = SettingsStore.GetBool("terminal.smooth_scrolling");
+		var originalScrollWithWheelClick = SettingsStore.GetBool("terminal.scroll_with_wheel_click");
 		try
 		{
 			SettingsStore.SetString("terminal.selection_foreground", "Theme");
 			SettingsStore.SetString("terminal.selection_background", "Theme");
+			SettingsStore.SetString("terminal.icon_fallback_font", "Noto Color Emoji");
+			SettingsStore.SetBool("terminal.prefer_generated_titles", true);
+			SettingsStore.SetBool("terminal.use_cleartype", true);
+			SettingsStore.SetDouble("terminal.cleartype_gamma", 2.1);
+			SettingsStore.SetDouble("terminal.cleartype_contrast", 0.75);
+			SettingsStore.SetString("terminal.bold_text_bright_colors", "Auto");
+			SettingsStore.SetBool("terminal.cursor_force_style", true);
+			SettingsStore.SetBool("terminal.hide_mouse_while_typing", false);
+			SettingsStore.SetBool("terminal.smooth_scrolling", false);
+			SettingsStore.SetBool("terminal.scroll_with_wheel_click", false);
 			var options = CommonSettings.ReadTerminalOptions();
 			Assert.Equal("Block", options.CursorStyle);
 			Assert.Equal(500, options.BlinkInterval);
@@ -108,11 +128,31 @@ public sealed class CommonSettingsTests
 			Assert.True(options.CopyOnSelection);
 			Assert.Equal("Theme", options.SelectionForeground);
 			Assert.Equal("Theme", options.SelectionBackground);
+			Assert.True(options.PreferGeneratedTitles);
+			Assert.Equal("Noto Color Emoji", options.IconFallbackFont);
+			Assert.True(options.UseClearType);
+			Assert.Equal(2.1, options.ClearTypeGamma);
+			Assert.Equal(0.75, options.ClearTypeContrast);
+			Assert.Equal("Auto", options.BoldTextBrightColors);
+			Assert.True(options.ForceCursorStyle);
+			Assert.False(options.HideMouseWhileTyping);
+			Assert.False(options.SmoothScrolling);
+			Assert.False(options.ScrollWithWheelClick);
 		}
 		finally
 		{
 			SettingsStore.SetString("terminal.selection_foreground", originalForeground);
 			SettingsStore.SetString("terminal.selection_background", originalBackground);
+			SettingsStore.SetString("terminal.icon_fallback_font", originalIconFallbackFont);
+			SettingsStore.SetBool("terminal.prefer_generated_titles", originalPreferGeneratedTitles);
+			SettingsStore.SetBool("terminal.use_cleartype", originalUseClearType);
+			SettingsStore.SetDouble("terminal.cleartype_gamma", originalClearTypeGamma);
+			SettingsStore.SetDouble("terminal.cleartype_contrast", originalClearTypeContrast);
+			SettingsStore.SetString("terminal.bold_text_bright_colors", originalBoldBrightColors);
+			SettingsStore.SetBool("terminal.cursor_force_style", originalForceCursorStyle);
+			SettingsStore.SetBool("terminal.hide_mouse_while_typing", originalHideMouseWhileTyping);
+			SettingsStore.SetBool("terminal.smooth_scrolling", originalSmoothScrolling);
+			SettingsStore.SetBool("terminal.scroll_with_wheel_click", originalScrollWithWheelClick);
 		}
 	}
 

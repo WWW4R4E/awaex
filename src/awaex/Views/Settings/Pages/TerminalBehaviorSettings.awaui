@@ -470,6 +470,7 @@
     {
         IconFallbackFont = value;
         SettingsStore.SetString("terminal.icon_fallback_font", value);
+        SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
     void SetFallbackFonts(string value)
@@ -517,18 +518,21 @@
     {
         UseClearType = value;
         SettingsStore.SetBool("terminal.use_cleartype", value);
+        SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
     void SetClearTypeGamma(double value)
     {
         ClearTypeGamma = value;
         SettingsStore.SetDouble("terminal.cleartype_gamma", value);
+        SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
     void SetClearTypeContrast(double value)
     {
         ClearTypeContrast = value;
         SettingsStore.SetDouble("terminal.cleartype_contrast", value);
+        SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
     void SetUseTransparentTerminalBackground(bool value)

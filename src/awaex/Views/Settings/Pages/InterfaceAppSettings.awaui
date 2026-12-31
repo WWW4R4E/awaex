@@ -84,19 +84,6 @@
     @if (SettingsVisibility.IsVisible("interface.quick-terminal"))
     {
         <SettingsSection Title="@T("Quick Terminal")">
-            @if (SettingsVisibility.IsVisible("interface.quick-terminal.shortcut"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.shortcut")" data-setting-id="interface.quick-terminal.shortcut">
-                    <Kbd>Win+`</Kbd>
-                    @if (ShortcutExtra.Length > 0)
-                    {
-                        <Kbd>@ShortcutExtra</Kbd>
-                    }
-                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Icon" @onclick="AddShortcut" aria-label="添加快捷方式">
-                        <Icon Document="@LucideIcons.Plus" Size="1rem" />
-                    </Button>
-                </SettingsRow>
-            }
             @if (SettingsVisibility.IsVisible("interface.quick-terminal.host"))
             {
                 <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.host")" data-setting-id="interface.quick-terminal.host">
@@ -176,7 +163,6 @@
 
 @code {
     [State] string _language = LanguageService.Current;
-    static readonly string[] ShortcutOptions = ["Ctrl+`", "Alt+`", "Win+Shift+`"];
 
     [State] bool _disableAnimations = SettingsStore.GetBool("interface.disable_animations");
     [State] double _animationSpeedMultiplier = SettingsStore.GetDouble("interface.animation_speed_multiplier");
@@ -189,7 +175,6 @@
     [State] bool _disableAllSounds = SettingsStore.GetBool("interface.disable_all_sounds");
     [State] double _soundVolume = SettingsStore.GetDouble("interface.sound_volume");
 
-    [State] string _shortcutExtra = SettingsStore.GetString("interface.quick_terminal_shortcut_extra");
     [State] string _quickTerminalHost = SettingsStore.GetString("interface.quick_terminal_host");
     [State] string _quickTerminalOpenOn = SettingsStore.GetString("interface.quick_terminal_open_on");
     [State] string _quickTerminalPinTo = SettingsStore.GetString("interface.quick_terminal_pin_to");
@@ -252,17 +237,9 @@
         SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
-    void AddShortcut()
-    {
-        var current = Reactive.Untrack(() => ShortcutExtra);
-        int index = Array.IndexOf(ShortcutOptions, current);
-        var next = index + 1 < ShortcutOptions.Length ? ShortcutOptions[index + 1] : string.Empty;
-        ShortcutExtra = next;
-        SettingsStore.SetString("interface.quick_terminal_shortcut_extra", next);
-    }
     void SetQuickTerminalHost(string value)
     {
-        QuickTerminalHost = value ?? string.Empty;
+        QuickTerminalHost = "This Computer";
         SettingsStore.SetString("interface.quick_terminal_host", QuickTerminalHost);
     }
     void SetQuickTerminalOpenOn(string value)

@@ -195,7 +195,7 @@
             <Footer>
                 @if (SettingsVisibility.IsVisible("notifications.delivery.hints"))
                 {
-                    <SettingsHint>@T("System notifications use Platform.Notifications where supported. Sound plays the OS notification sound (NotificationRequest.Silent); no bundled WAV.")</SettingsHint>
+                    <SettingsHint>@T("System notifications use Platform.Notifications where supported. Notification sounds are synthesized and played by the host; no external audio files are required.")</SettingsHint>
                     <SettingsHint>@T("In-app toasts appear in the chosen screen corner for up to 6 seconds; up to 4 are shown at once.")</SettingsHint>
                 }
             </Footer>

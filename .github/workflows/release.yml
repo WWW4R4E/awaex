@@ -172,9 +172,10 @@ jobs:
 
   desktop-macos:
     name: Desktop → osx-arm64
-    runs-on: macos-latest
+    # Intel 机池与容量吃紧的 arm64 机池分开排队；Intel runner 同样能交叉构建 osx-arm64。
+    runs-on: macos-15-intel
     timeout-minutes: 60
-    # Serialize macOS builds so concurrent tag pushes don't compete for the scarce arm64 runner.
+    # Serialize macOS builds so concurrent tag pushes don't compete for the scarce macOS runner.
     concurrency:
       group: release-desktop-macos
       cancel-in-progress: false

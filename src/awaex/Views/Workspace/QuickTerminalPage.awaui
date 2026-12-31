@@ -1,0 +1,297 @@
+@* Quick Terminal：一个精简的主窗口——独立的 ViewModel / 控制器 / 会话，只复用 TerminalWorkspace 这套终端界面 *@
+@namespace awaex.Views.Workspace
+@using System.ComponentModel
+@using AwAUI.Platform
+@using awaex.Shell.Services
+@using awaex.Shell.ViewModels
+@inject MainViewModel VM
+
+<div class="relative @RootClass.Value">
+    <div class="@LayoutRowClass.Value">
+        <div class="@MainBlockClass.Value">
+            <TerminalWorkspace TerminalHostRef="@_terminalHost" DragGuideRef="@_dragGuide" DockGuideRef="@_dockGuide" FindFocusChanged="OnFindFocusChanged" />
+        </div>
+    </div>
+    @* 无系统边框时的拖拽缩放边 *@
+    <div class="absolute inset-y-0 right-0 w-1 cursor-ew-resize" data-window-region="resize-e"></div>
+    <div class="absolute inset-y-0 left-0 w-1 cursor-ew-resize" data-window-region="resize-w"></div>
+    <div class="absolute inset-x-0 bottom-0 h-1 cursor-ns-resize" data-window-region="resize-s"></div>
+    <div class="absolute right-0 bottom-0 h-3 w-3 cursor-nwse-resize" data-window-region="resize-se"></div>
+    <ToastHost Store="@VM.Server.ToastStore" Position="@ToastPosition.Value" />
+</div>
+
+@code {
+    readonly ViewModelBindings _bindings = new();
+    State<string> RootClass => _bindings.For(VM.Shell, nameof(ShellViewModel.RootClass), () => VM.Shell.RootClass);
+    State<string> LayoutRowClass => _bindings.For(VM.Shell, nameof(ShellViewModel.LayoutRowClass), () => VM.Shell.LayoutRowClass);
+    State<string> MainBlockClass => _bindings.For(VM.Shell, nameof(ShellViewModel.MainBlockClass), () => VM.Shell.MainBlockClass);
+    State<ToasterPosition> ToastPosition => _bindings.For(VM.Shell, nameof(ShellViewModel.ToastPosition), () => VM.Shell.ToastPosition);
+
+    readonly Ref<Element> _terminalHost = new();
+    readonly Ref<Element> _dragGuide = new();
+    readonly Ref<Element> _dockGuide = new();
+
+    SessionController? _controller;
+    AppPreferences _prefs = AppPreferences.Load();
+    SettingsBridge.Handlers? _settingsHandlers;
+
+    bool _wasConnected;
+    bool _lastViewportKnown;
+    double _lastViewportWidth;
+    double _lastViewportHeight;
+    Rect _lastImeCaretRect;
+    bool _hasImeCaretRect;
+    bool _findBarFocused;
+
+    // 快速终端固定用一个带标签的会话，隐藏窗口时它一直留着；重启后按标签找回而不是再建一个。
+    const string QuickSessionLabel = "Quick Terminal";
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        _prefs = AppPreferences.Load(Platform);
+        SettingsStore.Platform = Platform;
+        VM.Server.PostToUi = PostToUi;
+        VM.Server.PostToUiDeferred = PostToUiDeferred;
+        VM.Server.GetHostWindow = () => HostWindow;
+        VM.Server.GetRoot = () => Root;
+        VM.Server.GetPlatform = () => Platform;
+        VM.Server.GetPreferences = () => _prefs;
+        VM.Server.T = T;
+        VM.Server.TFormat = TFormat;
+
+        _wasConnected = false;
+        LanguageService.Changed += OnServiceLanguageChanged;
+        VM.Server.TerminalFramePainted += OnTerminalFramePainted;
+        VM.Server.Language = LanguageService.Current;
+        VM.Server.Endpoint = _prefs.Endpoint;
+        VM.Server.ShowHello = false;
+        VM.Server.WelcomeSelected = false;
+        VM.Server.SidebarOpen = false;
+        VM.Server.TabPlacement = "Top";
+        if (Root is not null)
+        {
+            CommonSettings.Register(Root);
+            Root.LayoutCompleted += OnLayoutCompleted;
+            Root.Input.PreviewKeyDown += OnKeyDown;
+            Root.RequestAfterLayout(RequestResize);
+        }
+        ((INotifyPropertyChanged)VM.Server).PropertyChanged += OnServerPropertyChanged;
+
+        _controller = new SessionController(_prefs, PostToUi, PostToUiDeferred,
+            action => Root?.RequestAfterLayout(action));
+        VM.Server.AttachController(_controller);
+
+        // 与 MainPage 同一份设置桥接：设置窗口改动实时作用到这个窗口自己的控制器与外观。
+        _settingsHandlers = new SettingsBridge.Handlers
+        {
+            ApplyFont = VM.Shell.ApplyFontFromSettings,
+            ApplyDark = VM.Shell.ApplyDarkFromSettings,
+            ApplyWindowAppearance = VM.Shell.UpdateWindowAppearance,
+            ApplyCommon = VM.Shell.ApplyCommonFromSettings,
+            ApplyTerminalOptions = options =>
+            {
+                VM.Server.TerminalOptions = options;
+                _controller?.ApplyTerminalOptions(options);
+            },
+            GetStatusText = () => Reactive.Untrack(() => VM.Shell.StatusMessage),
+        };
+        SettingsBridge.Register(_settingsHandlers);
+        VM.Shell.UpdateWindowAppearance();
+
+        _ = VM.Server.ConnectWithAutoStartAsync(_prefs.Endpoint);
+    }
+
+    protected override void OnUnmount()
+    {
+        if (_settingsHandlers is not null) SettingsBridge.Unregister(_settingsHandlers);
+        _settingsHandlers = null;
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        VM.Server.TerminalFramePainted -= OnTerminalFramePainted;
+        CommonSettings.Unregister(Root);
+        if (Root is not null)
+        {
+            Root.LayoutCompleted -= OnLayoutCompleted;
+            Root.Input.PreviewKeyDown -= OnKeyDown;
+        }
+        ((INotifyPropertyChanged)VM.Server).PropertyChanged -= OnServerPropertyChanged;
+        VM.Server.PostToUi = a => a();
+        VM.Server.PostToUiDeferred = a => a();
+        VM.Server.GetHostWindow = () => null;
+        VM.Server.GetRoot = () => null;
+        VM.Server.DisposeConnections();
+        VM.Server.DetachController();
+        _controller = null;
+        _bindings.Dispose();
+        base.OnUnmount();
+    }
+
+    void PostToUi(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess()) dispatcher.Post(action);
+        else action();
+    }
+
+    void PostToUiDeferred(Action action)
+    {
+        var dispatcher = Root?.Host?.Dispatcher;
+        if (dispatcher is not null) dispatcher.Post(action);
+        else action();
+    }
+
+    string T(string source) => LanguageService.Translate(source, VM.Shell.Language);
+    string TFormat(string source, params object[] args) => LanguageService.TranslateFormat(source, args);
+
+    void OnServiceLanguageChanged(string id) => VM.Server.Language = id;
+    void OnServerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(RexAppService.ConnectionState)) return;
+        bool connected = VM.Server.ConnectionState == RexConnectionState.Connected;
+        bool becameConnected = connected && !_wasConnected;
+        _wasConnected = connected;
+        if (becameConnected) _ = EnsureQuickSessionAsync();
+    }
+
+    async Task EnsureQuickSessionAsync()
+    {
+        var controller = _controller;
+        if (controller is null) return;
+        var sessions = await controller.ListSessionsAsync().ConfigureAwait(false);
+        if (!ReferenceEquals(_controller, controller)) return;
+        foreach (var s in sessions)
+        {
+            if (!string.Equals(s.Label?.Trim(), QuickSessionLabel, StringComparison.Ordinal)) continue;
+            await controller.SelectSessionAsync(s.Id).ConfigureAwait(false);
+            return;
+        }
+        string? created = await controller.CreateSessionAsync().ConfigureAwait(false);
+        if (ReferenceEquals(_controller, controller) && created is { Length: > 0 } id)
+            await controller.RenameSessionAsync(id, QuickSessionLabel).ConfigureAwait(false);
+    }
+
+    void OnFindFocusChanged(bool focused) => _findBarFocused = focused;
+
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.IsComposing) return;
+        if (Reactive.Untrack(() => VM.Workspace.FindOpen) && (e.PhysicalKey == PhysicalKey.Escape ||
+            string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase)))
+        {
+            VM.Workspace.CloseFind();
+            e.PreventDefault();
+            e.StopPropagation();
+            return;
+        }
+        if (Reactive.Untrack(() => VM.Shell.ContextMenuOpen) || _findBarFocused ||
+            Reactive.Untrack(() => VM.Workspace.ComposeBlockId).Length > 0 || VM.RenameRequest.Active)
+            return;
+        string chord = CommandCatalog.ChordOf(e.PhysicalKey, e.Key, e.Modifiers);
+        if (chord.Length > 0 && ShortcutStore.Resolve(chord) is { } id && VM.ExecuteCommand(id))
+        {
+            e.PreventDefault();
+            e.StopPropagation();
+            return;
+        }
+        if (e.PhysicalKey is PhysicalKey.ShiftLeft or PhysicalKey.ShiftRight or
+            PhysicalKey.ControlLeft or PhysicalKey.ControlRight or
+            PhysicalKey.AltLeft or PhysicalKey.AltRight or
+            PhysicalKey.MetaLeft or PhysicalKey.MetaRight) return;
+        string key = SessionController.FormatKey(e);
+        if (key.Length == 0) return;
+        e.PreventDefault();
+        // 宿主挂了 text-input 客户端时，可打印字符统一由 Commit 送达，避免与 KeyEvent 重复。
+        if (string.IsNullOrEmpty(e.Text) && _terminalHost.Current?.CustomTextInputClient is not null &&
+            SessionController.IsPlainTextKey(key)) return;
+        _ = _controller?.SendKeyAsync(key);
+    }
+
+    void OnLayoutCompleted(UIRoot root)
+    {
+        // 真实字符（Shift 大小写、IME、非美式布局）经 OS text-input 通道送达，而非 KeyEvent.Text。
+        var host = _terminalHost.Current;
+        if (host is not null && host.CustomTextInputClient is null)
+        {
+            host.CustomTextInputClient = new TerminalTextInputClient(OnTerminalTextInput, GetTerminalCaretRect);
+            host.Focus();
+        }
+        NotifyTerminalTextInputStateChanged();
+        RequestResize();
+    }
+
+    void OnTerminalTextInput(string text)
+    {
+        if (_findBarFocused) return;
+        if (Reactive.Untrack(() => VM.Workspace.ComposeBlockId).Length > 0) return;
+        _ = _controller?.SendTextAsync(text);
+    }
+
+    void RequestResize()
+    {
+        if (_controller is null) return;
+        var host = _terminalHost.Current;
+        double width = host is not null ? host.BoundingRect.Width : 0;
+        double height = host is not null ? host.BoundingRect.Height : 0;
+        if (width <= 0 || height <= 0)
+        {
+            var viewport = Root?.ViewportSize ?? default;
+            width = viewport.Width;
+            height = Math.Max(0, viewport.Height - 36);
+        }
+        if (width <= 0 || height <= 0) return;
+        if (_lastViewportKnown &&
+            Math.Abs(width - _lastViewportWidth) < 1 &&
+            Math.Abs(height - _lastViewportHeight) < 1)
+            return;
+        _lastViewportKnown = true;
+        _lastViewportWidth = width;
+        _lastViewportHeight = height;
+        _ = _controller.ResizeToViewport(width, height);
+    }
+
+    void OnTerminalFramePainted() => NotifyTerminalTextInputStateChanged();
+
+    // 以窗口坐标返回当前光标单元格，供系统输入法定位候选窗。
+    Rect GetTerminalCaretRect()
+    {
+        if (_controller is null) return default;
+        var blocks = Reactive.Untrack(() => VM.Workspace.Blocks);
+        TerminalBlock? block = null;
+        string focused = Reactive.Untrack(() => VM.Workspace.FocusedBlockId);
+        if (focused.Length > 0) block = _controller.GetBlock(focused);
+        if (block is null && blocks.Count > 0) block = blocks[0];
+        var frame = block?.LastFrame;
+        if (block is null || frame is null || frame.Rows.Count == 0 || !frame.CursorVisible) return default;
+
+        var bounds = _terminalHost.Current?.GetBoundingClientRect() ?? default;
+        double cellW = block.Canvas.CellWidthPx > 0 ? block.Canvas.CellWidthPx : (_controller.CellWidthPx > 0 ? _controller.CellWidthPx : 8);
+        double cellH = block.Canvas.CellHeightPx > 0 ? block.Canvas.CellHeightPx : (_controller.CellHeightPx > 0 ? _controller.CellHeightPx : 16);
+        if (cellW <= 0) cellW = 8;
+        if (cellH <= 0) cellH = 16;
+        int cols = block.Cols > 0 ? block.Cols : frame.Rows[0].Count;
+        int rows = block.Rows > 0 ? block.Rows : frame.Rows.Count;
+        int col = cols > 0 ? Math.Clamp(frame.CursorX, 0, cols - 1) : 0;
+        int row = rows > 0 ? Math.Clamp(frame.CursorY, 0, rows - 1) : 0;
+        var viewport = _controller.GetCanvasViewport(block);
+        double contentX = bounds.X + viewport.X;
+        double contentY = bounds.Y + viewport.Y;
+        return new Rect((float)(contentX + col * cellW), (float)(contentY + row * cellH),
+            (float)cellW, (float)cellH);
+    }
+
+    void NotifyTerminalTextInputStateChanged()
+    {
+        var host = _terminalHost.Current;
+        if (host?.CustomTextInputClient is null) return;
+        var rect = GetTerminalCaretRect();
+        if (_hasImeCaretRect &&
+            Math.Abs(rect.X - _lastImeCaretRect.X) < 0.5 &&
+            Math.Abs(rect.Y - _lastImeCaretRect.Y) < 0.5 &&
+            Math.Abs(rect.Width - _lastImeCaretRect.Width) < 0.5 &&
+            Math.Abs(rect.Height - _lastImeCaretRect.Height) < 0.5)
+            return;
+        _lastImeCaretRect = rect;
+        _hasImeCaretRect = true;
+        try { host.NotifyTextInputStateChanged(); } catch { }
+    }
+}

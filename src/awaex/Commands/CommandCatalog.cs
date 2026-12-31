@@ -30,6 +30,8 @@ public static class CommandCatalog
     new("window.close", "Close Window", "Window", "cmd+w", "ctrl+shift+w"),
     new("app.commandPalette", "Command Palette…", "App", "cmd+shift+p", "ctrl+shift+p"),
     new("app.settings", "Settings…", "App", "cmd+,", "ctrl+,"),
+    new("app.quickTerminal", "Open Quick Terminal", "App", "ctrl+`", "ctrl+`", "win+`",
+      Keywords: ["quick terminal", "quick shell", "dropdown terminal"]),
     new("app.refreshView", "Refresh Live State", "App", "cmd+shift+r", "ctrl+shift+r",
       Note: "awaex only: reloads session.view and live state."),
     new("app.undoClose", "Undo Close", "App", "cmd+shift+z", "ctrl+shift+z",

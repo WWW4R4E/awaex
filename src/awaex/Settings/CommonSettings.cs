@@ -322,6 +322,16 @@ public static class CommonSettings
     public bool Ligatures { get; init; }
     public string FontFeatures { get; init; } = string.Empty;
     public string FallbackFonts { get; init; } = string.Empty;
+    public bool PreferGeneratedTitles { get; init; }
+    public string IconFallbackFont { get; init; } = string.Empty;
+    public bool UseClearType { get; init; }
+    public double ClearTypeGamma { get; init; }
+    public double ClearTypeContrast { get; init; }
+    public string BoldTextBrightColors { get; init; } = string.Empty;
+    public bool ForceCursorStyle { get; init; }
+    public bool HideMouseWhileTyping { get; init; }
+    public bool SmoothScrolling { get; init; }
+    public bool ScrollWithWheelClick { get; init; }
     public bool UseTransparentTerminalBackground { get; init; }
     public bool DisableAnimations { get; init; }
     public bool ShowCopyPasteToasts { get; init; }
@@ -363,6 +373,16 @@ public static class CommonSettings
     FontFeatures = SettingsStore.GetString("terminal.font_features"),
     FallbackFonts = SettingsStore.GetString("terminal.fallback_fonts"),
     CharacterSpacing = SettingsStore.GetDouble("terminal.character_spacing"),
+    PreferGeneratedTitles = SettingsStore.GetBool("terminal.prefer_generated_titles"),
+    IconFallbackFont = SettingsStore.GetString("terminal.icon_fallback_font"),
+    UseClearType = SettingsStore.GetBool("terminal.use_cleartype"),
+    ClearTypeGamma = SettingsStore.GetDouble("terminal.cleartype_gamma"),
+    ClearTypeContrast = SettingsStore.GetDouble("terminal.cleartype_contrast"),
+    BoldTextBrightColors = SettingsStore.GetString("terminal.bold_text_bright_colors"),
+    ForceCursorStyle = SettingsStore.GetBool("terminal.cursor_force_style"),
+    HideMouseWhileTyping = SettingsStore.GetBool("terminal.hide_mouse_while_typing"),
+    SmoothScrolling = SettingsStore.GetBool("terminal.smooth_scrolling"),
+    ScrollWithWheelClick = SettingsStore.GetBool("terminal.scroll_with_wheel_click"),
 
     // 光标
     CursorStyle = SettingsStore.GetString("terminal.cursor_style"),

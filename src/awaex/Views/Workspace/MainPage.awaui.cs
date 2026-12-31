@@ -52,5 +52,5 @@ public sealed partial class MainPage : INativeMenuTarget
     _nativeMenuEntry = null;
   }
 
-  void RefreshNativeMenu() => NativeAppMenuBar.Current?.Refresh();
+  static void RefreshNativeMenu() => NativeAppMenuBar.Current?.Refresh();
 }

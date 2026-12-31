@@ -101,11 +101,11 @@ public sealed class SessionController : IDisposable
   bool _themeSent;
 
   public SessionController(AppPreferences preferences, Action<Action>? postToUi = null,
-    Action<Action>? postDeferredToUi = null, Action<Action>? postAfterLayout = null)
+    Action<Action>? postDeferredToUi = null, Action<Action>? postAfterLayout = null,
+    ITerminalEngine? primaryEngine = null,
+    ITerminalCanvas? primaryCanvas = null)
   {
     _postToUi = postToUi;
-    // Canvas cell metrics are measured during Paint; always defer the resulting resize
-    // so it never re-enters the paint pass.
     _postDeferredToUi = postDeferredToUi ?? postToUi;
     _postAfterLayout = postAfterLayout ?? _postDeferredToUi;
     Options = CommonSettings.ReadTerminalOptions();
@@ -118,8 +118,8 @@ public sealed class SessionController : IDisposable
     CellHeightPx = ComputeCellHeight(FontSizePx, LineHeight);
 
     _client = AppServices.RexClientFactory?.Invoke();
-    _primaryEngine = AppServices.TerminalEngineFactory?.Invoke();
-    _primaryCanvas = AppServices.TerminalCanvasFactory?.Invoke();
+    _primaryEngine = primaryEngine ?? AppServices.TerminalEngineFactory?.Invoke();
+    _primaryCanvas = primaryCanvas ?? AppServices.TerminalCanvasFactory?.Invoke();
 
     _primaryCanvas?.SetFont(FontFamily, FontSizePx, LineHeight);
     _primaryCanvas?.SetAppearance(Options);

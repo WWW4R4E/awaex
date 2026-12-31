@@ -2,7 +2,7 @@ using System;
 
 namespace awaex.Settings;
 
-// 纯静态键与策略辅助，NativeAOT 安全；不附带音频资源，提示音走系统通知与宿主蜂鸣钩子。
+// 纯静态键与策略辅助，NativeAOT 安全；提示音由宿主合成 WAV 播放，不打包音频资源。
 public static class NotificationSettings
 {
   public const string KeyEnabled = "notifications.enabled";

@@ -43,6 +43,9 @@ public sealed class CommandCatalogTests : IDisposable
 	{
 		Assert.Equal("app.commandPalette", ShortcutStore.Resolve("ctrl+shift+p"));
 		Assert.Equal("app.settings", ShortcutStore.Resolve("ctrl+,"));
+		var quickTerminal = Assert.Single(CommandCatalog.All, command => command.Id == "app.quickTerminal");
+		Assert.Equal("Open Quick Terminal", quickTerminal.Title);
+		Assert.NotEmpty(CommandCatalog.KeysFor(quickTerminal));
 		Assert.Equal("tab.new", ShortcutStore.Resolve("ctrl+shift+t"));
 		Assert.Equal("session.new", ShortcutStore.Resolve("ctrl+shift+n"));
 		Assert.Equal("block.splitRight", ShortcutStore.Resolve("ctrl+shift+d"));

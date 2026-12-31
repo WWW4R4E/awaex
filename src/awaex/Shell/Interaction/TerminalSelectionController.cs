@@ -37,6 +37,13 @@ public sealed class TerminalSelectionController
   string? _terminalMouseBlockId;
   long _terminalMousePointerId;
   string? _terminalMouseButton;
+  string? _middleScrollBlockId;
+  long _middleScrollPointerId;
+  Element? _middleScrollTarget;
+  double _middleScrollStartY;
+  double _middleScrollLastY;
+  double _middleScrollRemainder;
+  bool _middleScrollDragging;
   string? _scrollbarBlockId;
   long _scrollbarPointerId;
   double _scrollbarGrabOffset;
@@ -102,6 +109,19 @@ public sealed class TerminalSelectionController
     bool shift = (e.Modifiers & KeyModifiers.Shift) != 0;
     string mods = RexMouseMap.FormatModifiers(e.Modifiers);
 
+    if ((e.Button & PointerButtons.Middle) != 0 && _getTerminalOptions().ScrollWithWheelClick)
+    {
+      _middleScrollBlockId = blockId;
+      _middleScrollPointerId = e.PointerId;
+      _middleScrollTarget = e.CurrentTarget;
+      _middleScrollStartY = e.Position.Y;
+      _middleScrollLastY = e.Position.Y;
+      _middleScrollRemainder = 0;
+      _middleScrollDragging = false;
+      try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
+      return;
+    }
+
     // Right-click stays terminal-local: paste (default) or the context menu, even when
     // the running TUI has enabled mouse reporting (e.g. opencode).
     if ((e.Button & PointerButtons.Right) != 0)
@@ -155,6 +175,27 @@ public sealed class TerminalSelectionController
       if (scrollbarBlock is not null) UpdateScrollbarDrag(e.Position, scrollbarBlock);
       return;
     }
+    if (_middleScrollBlockId is { } middleBlockId && e.PointerId == _middleScrollPointerId)
+    {
+      var middleBlock = _controller()?.GetBlock(middleBlockId);
+      if (middleBlock is null) return;
+      double y = e.Position.Y;
+      if (!_middleScrollDragging && Math.Abs(y - _middleScrollStartY) < 4) return;
+      _middleScrollDragging = true;
+      e.PreventDefault();
+      e.StopPropagation();
+      _middleScrollRemainder += y - _middleScrollLastY;
+      _middleScrollLastY = y;
+      double cellHeight = middleBlock.Canvas.CellHeightPx;
+      if (cellHeight <= 0) cellHeight = _controller()?.CellHeightPx ?? 16;
+      int rows = (int)(_middleScrollRemainder / cellHeight);
+      if (rows != 0)
+      {
+        _middleScrollRemainder -= rows * cellHeight;
+        _controller()?.ScrollBy(rows);
+      }
+      return;
+    }
     if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
     {
       var dragBlock = _controller()?.GetBlock(mouseBlockId);
@@ -185,6 +226,27 @@ public sealed class TerminalSelectionController
     {
       try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
       _scrollbarBlockId = null;
+      return;
+    }
+    if (_middleScrollBlockId is { } middleBlockId && e.PointerId == _middleScrollPointerId)
+    {
+      var middleBlock = _controller()?.GetBlock(middleBlockId);
+      bool dragged = _middleScrollDragging;
+      try { _middleScrollTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+      ResetMiddleScrollDrag();
+      if (!dragged && middleBlock is not null && TryBlockCell(e, middleBlock, out int row, out int col))
+      {
+        if (SettingsStore.GetBool("terminal.paste_on_middle_click"))
+        {
+          _ = _pasteFromClipboard(middleBlockId);
+        }
+        else if (middleBlock.Engine.IsMouseTrackingEnabled)
+        {
+          string mods = RexMouseMap.FormatModifiers(e.Modifiers);
+          _ = _controller()?.SendMouseAsync(middleBlockId, "press", "middle", ["middle"], mods, col, row);
+          _ = _controller()?.SendMouseAsync(middleBlockId, "release", "middle", null, mods, col, row);
+        }
+      }
       return;
     }
     if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
@@ -230,6 +292,12 @@ public sealed class TerminalSelectionController
       _scrollbarBlockId = null;
       return;
     }
+    if (_middleScrollBlockId is not null && e.PointerId == _middleScrollPointerId)
+    {
+      try { _middleScrollTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+      ResetMiddleScrollDrag();
+      return;
+    }
     if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
     {
       string? button = _terminalMouseButton;
@@ -260,6 +328,14 @@ public sealed class TerminalSelectionController
     _selectionLastRow = -1;
     _selectionLastCol = -1;
     _selectionMoved = false;
+  }
+
+  void ResetMiddleScrollDrag()
+  {
+    _middleScrollBlockId = null;
+    _middleScrollTarget = null;
+    _middleScrollDragging = false;
+    _middleScrollRemainder = 0;
   }
 
   public bool TryBlockCell(PointerEvent e, TerminalBlock block, out int row, out int col) =>

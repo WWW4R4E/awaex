@@ -500,6 +500,7 @@
     {
         HideMouseWhileTyping = value;
         SettingsStore.SetBool("terminal.hide_mouse_while_typing", value);
+        SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
     void SetSmoothScrolling(bool value)
     {
@@ -517,6 +518,7 @@
     {
         ScrollWithWheelClick = value;
         SettingsStore.SetBool("terminal.scroll_with_wheel_click", value);
+        SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
     void SetCtrlScrollFontSize(bool value)
     {

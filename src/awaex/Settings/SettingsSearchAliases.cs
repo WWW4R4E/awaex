@@ -97,13 +97,20 @@ public static class SettingsSearchAliases
     var text = (label + " " + section + " " + extra).ToLowerInvariant();
     var aliases = new List<string> { CategoryKeywords(categoryId) };
     foreach (var (needle, words) in ChineseAliases)
+    {
       if (text.Contains(needle, StringComparison.Ordinal))
         aliases.Add(words);
+    }
     // shortcuts.commands.* 行的标签是命令标题，补充命令侧的中文别名（不依赖英文原文）。
     if (categoryId == "shortcuts" && label.StartsWith("shortcuts.commands.", StringComparison.Ordinal))
+    {
       foreach (var (needle, words) in CommandAliases)
+      {
         if (text.Contains(needle, StringComparison.Ordinal))
           aliases.Add(words);
+      }
+    }
+
     return string.Join(' ', aliases) + (extra.Length > 0 ? " " + extra : string.Empty);
   }
 

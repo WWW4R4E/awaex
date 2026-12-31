@@ -71,6 +71,7 @@ public sealed class MainViewModel : ObservableObject
       case "window.close":
       case "tab.close": Workspace.CloseFocusedBlockOrWindowCommand.Execute(null); break;
       case "app.commandPalette": Shell.OpenPaletteCommand.Execute(null); break;
+      case "app.quickTerminal": QuickTerminalService.Toggle(); break;
       case "app.settings": OpenSettings(string.Empty); break;
       case "app.diagnostics": OpenSettings("developer"); break;
       case "app.reloadPlugins": _ = ReloadClientLuaAsync(); break;
