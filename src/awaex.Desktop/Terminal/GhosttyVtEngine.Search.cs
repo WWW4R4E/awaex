@@ -17,7 +17,7 @@ public sealed unsafe partial class GhosttyVtEngine
   // highlight rectangles away from the matched text.
   private bool _searchRegex;
   private bool _searchCaseSensitive;
-  private readonly List<GhosttySelection> _clientMatches = new();
+  private readonly List<GhosttySelection> _clientMatches = [];
   private int _clientSelected = -1;
   private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(100);
   private readonly bool _useClientSearch = true;
@@ -51,7 +51,7 @@ public sealed unsafe partial class GhosttyVtEngine
 
   // ── Find Bar search: thin wrapper over libghostty-vt ghostty_search_* ──
 
-  private unsafe void ReleaseSearchLocked()
+  private void ReleaseSearchLocked()
   {
     if (_search != IntPtr.Zero)
     {
@@ -64,7 +64,7 @@ public sealed unsafe partial class GhosttyVtEngine
     ClearSelectionStateLocked();
   }
 
-  private unsafe void EnsureSearchLocked()
+  private void EnsureSearchLocked()
   {
     if (_search != IntPtr.Zero) return;
     if (_terminalHandle == IntPtr.Zero) return;
@@ -122,7 +122,7 @@ public sealed unsafe partial class GhosttyVtEngine
     }
   }
 
-  private unsafe void ApplyNeedleLocked(string? needle)
+  private void ApplyNeedleLocked(string? needle)
   {
     if (_search == IntPtr.Zero) return;
     var search = (GhosttySearchImpl*)_search;
@@ -173,10 +173,9 @@ public sealed unsafe partial class GhosttyVtEngine
       }
       EnsureSearchLocked();
       if (_search == IntPtr.Zero) return false;
-      var option = previous
-        ? GhosttySearchOption.GHOSTTY_SEARCH_OPT_SELECT_PREV
-        : GhosttySearchOption.GHOSTTY_SEARCH_OPT_SELECT_NEXT;
-      var rc = GhosttyVtNative.ghostty_search_set((GhosttySearchImpl*)_search, option, null);
+      var rc = previous
+        ? GhosttyVtNative.ghostty_search_select_prev((GhosttySearchImpl*)_search)
+        : GhosttyVtNative.ghostty_search_select_next((GhosttySearchImpl*)_search);
       return rc == GhosttyResult.GHOSTTY_SUCCESS;
     }
   }
@@ -289,7 +288,7 @@ public sealed unsafe partial class GhosttyVtEngine
 
     // Native search indexes newest→oldest (index 0 = bottom-most/newest match).
     // Matches were collected top→bottom, left→right; reverse for the same ordering.
-    _clientMatches.Reverse();
+    // 匹配按绝对行从上到下、同一行从左到右保存。
     if (preserveSelection && previousSelected >= 0 && _clientMatches.Count > 0)
       _clientSelected = Math.Min(previousSelected, _clientMatches.Count - 1);
   }
@@ -305,7 +304,6 @@ public sealed unsafe partial class GhosttyVtEngine
       return;
     var selection = new GhosttySelection
     {
-      size = (nuint)sizeof(GhosttySelection),
       start = startRef,
       end = endRef,
       rectangle = 0,
@@ -332,17 +330,8 @@ public sealed unsafe partial class GhosttyVtEngine
     int rows = Math.Max(1, _terminal.Rows);
     int top = (int)topScreen.y;
     int target = (int)startScreen.y;
-    int delta = 0;
-    if (target < top) delta = target - top;
-    else if (target >= top + rows) delta = target - (top + rows - 1);
-    if (delta == 0) return;
-
-    var scroll = new GhosttyTerminalScrollViewport
-    {
-      tag = GhosttyTerminalScrollViewportTag.GHOSTTY_SCROLL_VIEWPORT_DELTA,
-    };
-    scroll.value.delta = (nint)delta;
-    GhosttyVtNative.ghostty_terminal_scroll_viewport(_terminalHandle, scroll);
+    int delta = target - top;
+    if (delta != 0) _terminal.ScrollViewportBy(delta);
   }
 
   private IReadOnlyList<TerminalSearchMatch> ReadClientViewportMatchesLocked()
@@ -395,13 +384,12 @@ public sealed unsafe partial class GhosttyVtEngine
         GhosttySearchData.GHOSTTY_SEARCH_DATA_VIEWPORT_MATCHES, &buffer);
     }
     if (rc != GhosttyResult.GHOSTTY_SUCCESS)
-      return Array.Empty<TerminalSearchMatch>();
+      return [];
 
     int rows = _terminal.Rows;
     int cols = _terminal.Cols;
     int selRow = -1, selStartCol = -1, selEndCol = -1;
-    var selected = new GhosttySelection();
-    selected.size = (nuint)sizeof(GhosttySelection);
+    var selected = default(GhosttySelection);
     if (GhosttyVtNative.ghostty_search_get(search,
         GhosttySearchData.GHOSTTY_SEARCH_DATA_SELECTED_MATCH, &selected) == GhosttyResult.GHOSTTY_SUCCESS)
     {

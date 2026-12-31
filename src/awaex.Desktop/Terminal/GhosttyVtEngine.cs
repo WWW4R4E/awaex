@@ -34,6 +34,8 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
   private const int DefaultCellHeightPx = 16;
   private const int MinCellPx = 1;
   private const int MaxCellPx = 1024;
+  private static readonly nuint MaxScrollbackBytes = 50u * 1024u * 1024u;
+  private static readonly nuint MaxScrollbackLines = 100_000;
 
   private static readonly object PngDecoderGate = new();
   private static bool _pngDecoderRegistered;
@@ -52,6 +54,7 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
     int c = Math.Max(1, cols);
     int r = Math.Max(1, rows);
     _terminal = new GhosttyTerminal(c, r);
+    ConfigureScrollback(_terminal);
     _terminal.Resize(c, r, _cellWidthPx, _cellHeightPx);
     _terminalHandle = TerminalNativeAccess.GetNativeHandle(_terminal);
   }
@@ -70,7 +73,7 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
       }
       catch
       {
-        // PNG Kitty payloads will be rejected by libghostty if registration fails;
+        // PNG Kitty payloads will be rejected by libghostty if registration fails；
         // raw RGB/RGBA/Gray payloads continue to work.
       }
     }
@@ -203,6 +206,7 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
           var next = new GhosttyTerminal(cols, rows);
           try
           {
+            ConfigureScrollback(next);
             next.Resize(cols, rows, _cellWidthPx, _cellHeightPx);
             next.VTWrite(vtText);
             // Trailing live VT bytes are returned to the caller (contract) and
@@ -290,6 +294,22 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
     lock (_gate) _terminal.ScrollViewportToBottom();
   }
 
+  public void ScrollToRow(int row)
+  {
+    if (row < 0) return;
+    lock (_gate)
+    {
+      var behavior = new GhosttyTerminalScrollViewport
+      {
+        tag = GhosttyTerminalScrollViewportTag.GHOSTTY_TERMINAL_SCROLL_VIEWPORT_ROW,
+      };
+      behavior.value.row = (nuint)row;
+      var result = GhosttyVtNative.ghostty_terminal_scroll_viewport(_terminalHandle, behavior);
+      if (result != GhosttyResult.GHOSTTY_SUCCESS)
+        throw new InvalidOperationException($"libghostty viewport row scroll failed: {result}");
+    }
+  }
+
   public TerminalFrame CaptureFrame()
   {
     lock (_gate)
@@ -304,6 +324,13 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
       ColorRgb? cursorColor = rs.Colors.CursorHasValue
         ? rs.Colors.Cursor
         : _terminal.ColorCursor ?? _terminal.ColorCursorDefault;
+
+      var scrollbar = default(GhosttyTerminalScrollbar);
+      if (GhosttyVtNative.ghostty_terminal_get(
+          _terminalHandle,
+          GhosttyTerminalData.GHOSTTY_TERMINAL_DATA_SCROLLBAR,
+          &scrollbar) != GhosttyResult.GHOSTTY_SUCCESS)
+        scrollbar = default;
 
       // The generated cell enumerator can keep yielding cells when a dirty-row
       // iterator is not bound to its row (libghostty-vt C ABI + generated bindings),
@@ -344,7 +371,7 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
         rows,
         rs.CursorViewportHasValue ? rs.CursorViewportX : _terminal.CursorX,
         rs.CursorViewportHasValue ? rs.CursorViewportY : 0,
-        rs.CursorVisible,
+        rs.CursorViewportHasValue && rs.CursorVisible,
         rs.CursorBlinking,
         _terminal.ScrollbackRows,
         _terminal.TotalRows,
@@ -353,8 +380,28 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
         cursorColor.HasValue ? ToHex(cursorColor.Value) : null,
         ReadViewportMatchesLocked(),
         _images.ReadImages(rs, _terminalHandle),
-        ReadSelectionSpansLocked());
+        ReadSelectionSpansLocked(),
+        (ulong)scrollbar.total,
+        (ulong)scrollbar.offset,
+        (ulong)scrollbar.len);
     }
+  }
+
+  private static void ConfigureScrollback(GhosttyTerminal terminal)
+  {
+    nint handle = TerminalNativeAccess.GetNativeHandle(terminal);
+    nuint maxBytes = MaxScrollbackBytes;
+    nuint maxLines = MaxScrollbackLines;
+    var bytesResult = GhosttyVtNative.ghostty_terminal_set(
+      handle,
+      GhosttyTerminalOption.GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES,
+      &maxBytes);
+    var linesResult = GhosttyVtNative.ghostty_terminal_set(
+      handle,
+      GhosttyTerminalOption.GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES,
+      &maxLines);
+    if (bytesResult != GhosttyResult.GHOSTTY_SUCCESS || linesResult != GhosttyResult.GHOSTTY_SUCCESS)
+      throw new InvalidOperationException("Unable to configure libghostty scrollback limits.");
   }
 
   public void Dispose()
@@ -399,33 +446,19 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
 
   private static string? FormatDecodedTerminal(IntPtr decodedTerminal)
   {
-    var options = new GhosttyFormatterTerminalOptions
-    {
-      size = (nuint)sizeof(GhosttyFormatterTerminalOptions),
-      emit = GhosttyFormatterFormat.GHOSTTY_FORMATTER_FORMAT_VT,
-      extra = new GhosttyFormatterTerminalExtra
-      {
-        size = (nuint)sizeof(GhosttyFormatterTerminalExtra),
-        palette = 1,
-        modes = 1,
-        screen = new GhosttyFormatterScreenExtra
-        {
-          size = (nuint)sizeof(GhosttyFormatterScreenExtra),
-          cursor = 1,
-          style = 1,
-          charsets = 1,
-        },
-      },
-    };
-
     IntPtr formatter = IntPtr.Zero;
     if (GhosttyVtNative.ghostty_formatter_terminal_new(
-        null, &formatter, decodedTerminal, options) != GhosttyResult.GHOSTTY_SUCCESS ||
+        null, &formatter, decodedTerminal) != GhosttyResult.GHOSTTY_SUCCESS ||
       formatter == IntPtr.Zero)
       return null;
 
     try
     {
+      var emit = GhosttyFormatterFormat.GHOSTTY_FORMATTER_FORMAT_VT;
+      if (GhosttyVtNative.ghostty_formatter_set(formatter,
+          GhosttyFormatterOption.GHOSTTY_FORMATTER_OPT_EMIT, &emit) != GhosttyResult.GHOSTTY_SUCCESS)
+        return null;
+
       byte* vtPtr = null;
       nuint vtLen = 0;
       if (GhosttyVtNative.ghostty_formatter_format_alloc(formatter, null, &vtPtr, &vtLen) != GhosttyResult.GHOSTTY_SUCCESS ||

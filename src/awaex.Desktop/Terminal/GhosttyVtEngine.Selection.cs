@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Awaex;
+using Ghostty.Vt.Enums;
 using Ghostty.Vt.Raw;
 
 namespace Awaex.Desktop.Terminal;
@@ -35,42 +36,61 @@ public sealed unsafe partial class GhosttyVtEngine
 
   private bool TryGridRefLocked(GhosttyPointTag tag, int col, int row, out GhosttyGridRef reference)
   {
-    reference = new GhosttyGridRef { size = (nuint)sizeof(GhosttyGridRef) };
+    reference = default;
     if (_terminalHandle == IntPtr.Zero) return false;
     var point = new GhosttyPoint { tag = tag };
     point.value.coordinate = new GhosttyPointCoordinate { x = (ushort)col, y = (uint)row };
-    var local = new GhosttyGridRef { size = (nuint)sizeof(GhosttyGridRef) };
+    var local = default(GhosttyGridRef);
     bool ok = GhosttyVtNative.ghostty_terminal_grid_ref(_terminalHandle, point, &local) == GhosttyResult.GHOSTTY_SUCCESS;
     if (ok) reference = local;
     return ok;
   }
 
-  // unwrap=1 会把折行拼回一行，便于复制连续文本。
+  // unwrap=1 会把折行拼回一行，由 libghostty 按其原生语义格式化。
   private string? FormatSelectionLocked(GhosttySelection selection, byte unwrap)
   {
     if (_terminalHandle == IntPtr.Zero) return null;
-    var local = selection;
-    var options = new GhosttyTerminalSelectionFormatOptions
-    {
-      size = (nuint)sizeof(GhosttyTerminalSelectionFormatOptions),
-      emit = GhosttyFormatterFormat.GHOSTTY_FORMATTER_FORMAT_PLAIN,
-      unwrap = unwrap,
-      trim = 0,
-      selection = &local,
-    };
-    byte* ptr = null;
-    nuint len = 0;
-    var rc = GhosttyVtNative.ghostty_terminal_selection_format_alloc(
-      _terminalHandle, null, options, &ptr, &len);
-    if (rc != GhosttyResult.GHOSTTY_SUCCESS || ptr == null)
+
+    IntPtr formatter = IntPtr.Zero;
+    if (GhosttyVtNative.ghostty_formatter_terminal_new(
+        null, &formatter, _terminalHandle) != GhosttyResult.GHOSTTY_SUCCESS ||
+      formatter == IntPtr.Zero)
       return null;
+
     try
     {
-      return len == 0 ? string.Empty : Encoding.UTF8.GetString(ptr, checked((int)len));
+      var emit = GhosttyFormatterFormat.GHOSTTY_FORMATTER_FORMAT_PLAIN;
+      byte unwrapNative = unwrap;
+      byte trim = 0;
+      if (GhosttyVtNative.ghostty_formatter_set(formatter,
+          GhosttyFormatterOption.GHOSTTY_FORMATTER_OPT_EMIT, &emit) != GhosttyResult.GHOSTTY_SUCCESS ||
+        GhosttyVtNative.ghostty_formatter_set(formatter,
+          GhosttyFormatterOption.GHOSTTY_FORMATTER_OPT_UNWRAP, &unwrapNative) != GhosttyResult.GHOSTTY_SUCCESS ||
+        GhosttyVtNative.ghostty_formatter_set(formatter,
+          GhosttyFormatterOption.GHOSTTY_FORMATTER_OPT_TRIM, &trim) != GhosttyResult.GHOSTTY_SUCCESS)
+        return null;
+
+      var local = selection;
+      if (GhosttyVtNative.ghostty_formatter_set(formatter,
+          GhosttyFormatterOption.GHOSTTY_FORMATTER_OPT_SELECTION, &local) != GhosttyResult.GHOSTTY_SUCCESS)
+        return null;
+
+      byte* ptr = null;
+      nuint len = 0;
+      if (GhosttyVtNative.ghostty_formatter_format_alloc(formatter, null, &ptr, &len) != GhosttyResult.GHOSTTY_SUCCESS || ptr == null)
+        return null;
+      try
+      {
+        return len == 0 ? string.Empty : Encoding.UTF8.GetString(ptr, checked((int)len));
+      }
+      finally
+      {
+        GhosttyVtNative.ghostty_free(null, ptr, len);
+      }
     }
     finally
     {
-      GhosttyVtNative.ghostty_free(null, ptr, len);
+      GhosttyVtNative.ghostty_formatter_free(formatter);
     }
   }
 
@@ -79,10 +99,43 @@ public sealed unsafe partial class GhosttyVtEngine
   {
     EnsureTerminalHandleLocked();
     if (_terminalHandle == IntPtr.Zero) return null;
-    var selection = new GhosttySelection { size = (nuint)sizeof(GhosttySelection) };
-    if (GhosttyVtNative.ghostty_terminal_select_all(_terminalHandle, &selection) != GhosttyResult.GHOSTTY_SUCCESS)
+
+    IntPtr formatter = IntPtr.Zero;
+    if (GhosttyVtNative.ghostty_formatter_terminal_new(
+        null, &formatter, _terminalHandle) != GhosttyResult.GHOSTTY_SUCCESS ||
+      formatter == IntPtr.Zero)
       return null;
-    return FormatSelectionLocked(selection, 0);
+
+    try
+    {
+      var emit = GhosttyFormatterFormat.GHOSTTY_FORMATTER_FORMAT_PLAIN;
+      byte unwrapNative = 0;
+      byte trim = 0;
+      if (GhosttyVtNative.ghostty_formatter_set(formatter,
+          GhosttyFormatterOption.GHOSTTY_FORMATTER_OPT_EMIT, &emit) != GhosttyResult.GHOSTTY_SUCCESS ||
+        GhosttyVtNative.ghostty_formatter_set(formatter,
+          GhosttyFormatterOption.GHOSTTY_FORMATTER_OPT_UNWRAP, &unwrapNative) != GhosttyResult.GHOSTTY_SUCCESS ||
+        GhosttyVtNative.ghostty_formatter_set(formatter,
+          GhosttyFormatterOption.GHOSTTY_FORMATTER_OPT_TRIM, &trim) != GhosttyResult.GHOSTTY_SUCCESS)
+        return null;
+
+      byte* ptr = null;
+      nuint len = 0;
+      if (GhosttyVtNative.ghostty_formatter_format_alloc(formatter, null, &ptr, &len) != GhosttyResult.GHOSTTY_SUCCESS || ptr == null)
+        return null;
+      try
+      {
+        return len == 0 ? string.Empty : Encoding.UTF8.GetString(ptr, checked((int)len));
+      }
+      finally
+      {
+        GhosttyVtNative.ghostty_free(null, ptr, len);
+      }
+    }
+    finally
+    {
+      GhosttyVtNative.ghostty_formatter_free(formatter);
+    }
   }
 
   private IReadOnlyList<TerminalSelectionSpan>? ReadSelectionSpansLocked()
@@ -161,7 +214,7 @@ public sealed unsafe partial class GhosttyVtEngine
     {
       EnsureTerminalHandleLocked();
       if (_terminalHandle == IntPtr.Zero) return;
-      var selection = new GhosttySelection { size = (nuint)sizeof(GhosttySelection) };
+      var selection = default(GhosttySelection);
       if (GhosttyVtNative.ghostty_terminal_select_all(_terminalHandle, &selection) != GhosttyResult.GHOSTTY_SUCCESS)
         return;
       _selection = selection;
@@ -199,13 +252,12 @@ public sealed unsafe partial class GhosttyVtEngine
 
       var selection = new GhosttySelection
       {
-        size = (nuint)sizeof(GhosttySelection),
         start = startRef,
         end = endRef,
         rectangle = (byte)(rectangle ? 1 : 0),
       };
 
-      var ordered = new GhosttySelection { size = (nuint)sizeof(GhosttySelection) };
+      var ordered = default(GhosttySelection);
       var rc = GhosttyVtNative.ghostty_terminal_selection_ordered(
         _terminalHandle, &selection, GhosttySelectionOrder.GHOSTTY_SELECTION_ORDER_FORWARD, &ordered);
       _selection = rc == GhosttyResult.GHOSTTY_SUCCESS ? ordered : selection;
@@ -219,7 +271,7 @@ public sealed unsafe partial class GhosttyVtEngine
     {
       if (!_hasSelection || _terminalHandle == IntPtr.Zero) return null;
       var selection = _selection;
-      var text = FormatSelectionLocked(selection, 1);
+      var text = FormatSelectionLocked(selection, 0);
       return string.IsNullOrEmpty(text) ? null : text;
     }
   }

@@ -320,6 +320,18 @@ public sealed class BlockLayoutTests
 	}
 
 	[Fact]
+	public void ComputeCanvasViewport_appliesPaddingAndStyledLayerHeader()
+	{
+		var block = new BlockRect("b1", 10, 20, 400, 200);
+
+		var pane = BlockLayout.ComputeCanvasViewport(block, false, "Compact", 10, 6);
+		Assert.Equal(new BlockCanvasViewport(20, 26, 380, 188), pane);
+
+		var layer = BlockLayout.ComputeCanvasViewport(block, true, "Roomy", 10, 6);
+		Assert.Equal(new BlockCanvasViewport(20, 56, 380, 158), layer);
+	}
+
+	[Fact]
 	public void ParseLayerInfo_reads_bounds_state_blocks_and_z()
 	{
 		using var doc = JsonDocument.Parse("""

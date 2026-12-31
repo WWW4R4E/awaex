@@ -5,6 +5,8 @@ namespace awaex.Shell.Interaction;
 
 public readonly record struct BlockRect(string BlockId, double X, double Y, double W, double H);
 
+public readonly record struct BlockCanvasViewport(double X, double Y, double Width, double Height);
+
 // Path 为从根到该分割的子节点索引路径，Index 是分隔条后紧邻子节点的索引。
 public sealed record DividerRect(
   IReadOnlyList<int> Path,
@@ -133,6 +135,25 @@ public static class BlockLayout
 
   // 浮动层标题条高度，终端网格从标题条下方开始。
   public const double LayerHeaderHeight = 22.0;
+
+  public static BlockCanvasViewport ComputeCanvasViewport(
+    BlockRect block, bool isLayer, string blockStyle, double paddingX, double paddingY)
+  {
+    paddingX = Math.Clamp(double.IsFinite(paddingX) ? paddingX : 0, 0, 40);
+    paddingY = Math.Clamp(double.IsFinite(paddingY) ? paddingY : 0, 0, 40);
+    double headerHeight = !isLayer ? 0 : blockStyle switch
+    {
+      "Roomy" => 30,
+      "Minimal" => 18,
+      _ => LayerHeaderHeight,
+    };
+
+    return new BlockCanvasViewport(
+      block.X + paddingX,
+      block.Y + headerHeight + paddingY,
+      Math.Max(0, block.W - paddingX * 2),
+      Math.Max(0, block.H - headerHeight - paddingY * 2));
+  }
 
   public const double MinLayerSize = 0.1;
 

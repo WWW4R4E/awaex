@@ -51,11 +51,11 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
   private CommonSettings.TerminalOptions? _options;
   private AppearanceSnapshot _appearance = AppearanceSnapshot.Default;
 
-  private readonly Dictionary<StyleKey, ParagraphStyle> _paragraphStyles = new();
-  private readonly Dictionary<GlyphKey, TextLayout> _glyphLayouts = new();
+  private readonly Dictionary<StyleKey, ParagraphStyle> _paragraphStyles = [];
+  private readonly Dictionary<GlyphKey, TextLayout> _glyphLayouts = [];
 
   private readonly object _imageGate = new();
-  private readonly Dictionary<ImageBitmapKey, ImageCacheEntry> _imageBitmaps = new();
+  private readonly Dictionary<ImageBitmapKey, ImageCacheEntry> _imageBitmaps = [];
   private readonly Queue<ImageBitmapKey> _imageBitmapOrder = new();
   private long _imageTotalBytes;
   private const int MaxCachedBitmaps = 32;
@@ -603,20 +603,37 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
     if (frame.SearchMatches is { Count: > 0 })
     {
       var matchColor = Color.FromRgb(250, 204, 21);
-      foreach (var match in frame.SearchMatches)
+      bool clipped = false;
+      try
       {
-        if (match.Row < 0 || match.Row >= rows) continue;
-        int startCol = Math.Max(0, Math.Min(match.StartCol, cols));
-        int endCol = Math.Max(startCol, Math.Min(match.EndCol, cols));
-        if (endCol <= startCol) continue;
-        var highlight = match.IsCurrent
-          ? matchColor.WithAlpha(0.55f)
-          : matchColor.WithAlpha(0.25f);
-        dc.FillRect(new Rect(
-          box.Left + startCol * cellW,
-          box.Top + match.Row * cellH,
-          (endCol - startCol) * cellW,
-          cellH), highlight);
+        foreach (var match in frame.SearchMatches)
+        {
+          if (match.Row < 0 || match.Row >= rows) continue;
+          int startCol = Math.Max(0, Math.Min(match.StartCol, cols));
+          int endCol = Math.Max(startCol, Math.Min(match.EndCol, cols));
+          if (endCol <= startCol) continue;
+          if (!clipped)
+          {
+            dc.Save();
+            dc.ClipRect(box);
+            clipped = true;
+          }
+          var highlight = match.IsCurrent
+            ? matchColor.WithAlpha(0.55f)
+            : matchColor.WithAlpha(0.25f);
+          dc.FillRect(new Rect(
+            box.Left + startCol * cellW,
+            box.Top + match.Row * cellH,
+            (endCol - startCol) * cellW,
+            cellH), highlight);
+        }
+      }
+      finally
+      {
+        if (clipped)
+        {
+          try { dc.Restore(); } catch { }
+        }
       }
     }
 
@@ -637,36 +654,69 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
     }
 
     // Glyphs.
-    for (int r = 0; r < rows; r++)
+    dc.Save();
+    dc.ClipRect(box);
+    try
     {
-      var row = frame.Rows[r];
-      if (row is null) continue;
-      float y = box.Top + r * cellH;
-      int limit = Math.Min(row.Count, cols);
-      for (int c = 0; c < limit; c++)
+      for (int r = 0; r < rows; r++)
       {
-        var cell = row[c];
-        if (cell is null || cell.Spacer || string.IsNullOrEmpty(cell.Grapheme)) continue;
-        if (cell.Grapheme.Length == 1 && cell.Grapheme[0] == ' ') continue;
+        var row = frame.Rows[r];
+        if (row is null) continue;
+        float y = box.Top + r * cellH;
+        int limit = Math.Min(row.Count, cols);
+        for (int c = 0; c < limit; c++)
+        {
+          var cell = row[c];
+          if (cell is null || cell.Spacer || string.IsNullOrEmpty(cell.Grapheme)) continue;
+          if (cell.Grapheme.Length == 1 && cell.Grapheme[0] == ' ') continue;
 
-        bool onCursor = frame.CursorVisible && r == frame.CursorY && c == frame.CursorX;
-        Color fg = CellForeground(cell, ParseColor(frame.DefaultForegroundHex, Color.FromRgb(220, 224, 232)));
-        if (onCursor && cursorColorAlpha > 0.5f)
-          fg = bg;
-        else if (appearance.SelectionForeground is { } selectionFg &&
-          IsInSelection(frame.Selection, r, c))
-          fg = selectionFg;
+          bool onCursor = frame.CursorVisible && r == frame.CursorY && c == frame.CursorX;
+          Color fg = CellForeground(cell, ParseColor(frame.DefaultForegroundHex, Color.FromRgb(220, 224, 232)));
+          if (onCursor && cursorColorAlpha > 0.5f)
+            fg = bg;
+          else if (appearance.SelectionForeground is { } selectionFg &&
+            IsInSelection(frame.Selection, r, c))
+            fg = selectionFg;
 
-        var layout = GetOrCreateLayout(textEngine, fontFamily, fontSize, cellH, fg, cell, appearance);
-        layout.Paint(dc, new Point(box.Left + c * cellW, y), null);
+          var layout = GetOrCreateLayout(textEngine, fontFamily, fontSize, cellH, fg, cell, appearance);
+          layout.Paint(dc, new Point(box.Left + c * cellW, y), null);
+        }
       }
+    }
+    finally
+    {
+      try { dc.Restore(); } catch { }
     }
 
     // Kitty graphics above text (layer 2).
     DrawImages(dc, frame.Images, box, cellW, cellH, aboveText: true);
+    PaintScrollbar(dc, frame, box);
     // Ensure a running Kitty animation keeps repainting even if the first frame was
     // delivered before the surface attached.
     ScheduleAnimationTimer();
+  }
+
+  private static void PaintScrollbar(DrawingContext dc, TerminalFrame frame, Rect box)
+  {
+    ulong total = frame.ScrollbarTotal;
+    ulong viewportRows = frame.ScrollbarViewportRows;
+    if (total <= viewportRows || viewportRows == 0 || box.Height <= 0) return;
+
+    const float trackWidth = 6f;
+    const float rightInset = 2f;
+    float trackHeight = box.Height;
+    float thumbHeight = Math.Clamp(trackHeight * (float)viewportRows / total, 18f, trackHeight);
+    float travel = Math.Max(0f, trackHeight - thumbHeight);
+    ulong maxOffset = total - viewportRows;
+    float thumbTop = maxOffset == 0
+      ? 0f
+      : travel * (float)Math.Clamp((double)frame.ScrollbarOffset / maxOffset, 0, 1);
+    float x = box.Right - trackWidth - rightInset;
+
+    dc.FillRoundRect(new RoundRect(new Rect(x, box.Top, trackWidth, trackHeight), trackWidth / 2f),
+      Color.FromRgb(90, 96, 106).WithAlpha(0.18f));
+    dc.FillRoundRect(new RoundRect(new Rect(x, box.Top + thumbTop, trackWidth, thumbHeight), trackWidth / 2f),
+      Color.FromRgb(180, 188, 200).WithAlpha(0.7f));
   }
 
   private void DrawImages(
@@ -1033,7 +1083,6 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
         paragraphStyle = new ParagraphStyle
         {
           TextStyle = textStyle,
-          LineHeight = new PixelLineHeight(cellHeight),
           WhiteSpace = WhiteSpace.Pre,
           Direction = ParagraphDirection.LeftToRight,
         };

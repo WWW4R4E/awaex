@@ -37,6 +37,9 @@ public sealed class TerminalSelectionController
   string? _terminalMouseBlockId;
   long _terminalMousePointerId;
   string? _terminalMouseButton;
+  string? _scrollbarBlockId;
+  long _scrollbarPointerId;
+  double _scrollbarGrabOffset;
 
   public TerminalSelectionController(
     Ref<Element> terminalHostRef,
@@ -93,6 +96,7 @@ public sealed class TerminalSelectionController
     _ = _controller()?.SendFocusAsync(true);
 
     if (block is null || blockId is null) return;
+    if ((e.Button & PointerButtons.Left) != 0 && TryBeginScrollbarDrag(e, block)) return;
     if (!TryBlockCell(e, block, out int row, out int col)) return;
 
     bool shift = (e.Modifiers & KeyModifiers.Shift) != 0;
@@ -145,6 +149,12 @@ public sealed class TerminalSelectionController
 
   public void OnBlockPointerMove(PointerEvent e)
   {
+    if (_scrollbarBlockId is { } scrollbarBlockId && e.PointerId == _scrollbarPointerId)
+    {
+      var scrollbarBlock = _controller()?.GetBlock(scrollbarBlockId);
+      if (scrollbarBlock is not null) UpdateScrollbarDrag(e.Position, scrollbarBlock);
+      return;
+    }
     if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
     {
       var dragBlock = _controller()?.GetBlock(mouseBlockId);
@@ -171,6 +181,12 @@ public sealed class TerminalSelectionController
 
   public void OnBlockPointerUp(PointerEvent e)
   {
+    if (_scrollbarBlockId is not null && e.PointerId == _scrollbarPointerId)
+    {
+      try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+      _scrollbarBlockId = null;
+      return;
+    }
     if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
     {
       var dragBlock = _controller()?.GetBlock(mouseBlockId);
@@ -208,6 +224,12 @@ public sealed class TerminalSelectionController
 
   public void OnBlockPointerCancel(PointerEvent e)
   {
+    if (_scrollbarBlockId is not null && e.PointerId == _scrollbarPointerId)
+    {
+      try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+      _scrollbarBlockId = null;
+      return;
+    }
     if (_terminalMouseBlockId is { } mouseBlockId && e.PointerId == _terminalMousePointerId)
     {
       string? button = _terminalMouseButton;
@@ -255,17 +277,71 @@ public sealed class TerminalSelectionController
     double cellH = block.Canvas.CellHeightPx > 0 ? block.Canvas.CellHeightPx : (_controller()?.CellHeightPx ?? 16);
     if (cellW <= 0) cellW = 8;
     if (cellH <= 0) cellH = 16;
-    double contentX = block.Rect.X;
-    double contentY = block.Rect.Y + (block.Layer is not null ? BlockLayout.LayerHeaderHeight : 0);
+    var viewport = _controller()?.GetCanvasViewport(block)
+      ?? BlockLayout.ComputeCanvasViewport(
+        block.Rect,
+        block.Layer is not null,
+        SettingsStore.GetString("interface.block_style"),
+        SettingsStore.GetDouble("interface.padding_x"),
+        SettingsStore.GetDouble("interface.padding_y"));
     int cols = block.Cols > 0 ? block.Cols : (_controller()?.Cols ?? 80);
     int rows = block.Rows > 0 ? block.Rows : (_controller()?.Rows ?? 24);
     if (cols <= 0) cols = 1;
     if (rows <= 0) rows = 1;
-    col = (int)Math.Floor((lx - contentX) / cellW);
-    row = (int)Math.Floor((ly - contentY) / cellH);
+    col = (int)Math.Floor((lx - viewport.X) / cellW);
+    row = (int)Math.Floor((ly - viewport.Y) / cellH);
     col = Math.Clamp(col, 0, cols - 1);
     row = Math.Clamp(row, 0, rows - 1);
     return true;
+  }
+
+  bool TryBeginScrollbarDrag(PointerEvent e, TerminalBlock block)
+  {
+    var frame = block.LastFrame;
+    if (frame is null || frame.ScrollbarTotal <= frame.ScrollbarViewportRows || frame.ScrollbarViewportRows == 0)
+      return false;
+    var host = _terminalHostRef.Current;
+    var bounds = host?.GetBoundingClientRect();
+    double lx = e.Position.X - (bounds?.X ?? 0);
+    double ly = e.Position.Y - (bounds?.Y ?? 0);
+    var viewport = _controller()?.GetCanvasViewport(block)
+      ?? BlockLayout.ComputeCanvasViewport(block.Rect, block.Layer is not null, "Compact", 0, 0);
+    const double trackHitWidth = 12;
+    double trackX = viewport.X + viewport.Width - trackHitWidth;
+    if (lx < trackX || lx > viewport.X + viewport.Width || ly < viewport.Y || ly > viewport.Y + viewport.Height)
+      return false;
+
+    float thumbHeight = Math.Clamp((float)(viewport.Height * frame.ScrollbarViewportRows / frame.ScrollbarTotal), 18f, (float)viewport.Height);
+    double travel = Math.Max(0, viewport.Height - thumbHeight);
+    double maxOffset = frame.ScrollbarTotal - frame.ScrollbarViewportRows;
+    double thumbTop = maxOffset <= 0 ? 0 : travel * frame.ScrollbarOffset / maxOffset;
+    bool onThumb = ly >= viewport.Y + thumbTop && ly <= viewport.Y + thumbTop + thumbHeight;
+    _scrollbarBlockId = block.BlockId;
+    _scrollbarPointerId = e.PointerId;
+    _scrollbarGrabOffset = onThumb ? ly - (viewport.Y + thumbTop) : thumbHeight / 2.0;
+    if (!onThumb) UpdateScrollbarDrag(e.Position, block);
+    e.StopPropagation();
+    e.PreventDefault();
+    try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
+    return true;
+  }
+
+  void UpdateScrollbarDrag(Point position, TerminalBlock block)
+  {
+    var frame = block.LastFrame;
+    if (frame is null || frame.ScrollbarTotal <= frame.ScrollbarViewportRows) return;
+    var host = _terminalHostRef.Current;
+    var bounds = host?.GetBoundingClientRect();
+    double ly = position.Y - (bounds?.Y ?? 0);
+    var viewport = _controller()?.GetCanvasViewport(block)
+      ?? BlockLayout.ComputeCanvasViewport(block.Rect, block.Layer is not null, "Compact", 0, 0);
+    float thumbHeight = Math.Clamp((float)(viewport.Height * frame.ScrollbarViewportRows / frame.ScrollbarTotal), 18f, (float)viewport.Height);
+    double travel = Math.Max(0, viewport.Height - thumbHeight);
+    double maxOffset = frame.ScrollbarTotal - frame.ScrollbarViewportRows;
+    if (travel <= 0 || maxOffset <= 0) return;
+    double thumbTop = Math.Clamp(ly - viewport.Y - _scrollbarGrabOffset, 0, travel);
+    int row = (int)Math.Round(maxOffset * thumbTop / travel, MidpointRounding.AwayFromZero);
+    _controller()?.ScrollToRow(block.BlockId, row);
   }
 
   public TerminalBlock? FindBlockAt(Point position)

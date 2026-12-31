@@ -2,7 +2,7 @@
 
 @namespace awaex.Views.Overlays
 
-<div class="flex h-10 items-center gap-1 rounded-4xl px-2.5 @PopupSurface.BarClass awaex-findbar" id="awaex-findbar">
+<div @ref="_findBar" class="flex h-10 items-center gap-1 rounded-4xl px-2.5 @PopupSurface.BarClass awaex-findbar" id="awaex-findbar">
     <Input Id="awaex-find-input" Class="h-7 min-w-30 bg-transparent p-1" Value="@Query" ValueChanged="HandleQueryChanged" AutoFocus="true" />
     <Toggle Pressed="@Regex" Variant="ToggleVariant.Default" Size="ToggleSize.Sm" Class="@RegexClass" @onclick="HandleRegex" aria-label="Regular expression">
         <text class="text-xs leading-none font-semibold">.*</text>
@@ -37,6 +37,34 @@
     public Action? Close { get; set; }
     public Action<bool>? RegexChanged { get; set; }
     public Action<bool>? CaseSensitiveChanged { get; set; }
+    public Action<bool>? FocusChanged { get; set; }
+
+    readonly Ref<Element> _findBar = new();
+    bool _isFocused;
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        if (Root is not null) Root.FocusManager.FocusChanged += OnFocusChanged;
+    }
+
+    protected override void OnUnmount()
+    {
+        if (Root is not null) Root.FocusManager.FocusChanged -= OnFocusChanged;
+        if (_isFocused) FocusChanged?.Invoke(false);
+        base.OnUnmount();
+    }
+
+    void OnFocusChanged(FocusChangedEventArgs e)
+    {
+        var bar = _findBar.Current;
+        var focused = e.NewFocus;
+        bool isFocused = bar is not null && focused is not null &&
+            (focused == bar || bar.IsInclusiveAncestorOf(focused));
+        if (_isFocused == isFocused) return;
+        _isFocused = isFocused;
+        FocusChanged?.Invoke(isFocused);
+    }
 
     string Counter => Query.Length == 0
         ? string.Empty

@@ -16,12 +16,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AwAUI" Version="0.3.32" />
-    <PackageReference Include="AwAUI.Mvvm" Version="0.3.32" />
-    <PackageReference Include="AwAUI.Markup" Version="0.3.32" />
-    <PackageReference Include="AwAUI.Shadcn" Version="0.3.32" />
-    <PackageReference Include="AwAUI.Tailwind" Version="0.3.32" />
-    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.32" />
+    <PackageReference Include="AwAUI" Version="0.4.2" />
+    <PackageReference Include="AwAUI.Mvvm" Version="0.4.2" />
+    <PackageReference Include="AwAUI.Markup" Version="0.4.2" />
+    <PackageReference Include="AwAUI.Shadcn" Version="0.4.2" />
+    <PackageReference Include="AwAUI.Tailwind" Version="0.4.2" />
+    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.4.2" />
   </ItemGroup>
 
   <ItemGroup>

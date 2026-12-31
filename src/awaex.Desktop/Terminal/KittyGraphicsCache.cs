@@ -42,7 +42,7 @@ internal sealed class KittyGraphicsCache
     public bool Visible;
   }
 
-  private readonly Dictionary<uint, Entry> _entries = new();
+  private readonly Dictionary<uint, Entry> _entries = [];
   private long _frame;
   private long _totalBytes;
 
@@ -211,7 +211,7 @@ internal sealed class KittyGraphicsCache
 
     ulong rawGeneration = 0;
     GhosttyVtNative.ghostty_kitty_graphics_image_get(
-      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_IMAGE_DATA_GENERATION, &rawGeneration);
+      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_GRAPHICS_IMAGE_DATA_GENERATION, &rawGeneration);
     // Prefer the native generation if the render state reported zero.
     ulong effectiveGeneration = generation != 0 ? generation : rawGeneration;
 
@@ -221,17 +221,17 @@ internal sealed class KittyGraphicsCache
     nuint len = 0;
     void* dataPtr = null;
     GhosttyVtNative.ghostty_kitty_graphics_image_get(
-      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_IMAGE_DATA_FORMAT, &format);
+      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_GRAPHICS_IMAGE_DATA_FORMAT, &format);
     GhosttyVtNative.ghostty_kitty_graphics_image_get(
-      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_IMAGE_DATA_COMPRESSION, &compression);
+      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_GRAPHICS_IMAGE_DATA_COMPRESSION, &compression);
     GhosttyVtNative.ghostty_kitty_graphics_image_get(
-      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_IMAGE_DATA_WIDTH, &width);
+      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_GRAPHICS_IMAGE_DATA_WIDTH, &width);
     GhosttyVtNative.ghostty_kitty_graphics_image_get(
-      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_IMAGE_DATA_HEIGHT, &height);
+      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_GRAPHICS_IMAGE_DATA_HEIGHT, &height);
     GhosttyVtNative.ghostty_kitty_graphics_image_get(
-      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_IMAGE_DATA_DATA_PTR, &dataPtr);
+      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_GRAPHICS_IMAGE_DATA_PIXELS, &dataPtr);
     GhosttyVtNative.ghostty_kitty_graphics_image_get(
-      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_IMAGE_DATA_DATA_LEN, &len);
+      image, GhosttyKittyGraphicsImageData.GHOSTTY_KITTY_GRAPHICS_IMAGE_DATA_EXPECTED_LEN, &len);
 
     if (dataPtr == null || len == 0 || len > int.MaxValue || width == 0 || height == 0)
       return null;
@@ -261,7 +261,7 @@ internal sealed class KittyGraphicsCache
     foreach (var kv in _entries)
     {
       if (!seen.Contains(kv.Key))
-        (remove ??= new List<uint>()).Add(kv.Key);
+        (remove ??= []).Add(kv.Key);
     }
     if (remove is null) return;
     foreach (var id in remove)

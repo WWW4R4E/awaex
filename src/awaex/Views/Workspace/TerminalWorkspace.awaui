@@ -85,7 +85,7 @@
                 @if (FindOpen.Value)
                 {
                     <div class="absolute top-2 right-3 z-[6] awaex-findbar-host">
-                        <FindBar Query="@FindQuery.Value" Total="@FindTotal.Value" Selected="@FindSelected.Value" Regex="@FindRegex.Value" CaseSensitive="@FindCaseSensitive.Value" QueryChanged="OnFindQueryChanged" Next="FindNext" Previous="FindPrevious" Close="CloseFind" RegexChanged="OnFindRegexChanged" CaseSensitiveChanged="OnFindCaseSensitiveChanged" />
+                        <FindBar Query="@FindQuery.Value" Total="@FindTotal.Value" Selected="@FindSelected.Value" Regex="@FindRegex.Value" CaseSensitive="@FindCaseSensitive.Value" QueryChanged="OnFindQueryChanged" Next="FindNext" Previous="FindPrevious" Close="CloseFind" RegexChanged="OnFindRegexChanged" CaseSensitiveChanged="OnFindCaseSensitiveChanged" FocusChanged="OnFindFocusChanged" />
                     </div>
                 }
             }
@@ -140,6 +140,7 @@
     public Ref<Element> TerminalHostRef { get; set; } = new();
     public Ref<Element> DragGuideRef { get; set; } = new();
     public Ref<Element> DockGuideRef { get; set; } = new();
+    public Action<bool>? FindFocusChanged { get; set; }
 
     void OnTerminalPointerDown(PointerEvent e)
     {
@@ -154,6 +155,7 @@
     void OnFindQueryChanged(string query) => VM.Workspace.OnFindQueryChangedCommand.Execute(query);
     void OnFindRegexChanged(bool regex) => VM.Workspace.OnFindRegexChangedCommand.Execute(regex);
     void OnFindCaseSensitiveChanged(bool sensitive) => VM.Workspace.OnFindCaseSensitiveChangedCommand.Execute(sensitive);
+    void OnFindFocusChanged(bool focused) => FindFocusChanged?.Invoke(focused);
     void FindNext() => VM.Workspace.FindNextCommand.Execute(null);
     void FindPrevious() => VM.Workspace.FindPreviousCommand.Execute(null);
     void CloseFind() => VM.Workspace.CloseFindCommand.Execute(null);

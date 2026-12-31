@@ -31,8 +31,9 @@ static class NotificationSound
 
   public static void Play(string sound)
   {
-    double volume = Math.Clamp(SettingsStore.GetDouble("interface.sound_volume"), 0, 1);
-    if (volume <= 0) return;
+    double volume = SettingsStore.GetDouble("interface.sound_volume");
+    if (!(volume > 0)) return;
+    volume = Math.Min(volume, 1);
 
     byte[] wav = RenderWav(sound, volume);
     if (OperatingSystem.IsWindows()) PlayOnWindows(wav);
@@ -108,8 +109,7 @@ static class NotificationSound
     BinaryPrimitives.WriteUInt32LittleEndian(wav.AsSpan(36), 0x61746164);         // "data"
     BinaryPrimitives.WriteUInt32LittleEndian(wav.AsSpan(40), (uint)dataBytes);
 
-    // 音量直接烘进采样，Linux 上不依赖播放器各自的音量参数；tanh 软限幅防叠加削波，首尾淡入淡出防爆音。
-    double master = Math.Clamp(volume, 0, 1) * 1.15;
+    double master = volume * 1.15;
     int fade = (int)(0.004 * SampleRate);
     for (int i = 0; i < count; i++)
     {

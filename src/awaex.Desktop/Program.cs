@@ -33,12 +33,9 @@ public static class Program
     AppServices.SnapshotCompleteProbe = GhosttyVtEngine.IsCompleteSnapshot;
     AppServices.PlayNotificationSound = NotificationSound.Play;
 
-    // D3D11 swapchain reads this at creation time; Vulkan/OpenGL backends ignore it.
     Environment.SetEnvironmentVariable("AWAUI_D3D11_VSYNC",
       SettingsStore.GetBool("interface.enable_vsync") ? "1" : "0");
 
-    // Renderer choice is startup-time only. AWAUI_RENDERER is the host's backend switch:
-    // "vulkan" (Linux) and "software" are the only overrides; Auto uses D3D11/Metal/GLES.
     string gpuDriver = GpuDriverOptions.Normalize(
       SettingsStore.GetString("interface.preferred_gpu_driver"));
     var rendererOverride = GpuDriverOptions.RendererEnvironmentValue(gpuDriver);
@@ -54,17 +51,11 @@ public static class Program
       builder.UseGpuRenderer();
 
     return builder
-      // One process + one tray icon for repeated launches; secondary launches forward
-      // their arguments here and open another window in this process.
       .UseSingleInstance(AppInstance.AppId,
         activation => AppInstance.OnSecondaryLaunch(activation.Arguments),
         activateMainWindow: false)
-      // Tray-resident mode: closing the last window must not kill the process while
-      // "Minimize to Tray on Quit" is active; TrayService adjusts the mode per settings.
       .UseShutdownMode(ShutdownMode.OnExplicitShutdown)
 #if DEBUG
-      // DevTools 只进 Debug 构建（见 csproj），Release 与发布输出里没有它：
-      // F12 拾取元素，Ctrl+Shift+I / Cmd+Option+I 开关面板，--devtools 启动即打开
       .UseDevTools()
       .UseDevToolsPanel()
 #endif

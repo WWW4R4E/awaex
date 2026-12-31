@@ -14,7 +14,7 @@
             {
                 <TopTabs />
             }
-            <TerminalWorkspace TerminalHostRef="@_terminalHost" DragGuideRef="@_dragGuide" DockGuideRef="@_dockGuide" />
+            <TerminalWorkspace TerminalHostRef="@_terminalHost" DragGuideRef="@_dragGuide" DockGuideRef="@_dockGuide" FindFocusChanged="OnFindFocusChanged" />
         </div>
         @if (SidebarOpen.Value)
         {
@@ -63,6 +63,7 @@
     double _lastViewportHeight;
     Rect _lastImeCaretRect;
     bool _hasImeCaretRect;
+    bool _findBarFocused;
 
     protected override void OnMount()
     {
@@ -306,18 +307,18 @@
     {
         if (e.IsComposing) return;
         // 浮层/输入框自己消费按键：粘贴等全局快捷键不得先派发给终端。
+        if (VM.Workspace.FindOpen && (e.PhysicalKey == PhysicalKey.Escape ||
+            string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase)))
+        {
+            VM.Workspace.CloseFind();
+            e.PreventDefault();
+            e.StopPropagation();
+            return;
+        }
         if (VM.Shell.AnyPrimaryOpen || VM.Shell.AboutOpen || VM.Shell.ContextMenuOpen ||
-            VM.Shell.WelcomeSelected || VM.Workspace.FindOpen ||
+            VM.Shell.WelcomeSelected || _findBarFocused ||
             VM.Workspace.ComposeBlockId.Length > 0 || VM.RenameRequest.Active)
         {
-            // 查找栏打开时 Esc 由主界面关闭，其它浮层继续消费自己的按键。
-            if (VM.Workspace.FindOpen && (e.PhysicalKey == PhysicalKey.Escape ||
-                string.Equals(e.Key, "escape", StringComparison.OrdinalIgnoreCase)))
-            {
-                VM.Workspace.CloseFind();
-                e.PreventDefault();
-                e.StopPropagation();
-            }
             return;
         }
         string chord = CommandCatalog.ChordOf(e.PhysicalKey, e.Key, e.Modifiers);
@@ -358,10 +359,12 @@
 
     void OnTerminalTextInput(string text)
     {
-        if (VM.Shell.WelcomeSelected || VM.Workspace.FindOpen) return;
+        if (VM.Shell.WelcomeSelected || _findBarFocused) return;
         if (Reactive.Untrack(() => VM.Workspace.ComposeBlockId).Length > 0) return;
         _ = _controller?.SendTextAsync(text);
     }
+
+    void OnFindFocusChanged(bool focused) => _findBarFocused = focused;
 
     void RequestResize()
     {
@@ -436,7 +439,7 @@
         if (focused.Length > 0) block = _controller.GetBlock(focused);
         if (block is null && blocks.Count > 0) block = blocks[0];
         var frame = block?.LastFrame;
-        if (block is null || frame is null || frame.Rows.Count == 0) return default;
+        if (block is null || frame is null || frame.Rows.Count == 0 || !frame.CursorVisible) return default;
 
         var host = _terminalHost.Current;
         var bounds = host?.GetBoundingClientRect() ?? default;
@@ -448,8 +451,9 @@
         int rows = block.Rows > 0 ? block.Rows : frame.Rows.Count;
         int col = cols > 0 ? Math.Clamp(frame.CursorX, 0, cols - 1) : 0;
         int row = rows > 0 ? Math.Clamp(frame.CursorY, 0, rows - 1) : 0;
-        double contentX = bounds.X + block.Rect.X;
-        double contentY = bounds.Y + block.Rect.Y + (block.Layer is not null ? BlockLayout.LayerHeaderHeight : 0);
+        var viewport = _controller.GetCanvasViewport(block);
+        double contentX = bounds.X + viewport.X;
+        double contentY = bounds.Y + viewport.Y;
         return new Rect((float)(contentX + col * cellW), (float)(contentY + row * cellH),
             (float)cellW, (float)cellH);
     }

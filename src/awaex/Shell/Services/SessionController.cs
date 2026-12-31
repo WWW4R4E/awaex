@@ -125,6 +125,7 @@ public sealed class SessionController : IDisposable
     _primaryCanvas?.SetAppearance(Options);
     if (_primaryCanvas is not null)
       _primaryCanvas.CellMetricsChanged += OnCanvasCellMetricsChanged;
+    SettingsStore.Changed += OnSettingsChanged;
 
     SubscribeClient(_client);
 
@@ -226,6 +227,22 @@ public sealed class SessionController : IDisposable
   public int Rows { get; private set; } = 32;
   public double CellWidthPx { get; private set; }
   public double CellHeightPx { get; private set; }
+
+  public BlockCanvasViewport GetCanvasViewport(TerminalBlock block) =>
+    BlockLayout.ComputeCanvasViewport(
+      block.Rect,
+      block.Layer is not null,
+      SettingsStore.GetString("interface.block_style"),
+      SettingsStore.GetDouble("interface.padding_x"),
+      SettingsStore.GetDouble("interface.padding_y"));
+
+  BlockCanvasViewport GetHostCanvasViewport(double width, double height) =>
+    BlockLayout.ComputeCanvasViewport(
+      new BlockRect(string.Empty, 0, 0, width, height),
+      false,
+      SettingsStore.GetString("interface.block_style"),
+      SettingsStore.GetDouble("interface.padding_x"),
+      SettingsStore.GetDouble("interface.padding_y"));
 
   public IReadOnlyList<TerminalBlock> Blocks => _blockList.ToArray();
 
@@ -418,6 +435,19 @@ public sealed class SessionController : IDisposable
     }
     if (_primaryEngine is null || _primaryCanvas is null) return;
     try { _primaryEngine.ScrollToBottom(); PaintCurrentFrame(); } catch { }
+  }
+
+  public void ScrollToRow(string blockId, int row)
+  {
+    if (_disposed || row < 0) return;
+    var block = FindBlock(blockId);
+    if (block is not null)
+    {
+      try { block.Engine.ScrollToRow(row); PaintBlock(block); } catch { }
+      return;
+    }
+    if (_primaryEngine is null || _primaryCanvas is null) return;
+    try { _primaryEngine.ScrollToRow(row); PaintCurrentFrame(); } catch { }
   }
 
   // 先本地立即切换焦点，再通知服务端 session.focus_block。
@@ -814,8 +844,9 @@ public sealed class SessionController : IDisposable
     {
       if (w > 0 && h > 0)
       {
-        int cols = Math.Clamp((int)Math.Floor(w / CellWidthPx), 10, 400);
-        int rows = Math.Clamp((int)Math.Floor(h / CellHeightPx), 4, 200);
+        var viewport = GetHostCanvasViewport(w, h);
+        int cols = Math.Clamp((int)Math.Floor(viewport.Width / CellWidthPx), 10, 400);
+        int rows = Math.Clamp((int)Math.Floor(viewport.Height / CellHeightPx), 4, 200);
         await ResizeToGrid(cols, rows, ct).ConfigureAwait(false);
       }
       return;
@@ -862,10 +893,9 @@ public sealed class SessionController : IDisposable
       }
 
       if (!block.Visible || w <= 0 || h <= 0) continue;
-      double usableH = block.Rect.H - (isLayer ? BlockLayout.LayerHeaderHeight : 0);
-      if (usableH <= 0) usableH = block.Rect.H;
-      int cols = Math.Clamp((int)Math.Floor(block.Rect.W / CellWidthPx), 10, 400);
-      int rows = Math.Clamp((int)Math.Floor(usableH / CellHeightPx), 4, 200);
+      var viewport = GetCanvasViewport(block);
+      int cols = Math.Clamp((int)Math.Floor(viewport.Width / CellWidthPx), 10, 400);
+      int rows = Math.Clamp((int)Math.Floor(viewport.Height / CellHeightPx), 4, 200);
       if (cols == block.RequestedCols && rows == block.RequestedRows) continue;
 
       block.RequestedCols = cols;
@@ -971,6 +1001,18 @@ public sealed class SessionController : IDisposable
     }));
     if (_postDeferredToUi is not null) _postDeferredToUi(queue);
     else queue();
+  }
+
+  void OnSettingsChanged(string key)
+  {
+    if (key is not ("interface.padding_x" or "interface.padding_y" or "interface.block_style")) return;
+    void Resize()
+    {
+      if (!_disposed && _viewportWidth > 0 && _viewportHeight > 0)
+        _ = ResizeBlocksCore();
+    }
+    if (_postDeferredToUi is not null) _postDeferredToUi(Resize);
+    else Resize();
   }
 
   public void ScrollBy(int deltaLines)
@@ -1894,6 +1936,7 @@ public sealed class SessionController : IDisposable
 
     if (_primaryCanvas is not null)
       _primaryCanvas.CellMetricsChanged -= OnCanvasCellMetricsChanged;
+    SettingsStore.Changed -= OnSettingsChanged;
     lock (_resizeSendGate)
     {
       _resizeInFlight.Clear();

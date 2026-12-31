@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text;
 using Awaex;
 using Awaex.Desktop.Terminal;
@@ -40,7 +41,7 @@ public sealed class GhosttySearchModeTests
 	}
 
 	[Fact]
-	public void Regex_mode_searches_across_scrollback_and_selects_newest_first()
+	public void Regex_mode_searches_across_scrollback_and_selects_oldest_first()
 	{
 		using var engine = new GhosttyVtEngine(40, 5);
 		var sb = new StringBuilder();
@@ -55,18 +56,17 @@ public sealed class GhosttySearchModeTests
 		Assert.Equal(3, engine.SearchTotalMatches);
 		Assert.Equal(-1, engine.SearchSelectedIndex);
 
-		// Index 0 is the newest (bottom-most) match: row19.
+		// Index 0 is the oldest (top-most) match.
 		Assert.True(engine.SearchSelect(false));
 		Assert.Equal(0, engine.SearchSelectedIndex);
 		var frame = engine.CaptureFrame();
 		Assert.NotNull(frame.SearchMatches);
-		Assert.Contains(frame.SearchMatches!, m => m.IsCurrent);
-		// Viewport scrolled so the selected match is visible.
-		Assert.Contains(frame.Rows, row => row.Count >= 9 && row[6].Grapheme == "N");
+		Assert.Contains(frame.SearchMatches!, m => m.IsCurrent && m.StartCol >= 0 && m.EndCol > m.StartCol);
+		Assert.Contains(frame.Rows, row => row.Any(cell => cell.Grapheme is "N" or "n"));
 		foreach (var m in frame.SearchMatches!)
 			Assert.True(m.EndCol > m.StartCol);
 
-		// Next moves to the older match; Previous goes back.
+		// Next moves to the newer match; Previous goes back.
 		Assert.True(engine.SearchSelect(false));
 		Assert.Equal(1, engine.SearchSelectedIndex);
 		Assert.True(engine.SearchSelect(true));

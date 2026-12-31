@@ -73,6 +73,43 @@ public sealed class GhosttyVtEngineTests
 		Assert.StartsWith("#", frame.DefaultBackgroundHex);
 	}
 
+	[Fact]
+	public void Cursor_is_hidden_when_viewport_is_scrolled_into_history()
+	{
+		using var engine = new GhosttyVtEngine(20, 5);
+		var output = new StringBuilder();
+		for (int i = 0; i < 20; i++) output.Append("line").Append(i).Append("\r\n");
+		engine.WriteVt(Utf8(output.ToString()));
+
+		Assert.True(engine.CaptureFrame().CursorVisible);
+		engine.ScrollToTop();
+		Assert.False(engine.CaptureFrame().CursorVisible);
+
+		engine.ScrollToBottom();
+		Assert.True(engine.CaptureFrame().CursorVisible);
+	}
+
+	[Fact]
+	public void Scrollbar_tracks_native_viewport_offset()
+	{
+		using var engine = new GhosttyVtEngine(40, 5);
+		var output = new StringBuilder();
+		for (int i = 0; i < 1600; i++) output.Append("row").Append(i).Append("\r\n");
+		engine.WriteVt(Utf8(output.ToString()));
+
+		var bottom = engine.CaptureFrame();
+		Assert.True(bottom.ScrollbarTotal > bottom.ScrollbarViewportRows);
+		Assert.True(bottom.ScrollbarOffset > 0);
+
+		engine.ScrollToRow(0);
+		Assert.Equal(0ul, engine.CaptureFrame().ScrollbarOffset);
+
+		engine.ScrollToBottom();
+		var restored = engine.CaptureFrame();
+		Assert.True(restored.ScrollbarOffset > 0);
+		Assert.True(restored.CursorVisible);
+	}
+
 	// ── 2. SGR / truecolor / resize ──
 
 	[Fact]

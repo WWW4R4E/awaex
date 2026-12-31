@@ -169,7 +169,10 @@ public sealed record TerminalFrame(
   string? CursorColorHex,
   IReadOnlyList<TerminalSearchMatch>? SearchMatches = null,
   IReadOnlyList<TerminalImage>? Images = null,
-  IReadOnlyList<TerminalSelectionSpan>? Selection = null);
+  IReadOnlyList<TerminalSelectionSpan>? Selection = null,
+  ulong ScrollbarTotal = 0,
+  ulong ScrollbarOffset = 0,
+  ulong ScrollbarViewportRows = 0);
 
 // 切回后台设备时重建活动窗口数据流，让服务端重发 GHOSTSNP 快照而不是只补增量 VT。
 public interface IRexStreamRefresh
@@ -362,6 +365,7 @@ public interface ITerminalEngine : IDisposable
   void ScrollBy(int deltaLines);
   void ScrollToTop();
   void ScrollToBottom();
+  void ScrollToRow(int row) { }
   int Cols { get; }
   int Rows { get; }
   TerminalFrame CaptureFrame();
