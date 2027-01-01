@@ -404,7 +404,9 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine, ITerminalT
                 !defaultPalette[bright].Equals(palette[bright]))
               fg = palette[bright];
           }
-          var bg = cell.Style.BgColor.Resolve(palette, defaultBg);
+          // BCE：CSI K / CSI X 擦掉的格子没有 style bg，背景色记在 cell content 里
+          // （bg_color_rgb / bg_color_palette），只在 cell.BgColor 上可见。
+          var bg = cell.BgColor ?? cell.Style.BgColor.Resolve(palette, defaultBg);
           bool isWide = cell.Wide == CellWide.Wide;
           bool isSpacer = cell.Wide is CellWide.SpacerTail or CellWide.SpacerHead;
           // Spacer cells have no grapheme of their own; keep the record non-null.

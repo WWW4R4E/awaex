@@ -110,21 +110,18 @@ body {
   box-sizing: border-box;
 }
 
-/* Never let long values (e.g. an absolute executable path) paint past the input box. */
 .awaex-set-control input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Path pickers need room for long absolute paths plus a fixed browse button. */
 
 .awaex-set-path-control .awaex-set-select {
   flex: 1 1 0;
   width: auto;
 }
 
-/* Discrete numeric stepper: two separate up/down halves instead of one combined icon. */
 
 .awaex-set-stepper-btn+.awaex-set-stepper-btn {
   border-top: 1px solid var(--border);
@@ -153,16 +150,11 @@ body {
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
 }
 
-/* ── Pure-common settings (CommonSettings.Apply) ──
-   These rules consume the CSS variables and root attributes written on every
-   mounted UIRoot so Interface / Themes settings take effect live. */
-
 [data-awaex-settings="true"] {
   font-family: var(--awaex-ui-font-family, system-ui, sans-serif);
   font-weight: var(--awaex-ui-font-weight, 400);
 }
 
-/* UI scale: key typography scales with interface.ui_scale_factor. */
 [data-awaex-settings="true"] .awaex-topbar,
 [data-awaex-settings="true"] .awaex-titlebar,
 [data-awaex-settings="true"] .awaex-topbar-tab,
@@ -207,13 +199,11 @@ body {
   font-size: calc(11px * var(--awaex-ui-scale, 1));
 }
 
-/* Sidebar text size (interface.sidebar_text_size). */
 [data-awaex-settings="true"] .awaex-session-window,
 [data-awaex-settings="true"] .awaex-session-header {
   font-size: var(--awaex-sidebar-text-size, 12px);
 }
 
-/* Active pane highlight color / opacity / transition. */
 [data-awaex-settings="true"] .awaex-terminal-block-focused {
   box-shadow: inset 0 0 0 2px var(--awaex-block-highlight-color, var(--ring));
   transition: box-shadow var(--awaex-animation-duration, 140ms) ease;
@@ -230,7 +220,6 @@ body {
   transition: opacity var(--awaex-animation-duration, 140ms) ease;
 }
 
-/* Compose buffer owns its pane: suppress the active-pane focus ring while open. */
 [data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block.awaex-block-compose-open,
 .awaex-terminal-host>.awaex-terminal-block.awaex-block-compose-open {
   box-shadow: none !important;
@@ -255,13 +244,10 @@ body {
   transition: none;
 }
 
-/* Tab shortcut number badges appear while modifier keys are held. */
-
 [data-awaex-show-tab-shortcuts-modifiers="true"][data-awaex-modifiers-held="true"] .awaex-tab-shortcut-badge {
   display: inline-flex;
 }
 
-/* Floating pane minimized chip follows interface.floating_taskbar_corner. */
 [data-awaex-layer-taskbar-corner="Bottom Left"] .awaex-layer-minimized-chip,
 [data-awaex-layer-taskbar-corner="Top Left"] .awaex-layer-minimized-chip {
   right: auto;
@@ -274,7 +260,6 @@ body {
   bottom: auto;
 }
 
-/* Adaptive palette: active pane edges follow the theme's primary accent. */
 [data-awaex-theme-adaptive="true"] .awaex-terminal-block-focused,
 [data-awaex-theme-adaptive="true"] .awaex-terminal-block-focused::after {
   --awaex-block-highlight-color: var(--primary);
@@ -288,14 +273,9 @@ body {
 }
 
 [data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block:not(.awaex-terminal-block-layer):not(.awaex-terminal-block-focused) {
-  background-color: rgba(0, 0, 0, calc(var(--awaex-block-dim, 0.35) * 0.35));
+  background-image: linear-gradient(rgba(0, 0, 0, calc(var(--awaex-block-dim, 0.35) * 0.35)), rgba(0, 0, 0, calc(var(--awaex-block-dim, 0.35) * 0.35)));
 }
 
-/* Pane padding (interface.padding_x / padding_y): real inset around the terminal canvas.
-   Box-sizing stays border-box so the pane's absolute geometry (left/top/width/height set
-   by the pane layout) does not change; normal-flow canvas children fill the inner content
-   box via width/height: 100%. Absolutely positioned chrome (float header, drag handle,
-   resize grip) is anchored to the padding edge, so it remains aligned to the pane border. */
 [data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block:not(.awaex-terminal-block-layer),
 [data-awaex-settings="true"] .awaex-terminal-host>.awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-body {
   box-sizing: border-box;
@@ -316,7 +296,6 @@ body {
   right: calc(6px + var(--awaex-block-padding-x, 10px));
 }
 
-/* Pane style + header visibility. */
 [data-awaex-block-style="Roomy"] .awaex-terminal-host>.awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-header {
   height: 30px;
 }
@@ -349,8 +328,23 @@ body {
   transition: background-color var(--awaex-animation-duration, 140ms) ease;
 }
 
-/* Root window background follows the selected theme palette (higher specificity than
-   ShadcnTheme's :root tokens and the neutral --awaex-root-bg fallback). */
-[data-awaex-settings="true"][data-awaex-theme-id][data-awaex-theme-tint] {
+/* 透明根不铺 tint，避免终端 canvas 底下叠出第二层 alpha；终端以外的面板各自铺 tint。 */
+[data-awaex-settings="true"][data-awaex-theme-id][data-awaex-theme-tint]:not(.awaex-root-transparent) {
+  background-color: rgba(var(--awaex-theme-tint-rgb, 255, 255, 255), var(--awaex-theme-background-opacity, 0.7));
+}
+
+[data-awaex-settings="true"][data-awaex-theme-id][data-awaex-theme-tint].awaex-root-transparent :is(.awaex-titlebar, .awaex-topbar, .awaex-hello-host, .awaex-empty-host) {
+  background-color: rgba(var(--awaex-theme-tint-rgb, 255, 255, 255), var(--awaex-theme-background-opacity, 0.7));
+}
+
+/* 侧栏原本是根 tint 上叠 bg-card/30，根不再 tint 后用透视同款的 card 层补上。 */
+[data-awaex-settings="true"][data-awaex-theme-id][data-awaex-theme-tint].awaex-root-transparent :is(.awaex-sidebar-left, .awaex-sidebar-right) {
+  background-color: rgba(var(--awaex-theme-tint-rgb, 255, 255, 255), var(--awaex-theme-background-opacity, 0.7));
+  background-image: linear-gradient(color-mix(in oklab, var(--color-card) 30%, transparent), color-mix(in oklab, var(--color-card) 30%, transparent));
+}
+
+/* 终端块的 padding 区（canvas 之外）也要有 tint，否则会直接露出壁纸；
+   canvas 自己的底色在 content box 内画，两者不重叠，不会叠出第二层。 */
+[data-awaex-settings="true"][data-awaex-theme-id][data-awaex-theme-tint].awaex-root-transparent :is(.awaex-terminal-block:not(.awaex-terminal-block-layer), .awaex-terminal-block.awaex-terminal-block-layer>.awaex-layer-body) {
   background-color: rgba(var(--awaex-theme-tint-rgb, 255, 255, 255), var(--awaex-theme-background-opacity, 0.7));
 }

@@ -201,7 +201,6 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
     }
     catch
     {
-      // Animation tick failures must never break the terminal.
     }
   }
 
@@ -590,18 +589,25 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
     float gutter = (float)Math.Min(ScrollbarGutter, fullBox.Width * 0.25);
     var box = new Rect(fullBox.Left, fullBox.Top, Math.Max(0, fullBox.Width - gutter), fullBox.Height);
     var bg = ParseColor(frame?.DefaultBackgroundHex, Color.FromRgb(17, 20, 24));
-    // Keep bg opaque for cell-background comparisons; only the base fill is translucent.
     var fillBg = bg;
+    float baseAlpha = 1f;
     bool transparentTerminal = WindowAppearance.HasSystemBackdrop &&
       (_options?.UseTransparentTerminalBackground
         ?? SettingsStore.GetBool("terminal.use_transparent_terminal_background"));
     if (transparentTerminal)
     {
       double opacity = Math.Clamp(SettingsStore.GetDouble("themes.background_opacity"), 0, 1);
-      fillBg = bg.WithAlpha((float)CommonSettings.LayerAlpha(CommonSettings.SurfaceLayer.Workspace, opacity));
+      baseAlpha = (float)opacity;
+      fillBg = bg.WithAlpha(baseAlpha);
     }
-    dc.FillRect(fullBox, fillBg);
-    if (frame is null || frame.Rows.Count == 0) return;
+    // 网格外的区域（滚动条槽、右侧/行下余量）铺默认底色；网格内按格铺。
+    if (gutter > 0f)
+      dc.FillRect(new Rect(box.Right, fullBox.Top, gutter, fullBox.Height), fillBg);
+    if (frame is null || frame.Rows.Count == 0)
+    {
+      dc.FillRect(box, fillBg);
+      return;
+    }
 
     TextEngine textEngine = ctx.TextEngine;
     // Cells are placed manually at c * cellW, so character spacing widens the cell advance.
@@ -616,29 +622,40 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
     int cols = 0;
     for (int r = 0; r < rows; r++)
       if (frame.Rows[r] is { } row && row.Count > cols) cols = row.Count;
-    if (cols == 0) return;
+    if (cols == 0)
+    {
+      dc.FillRect(box, fillBg);
+      return;
+    }
 
-    // Cell backgrounds (batched into horizontal runs of identical color).
+    // 每个像素只画一次（默认底与显式块互斥），避免显式格叠在默认底上做 α+α(1−α) 混合。
+    float canvasRight = box.Left + cols * cellW;
     for (int r = 0; r < rows; r++)
     {
       var row = frame.Rows[r];
-      if (row is null) continue;
       float y = box.Top + r * cellH;
       int c = 0;
-      while (c < row.Count && c < cols)
+      if (row is null)
       {
-        var first = row[c];
-        Color runColor = CellBackground(first, bg);
-        int start = c;
-        c++;
-        while (c < row.Count && c < cols && CellBackground(row[c], bg) == runColor)
-          c++;
-        if (runColor != bg || first.Inverse)
+        dc.FillRect(new Rect(box.Left, y, box.Width, cellH), fillBg);
+      }
+      else
+      {
+        while (c < cols)
         {
+          Color runColor = c < row.Count ? CellRunColor(row[c], bg, fillBg, baseAlpha) : fillBg;
+          int start = c;
+          c++;
+          while (c < cols && (c < row.Count ? CellRunColor(row[c], bg, fillBg, baseAlpha) : fillBg) == runColor)
+            c++;
           dc.FillRect(new Rect(box.Left + start * cellW, y, (c - start) * cellW, cellH), runColor);
         }
       }
+      if (canvasRight < box.Right)
+        dc.FillRect(new Rect(canvasRight, y, box.Right - canvasRight, cellH), fillBg);
     }
+    if (rows * cellH < box.Height)
+      dc.FillRect(new Rect(box.Left, box.Top + rows * cellH, box.Width, box.Height - rows * cellH), fillBg);
 
     // Selection background, then Kitty graphics below text (layer 0/1),
     // then search highlights/cursor/glyphs.
@@ -1158,6 +1175,22 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
   {
     var c = Color.FromRgb(cell.BgR, cell.BgG, cell.BgB);
     return cell.Inverse ? Color.FromRgb(cell.FgR, cell.FgG, cell.FgB) : c;
+  }
+
+  // 高饱和显式色块（状态栏胶囊等）保持不透明，避免与不透明字形（如 powerline 分隔符）
+  // 产生明暗接缝；低饱和界面底色跟随 baseAlpha 透出。
+  private static float CellBackgroundAlpha(Color c, float baseAlpha)
+  {
+    if (baseAlpha >= 1f) return 1f;
+    float max = Math.Max(c.R, Math.Max(c.G, c.B));
+    float min = Math.Min(c.R, Math.Min(c.G, c.B));
+    return max - min >= 40f / 255f ? 1f : baseAlpha;
+  }
+
+  private static Color CellRunColor(TerminalCell cell, Color defaultBg, Color fillBg, float baseAlpha)
+  {
+    var cellBg = CellBackground(cell, defaultBg);
+    return cellBg == defaultBg ? fillBg : cellBg.WithAlpha(CellBackgroundAlpha(cellBg, baseAlpha));
   }
 
   private static Color CellForeground(TerminalCell cell, Color defaultFg)

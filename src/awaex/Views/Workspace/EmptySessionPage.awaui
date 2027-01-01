@@ -2,7 +2,7 @@
 
 @namespace awaex.Views.Workspace
 
-<div class="absolute inset-[0] z-[20] flex flex-col items-center justify-center gap-3 bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent">
+<div class="absolute inset-[0] z-[20] flex flex-col items-center justify-center gap-3 bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent awaex-empty-host">
     <Icon Document="@SettingsIcons.Terminal" Size="2rem" />
     <text class="text-sm font-medium">@T("Empty Session")</text>
     <text class="max-w-80 text-center text-xs text-muted-foreground">@T("This session has no tabs.")</text>
