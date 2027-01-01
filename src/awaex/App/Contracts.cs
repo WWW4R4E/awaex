@@ -328,7 +328,7 @@ public interface IRexSessionClient : IAsyncDisposable
   Task<IReadOnlyList<RexSessionEntryInfo>> ListSessionsAsync(CancellationToken ct = default);
   Task<bool> SelectSessionAsync(string sessionId, CancellationToken ct = default);
   Task<bool> RenameSessionAsync(string sessionId, string label, CancellationToken ct = default);
-  Task<bool> CloseSessionAsync(string sessionId, CancellationToken ct = default);
+  Task<bool> CloseSessionAsync(string sessionId, CancellationToken ct = default, bool keepUndo = true);
 
   // ── Hosts (multi-host management) ──
   Task<IReadOnlyList<RexHostInfo>> ListHostsAsync(CancellationToken ct = default);

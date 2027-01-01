@@ -213,7 +213,7 @@ public sealed class HostViewModel : ObservableObject
         await controller.CreateSessionAsync();
       return;
     }
-    await controller.CloseSessionAsync(sid);
+    await controller.CloseSessionAsync(sid, keepUndo: false);
     if (await controller.ListSessionsAsync() is { Count: 0 })
       _server.GetHostWindow()?.Close();
   }

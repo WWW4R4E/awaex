@@ -145,7 +145,7 @@ public sealed class KeyboardRoutingTests
 			Task.FromResult<IReadOnlyList<RexSessionEntryInfo>>(Array.Empty<RexSessionEntryInfo>());
 		public Task<bool> SelectSessionAsync(string id, CancellationToken ct = default) => Task.FromResult(true);
 		public Task<bool> RenameSessionAsync(string id, string label, CancellationToken ct = default) => Task.FromResult(true);
-		public Task<bool> CloseSessionAsync(string id, CancellationToken ct = default) => Task.FromResult(true);
+		public Task<bool> CloseSessionAsync(string id, CancellationToken ct = default, bool keepUndo = true) => Task.FromResult(true);
 		public Task<IReadOnlyList<RexHostInfo>> ListHostsAsync(CancellationToken ct = default) =>
 			Task.FromResult<IReadOnlyList<RexHostInfo>>(Array.Empty<RexHostInfo>());
 		public Task<bool> PutHostAsync(string? id, string label, IReadOnlyList<string> endpoints, CancellationToken ct = default) => Task.FromResult(true);

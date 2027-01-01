@@ -453,6 +453,7 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
   }
 
   private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _sessionViewInFlight = new();
+  private int _sessionViewPending;
 
   private async Task RefreshOtherSessionViewsAsync(CancellationToken ct)
   {
@@ -470,7 +471,11 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
   private async Task RefreshSessionViewAsync(string sessionId, CancellationToken ct)
   {
     if (string.IsNullOrEmpty(sessionId) || ct.IsCancellationRequested) return;
-    if (!_sessionViewInFlight.TryAdd(sessionId, 0)) return;
+    if (!_sessionViewInFlight.TryAdd(sessionId, 0))
+    {
+      Interlocked.Exchange(ref _sessionViewPending, 1);
+      return;
+    }
     try
     {
       var result = await _control.CallAsync("session.view",
@@ -485,7 +490,13 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
       try { SessionListChanged?.Invoke(updated); } catch { }
     }
     catch { }
-    finally { _sessionViewInFlight.TryRemove(sessionId, out _); }
+    finally
+    {
+      _sessionViewInFlight.TryRemove(sessionId, out _);
+      // 在途期间的补读请求合并为一次重读。
+      if (Interlocked.Exchange(ref _sessionViewPending, 0) != 0)
+        _ = RefreshSessionViewAsync(sessionId, ct);
+    }
   }
 
   private async Task<RexWindowInfo> EnrichOneAsync(string sid, RexWindowInfo w, CancellationToken ct)
@@ -1669,6 +1680,8 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
   {
     ThrowIfDisposed();
     var sid = RequireSession();
+    bool wasLastWindow = EmitOptimisticWindowRemoved(sid, windowId);
+
     try
     {
       await _control.CallOrderedAsync("session.close_window", new JsonObject
@@ -1687,17 +1700,38 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
 
       // Closing the last window of a session closes the session group as well instead of
       // leaving an empty session behind (or auto-recreating a shell tab).
-      var result = await _control.CallAsync("session.view",
-        new JsonObject { ["session_id"] = sid }, ct).ConfigureAwait(false);
-      var view = RexJson.Deserialize(result, RexJsonContext.Default.RexSessionView);
-      if (view is not null && (view.Windows is null || view.Windows.Count == 0))
+      if (wasLastWindow)
       {
-        await CloseSessionAsync(sid, ct).ConfigureAwait(false);
+        await CloseSessionAsync(sid, ct, keepUndo: false).ConfigureAwait(false);
         return;
       }
       await RefreshViewAndRebindAsync(ct).ConfigureAwait(false);
     }
     catch { }
+  }
+
+  // 关闭前把窗口从当前视图与各会话目录里滤掉并立即广播；返回该窗口是否是会话的最后一个。
+  bool EmitOptimisticWindowRemoved(string sid, string windowId)
+  {
+    bool wasLast = false;
+    lock (_viewGate)
+    {
+      var current = _lastEmittedView;
+      if (current is not null && string.Equals(current.SessionId, sid, StringComparison.Ordinal))
+      {
+        wasLast = current.Windows.Count == 1 &&
+          string.Equals(current.Windows[0].Id, windowId, StringComparison.Ordinal);
+        var windows = current.Windows.Where(w => !string.Equals(w.Id, windowId, StringComparison.Ordinal)).ToList();
+        var sessions = UpdateSessionEntry(sid, current.Label, current.ActiveWindowId == windowId ? null : current.ActiveWindowId, windows);
+        _lastEmittedView = new RexSessionInfo(current.Label,
+          current.ActiveWindowId == windowId ? null : current.ActiveWindowId, windows, sessions, current.SessionId);
+        try { SessionViewChanged?.Invoke(_lastEmittedView); } catch { }
+        try { SessionListChanged?.Invoke(sessions); } catch { }
+      }
+    }
+    if (string.Equals(windowId, Volatile.Read(ref _activeWindowId), StringComparison.Ordinal))
+      Volatile.Write(ref _activeWindowId, null);
+    return wasLast;
   }
 
   public async Task NewSplitAsync(string direction, CancellationToken ct = default)
@@ -2181,15 +2215,17 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
     catch { return false; }
   }
 
-  public async Task<bool> CloseSessionAsync(string sessionId, CancellationToken ct = default)
+  public async Task<bool> CloseSessionAsync(string sessionId, CancellationToken ct = default, bool keepUndo = true)
   {
     ThrowIfDisposed();
     try
     {
+      // 乐观移除：先从本地目录滤掉该会话并广播，销毁 RPC 异步对账。
+      EmitOptimisticSessionRemoved(sessionId);
       await _control.CallOrderedAsync("session.destroy", new JsonObject
       {
         ["session_id"] = sessionId,
-        ["undoable_for_secs"] = CommonSettings.ResolveUndoCloseSeconds(),
+        ["undoable_for_secs"] = keepUndo ? CommonSettings.ResolveUndoCloseSeconds() : 0,
       }, ct).ConfigureAwait(false);
       await ListSessionsAsync(ct).ConfigureAwait(false);
       if (Volatile.Read(ref _sessionId) == sessionId)
@@ -2201,6 +2237,26 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
       return true;
     }
     catch { return false; }
+  }
+
+  // 销毁会话前先把它从本地会话目录滤掉并立即广播；界面随即更新，不等 RPC 返回。
+  void EmitOptimisticSessionRemoved(string sessionId)
+  {
+    lock (_sessionsGate)
+    {
+      if (_sessions.All(s => !string.Equals(s.Id, sessionId, StringComparison.Ordinal))) return;
+      _sessions = _sessions.Where(s => !string.Equals(s.Id, sessionId, StringComparison.Ordinal)).ToList();
+      try { SessionListChanged?.Invoke(_sessions); } catch { }
+    }
+    lock (_viewGate)
+    {
+      var current = _lastEmittedView;
+      if (current is not null && string.Equals(current.SessionId, sessionId, StringComparison.Ordinal))
+      {
+        _lastEmittedView = new RexSessionInfo(current.Label, null, [], _sessions, current.SessionId);
+        try { SessionViewChanged?.Invoke(_lastEmittedView); } catch { }
+      }
+    }
   }
 
   // ─────────────────────────── Service-level objects: hosts ───────────────────────────

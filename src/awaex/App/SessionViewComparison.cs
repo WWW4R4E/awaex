@@ -61,6 +61,7 @@ public static class SessionViewComparison
         && string.Equals(a.Title, b.Title, StringComparison.Ordinal)
         && string.Equals(a.Cwd, b.Cwd, StringComparison.Ordinal)
         && string.Equals(a.Process, b.Process, StringComparison.Ordinal)
+        && SameStrings(a.AncestorProcesses, b.AncestorProcesses)
         && string.Equals(a.Status, b.Status, StringComparison.Ordinal)
         && string.Equals(a.CreatorName, b.CreatorName, StringComparison.Ordinal)
         && string.Equals(a.Flavor, b.Flavor, StringComparison.Ordinal)

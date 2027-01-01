@@ -552,8 +552,8 @@ public sealed class SessionController : IDisposable
   public Task<bool> RenameSessionAsync(string sessionId, string label, CancellationToken ct = default) =>
     SafeClientCall(c => c.RenameSessionAsync(sessionId, label, ct), false);
 
-  public Task<bool> CloseSessionAsync(string sessionId, CancellationToken ct = default) =>
-    SafeClientCall(c => c.CloseSessionAsync(sessionId, ct), false);
+  public Task<bool> CloseSessionAsync(string sessionId, CancellationToken ct = default, bool keepUndo = true) =>
+    SafeClientCall(c => c.CloseSessionAsync(sessionId, ct, keepUndo), false);
 
   public Task<IReadOnlyList<RexHostInfo>> ListHostsAsync(CancellationToken ct = default) =>
     SafeClientCall(c => c.ListHostsAsync(ct), Array.Empty<RexHostInfo>());
