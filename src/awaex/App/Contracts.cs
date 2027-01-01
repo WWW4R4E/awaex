@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AwAUI.UI;
 using awaex.Plugins;
+using awaex.Settings.Catalogs;
 using awaex;
 
 namespace Awaex;
@@ -172,7 +173,9 @@ public sealed record TerminalFrame(
   IReadOnlyList<TerminalSelectionSpan>? Selection = null,
   ulong ScrollbarTotal = 0,
   ulong ScrollbarOffset = 0,
-  ulong ScrollbarViewportRows = 0);
+  ulong ScrollbarViewportRows = 0,
+  string? CursorShape = null,
+  string? CursorTextHex = null);
 
 // 切回后台设备时重建活动窗口数据流，让服务端重发 GHOSTSNP 快照而不是只补增量 VT。
 public interface IRexStreamRefresh
@@ -400,6 +403,11 @@ public interface ITerminalEngine : IDisposable
   bool IsMouseTrackingEnabled => false;
 }
 
+public interface ITerminalThemeEngine
+{
+  void ApplyTheme(Theme? theme);
+}
+
 /// <summary>由平台宿主提供的自绘终端视图。</summary>
 public interface ITerminalCanvas
 {
@@ -410,6 +418,8 @@ public interface ITerminalCanvas
   void SetAppearance(awaex.Settings.CommonSettings.TerminalOptions options) { }
   // 仅触发重绘（如背景或透明度变化）。
   void InvalidatePaint() { }
+  // 滚动条拖动期间保持加粗态。
+  void SetScrollbarActive(bool active) { }
   // 复制后短暂高亮选区作为反馈。
   void FlashSelection() { }
   // 实际单元格宽度（px），未测量时为 0。

@@ -28,7 +28,6 @@ public static class QuickTerminalService
   static Window? _window;
   static bool _started;
   static bool _visible;
-  static bool _geometryDirty;
 
   public static void Start(PlatformServices platform, Window? mainWindow)
   {
@@ -65,8 +64,6 @@ public static class QuickTerminalService
     if (_window is null || !_visible) return;
     _visible = false;
     _window.Hide();
-    // 显示器/边缘设置只在建窗时生效：隐藏期间关掉旧窗口，下次唤出按新设置重建。
-    if (_geometryDirty) _window.Close();
   }
 
   static Window CreateWindow()
@@ -75,23 +72,9 @@ public static class QuickTerminalService
     const float height = 380;
     var screen = SelectScreen();
     var area = screen?.WorkingArea ?? new Rect(0, 0, width, height);
-    string pin = SettingsStore.GetString("interface.quick_terminal_pin_to");
-    _geometryDirty = false;
-    Size size = pin switch
-    {
-      "Top" or "Bottom" => new Size(area.Width, Math.Min(420f, area.Height)),
-      "Left" or "Right" => new Size(Math.Min(620f, area.Width), area.Height),
-      _ => new Size(width, height),
-    };
-    Point position = pin switch
-    {
-      "Top" => new Point(area.X, area.Y),
-      "Bottom" => new Point(area.X, area.Y + area.Height - size.Height),
-      "Left" => new Point(area.X, area.Y),
-      "Right" => new Point(area.X + area.Width - size.Width, area.Y),
-      _ => new Point(area.X + (area.Width - size.Width) / 2,
-        area.Y + (area.Height - size.Height) / 2),
-    };
+    Size size = new(width, height);
+    Point position = new(area.X + (area.Width - size.Width) / 2,
+      area.Y + (area.Height - size.Height) / 2);
 
     var options = new WindowOptions { Title = LanguageService.Translate("Quick Terminal", LanguageService.Current) };
     // 材质 / 透明 / 圆角 / 主题与主窗口同一套，几何与边框在这里覆盖成浮窗。
@@ -101,22 +84,6 @@ public static class QuickTerminalService
     options.Position = position;
     options.MinWidth = 360;
     options.MinHeight = 200;
-    options.Topmost = pin != "Off";
-    // Wayland 不允许客户端定位窗口：固定到边缘时改用 layer-shell 面板（与 Quickshell 的 PanelWindow 同一协议），
-    // 由合成器负责贴边与层级。AwAUI 只有 on-demand 一种键盘模式，唤出后需点一下才有键盘焦点。
-    if (pin is "Top" or "Bottom" or "Left" or "Right" && IsWayland())
-      options.DesktopLayer = new DesktopLayerOptions
-      {
-        Layer = DesktopLayer.Top,
-        Anchor = pin switch
-        {
-          "Top" => DesktopAnchor.Top,
-          "Bottom" => DesktopAnchor.Bottom,
-          "Left" => DesktopAnchor.Left,
-          _ => DesktopAnchor.Right,
-        },
-        KeyboardOnDemand = true,
-      };
     // 失焦即收起时它是下拉终端，不进任务栏；常驻时保留任务栏项以便切回。
     options.ShowInTaskbar = !SettingsStore.GetBool("interface.quick_terminal_close_when_focus_lost");
     var window = new Window(options)
@@ -132,17 +99,11 @@ public static class QuickTerminalService
     return window;
   }
 
-  static bool IsWayland() =>
-    OperatingSystem.IsLinux() &&
-    string.Equals(Environment.GetEnvironmentVariable("XDG_SESSION_TYPE"), "wayland", StringComparison.OrdinalIgnoreCase);
-
   static Screen? SelectScreen()
   {
     var screens = _platform?.Screens;
     if (screens is null || !screens.IsSupported) return null;
-    string openOn = SettingsStore.GetString("interface.quick_terminal_open_on");
-    if (openOn == "Primary display") return screens.Primary;
-    // AwAUI 没有全局鼠标坐标接口："Display containing mouse" 以活动窗口所在显示器代替。
+    // AwAUI 没有全局鼠标坐标接口：以主窗口所在显示器代替“当前位置”。
     return _mainWindow is not null
       ? screens.FromPoint(_mainWindow.Position) ?? screens.Primary
       : screens.Primary;
@@ -174,11 +135,7 @@ public static class QuickTerminalService
   static void OnSettingsChanged(string key)
   {
     if (key == "shortcuts.app.quickTerminal") RegisterShortcuts();
-    else if (key is "interface.quick_terminal_pin_to" or "interface.quick_terminal_open_on")
-    {
-      _geometryDirty = true;
-      if (_window is not null && !_visible) _window.Close();
-    }
+
   }
 
   static void RegisterShortcuts()

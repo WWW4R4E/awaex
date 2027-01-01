@@ -165,8 +165,6 @@ public static class ProgramStatusCatalog
   // 与 ShouldNotify 不同，应用内 toast 不依赖 notifications.system 开关。
   public static bool ShouldToast(string tone) => ToastCenter.ShouldToast(tone);
 
-  public static bool ShouldPlaySystemSound() => ToastCenter.ShouldPlaySystemSound();
-
   public static bool ShouldPlaySystemSound(string? tone) => ToastCenter.ShouldPlaySystemSound(tone);
 
   public static ToastKind ToToastKind(string tone) => ToastCenter.ToToastKind(tone);

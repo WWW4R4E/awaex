@@ -3,6 +3,7 @@ using AwAUI.Platform;
 using AwAUI.Shadcn;
 using AwAUI.UI;
 using awaex.I18n;
+using awaex.Settings.Catalogs;
 using awaex.Windowing;
 using awaex.Shell.Services;
 using awaex.Shell.ViewModels;
@@ -34,6 +35,8 @@ public sealed class App : Application
 
   public override void Initialize()
   {
+    ThemeStore.Load();
+    awaex.Settings.ConfigWatcher.Start();
     ShadcnTheme.Register();
     AppComposition.RexApp.GetPlatform = () => Platform;
     AppComposition.RexApp.T = s => LanguageService.Translate(s, LanguageService.Current);

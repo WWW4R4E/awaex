@@ -122,10 +122,12 @@ public sealed class SessionController : IDisposable
     _primaryCanvas = primaryCanvas ?? AppServices.TerminalCanvasFactory?.Invoke();
 
     _primaryCanvas?.SetFont(FontFamily, FontSizePx, LineHeight);
-    _primaryCanvas?.SetAppearance(Options);
+    _primaryCanvas?.SetAppearance(CanvasAppearance());
     if (_primaryCanvas is not null)
       _primaryCanvas.CellMetricsChanged += OnCanvasCellMetricsChanged;
     SettingsStore.Changed += OnSettingsChanged;
+    ThemePalette.ThemeChanged += OnThemeChanged;
+    ApplyThemeToEngines();
 
     SubscribeClient(_client);
 
@@ -269,6 +271,8 @@ public sealed class SessionController : IDisposable
   public event Action? BlocksChanged;
   // 帧绘制后在 UI 线程触发，供光标/IME 位置跟踪。
   public event Action? TerminalFramePainted;
+  // 用户向终端键入时在 UI 线程触发，供视图层做"输入时隐藏指针"等反馈。
+  public event Action? TerminalInputSent;
 
   public static double ComputeCellWidth(double fontSizePx) => Math.Max(4.0, fontSizePx * 0.6);
   public static double ComputeCellHeight(double fontSizePx, double lineHeight) =>
@@ -333,15 +337,19 @@ public sealed class SessionController : IDisposable
     }
   }
 
-  public Task SendKeyAsync(string key, CancellationToken ct = default) =>
-    Client is null || string.IsNullOrEmpty(key) || _disposed
-      ? Task.CompletedTask
-      : SafeClientCall(c => c.SendKeyAsync(key, ct));
+  public Task SendKeyAsync(string key, CancellationToken ct = default)
+  {
+    if (Client is null || string.IsNullOrEmpty(key) || _disposed) return Task.CompletedTask;
+    TerminalInputSent?.Invoke();
+    return SafeClientCall(c => c.SendKeyAsync(key, ct));
+  }
 
-  public Task SendTextAsync(string text, CancellationToken ct = default) =>
-    Client is null || string.IsNullOrEmpty(text) || _disposed
-      ? Task.CompletedTask
-      : SafeClientCall(c => c.SendTextAsync(text, ct));
+  public Task SendTextAsync(string text, CancellationToken ct = default)
+  {
+    if (Client is null || string.IsNullOrEmpty(text) || _disposed) return Task.CompletedTask;
+    TerminalInputSent?.Invoke();
+    return SafeClientCall(c => c.SendTextAsync(text, ct));
+  }
 
   public Task SendPasteAsync(string text, CancellationToken ct = default) =>
     Client is null || string.IsNullOrEmpty(text) || _disposed
@@ -718,11 +726,61 @@ public sealed class SessionController : IDisposable
 
   void ApplyAppearanceToCanvases()
   {
-    try { _primaryCanvas?.SetAppearance(Options); } catch { }
+    var appearance = CanvasAppearance();
+    try { _primaryCanvas?.SetAppearance(appearance); } catch { }
     foreach (var block in _blockList)
     {
-      try { block.Canvas.SetAppearance(Options); } catch { }
+      try { block.Canvas.SetAppearance(appearance); } catch { }
     }
+    foreach (var block in _blockCache.Values)
+    {
+      try { block.Canvas.SetAppearance(appearance); } catch { }
+    }
+  }
+
+  CommonSettings.TerminalOptions CanvasAppearance() => Options with
+  {
+    SelectionForeground = CommonSettings.ResolveSelectionColor("terminal.selection_foreground", true),
+    SelectionBackground = CommonSettings.ResolveSelectionColor("terminal.selection_background", false),
+  };
+
+  void OnThemeChanged()
+  {
+    void Apply()
+    {
+      if (_disposed) return;
+      ApplyThemeToEngines();
+      Options = CommonSettings.ReadTerminalOptions();
+      ApplyAppearanceToCanvases();
+      if (_blockList.Count > 0)
+      {
+        foreach (var block in _blockList) PaintBlock(block);
+      }
+      else
+      {
+        PaintCurrentFrame();
+      }
+    }
+
+    if (_postToUi is null) Apply();
+    else
+    {
+      try { _postToUi(Apply); }
+      catch { Apply(); }
+    }
+  }
+
+  void ApplyThemeToEngines()
+  {
+    ApplyTheme(_primaryEngine);
+    foreach (var block in _blockList) ApplyTheme(block.Engine);
+    foreach (var block in _blockCache.Values) ApplyTheme(block.Engine);
+  }
+
+  void ApplyTheme(ITerminalEngine? engine)
+  {
+    bool dark = CommonSettings.ResolveDark();
+    if (engine is ITerminalThemeEngine themed) themed.ApplyTheme(ThemePalette.TerminalTheme(dark));
   }
 
   // 窗口背景/透明度变化时仅重绘画布。
@@ -1005,6 +1063,16 @@ public sealed class SessionController : IDisposable
 
   void OnSettingsChanged(string key)
   {
+    if (key is ThemePalette.KeyAppearance or ThemePalette.KeyLightTheme or ThemePalette.KeyDarkTheme or
+      "terminal.selection_foreground" or "terminal.selection_background")
+    {
+      ApplyThemeToEngines();
+      if (key.StartsWith("terminal.selection_", StringComparison.Ordinal))
+      {
+        Options = CommonSettings.ReadTerminalOptions();
+        ApplyAppearanceToCanvases();
+      }
+    }
     if (key is not ("interface.padding_x" or "interface.padding_y" or "interface.block_style")) return;
     void Resize()
     {
@@ -1678,7 +1746,8 @@ public sealed class SessionController : IDisposable
     }
 
     try { canvas.SetFont(FontFamily, FontSizePx, LineHeight); } catch { }
-    try { canvas.SetAppearance(Options); } catch { }
+    try { canvas.SetAppearance(CanvasAppearance()); } catch { }
+    ApplyTheme(engine);
     canvas.CellMetricsChanged += OnCanvasCellMetricsChanged;
     var block = new TerminalBlock(blockId, engine, canvas, owns) { IsPrimary = primary };
     bool replayed = ReplayPendingSnapshot(block);
@@ -1937,6 +2006,7 @@ public sealed class SessionController : IDisposable
     if (_primaryCanvas is not null)
       _primaryCanvas.CellMetricsChanged -= OnCanvasCellMetricsChanged;
     SettingsStore.Changed -= OnSettingsChanged;
+    ThemePalette.ThemeChanged -= OnThemeChanged;
     lock (_resizeSendGate)
     {
       _resizeInFlight.Clear();

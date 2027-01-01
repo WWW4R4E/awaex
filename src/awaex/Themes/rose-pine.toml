@@ -1,0 +1,23 @@
+# name: Rosé Pine
+palette = 0=#191724
+palette = 1=#EB6F92
+palette = 2=#31748F
+palette = 3=#EBBCBA
+palette = 4=#C4A7E7
+palette = 5=#F6C177
+palette = 6=#9CCFD8
+palette = 7=#E0DEF4
+palette = 8=#6E6A86
+palette = 9=#F6C177
+palette = 10=#31748F
+palette = 11=#EBBCBA
+palette = 12=#C4A7E7
+palette = 13=#F6C177
+palette = 14=#9CCFD8
+palette = 15=#524F67
+background = #191724
+foreground = #E0DEF4
+cursor-color = #E0DEF4
+cursor-text = #191724
+selection-background = #26233A
+selection-foreground = #E0DEF4

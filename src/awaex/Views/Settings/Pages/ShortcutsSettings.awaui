@@ -19,75 +19,63 @@
     @foreach (var group in Groups)
     {
         var rows = RowsFor(group);
-        @if (SettingsVisibility.IsVisible(VisibilityIdFor(group)) && rows.Count > 0)
-        {
-            <SettingsSection @key="group" Title="@T(group)">
-                @foreach (var c in rows)
-                {
-                    <SettingsStackedRow @key="c.Id" Label="@T(c.Title)" data-setting-id="@VisibilityIdFor(c)">
-                        <Hint>
-                            @if (!string.IsNullOrEmpty(c.Note))
-                            {
-                                <SettingsHint>@T(c.Note)</SettingsHint>
-                            }
-                            @if (Recording == c.Id)
-                            {
-                                <SettingsHint>@T("Press a shortcut… (Esc cancels, Backspace unbinds)")</SettingsHint>
-                            }
-                        </Hint>
-                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="@ChipClass(c)" @onclick="() => BeginRecording(c.Id)">
-                            <text class="text-center font-mono">@ChordText(c)</text>
-                        </Button>
-                        @if (ShortcutStore.IsCustomized(c.Id))
-                        {
-                            <SettingsAction @onclick="() => Revert(c.Id)">
-                                <text>@T("Revert to Default")</text>
-                            </SettingsAction>
-                        }
-                        else
-                        {
-                            <text class="text-xs whitespace-nowrap text-muted-foreground opacity-65 awaex-shortcut-default">@T("Default")</text>
-                        }
-                        @if (!ShortcutStore.IsUnbound(c.Id))
-                        {
-                            <SettingsAction @onclick="() => UnbindCommand(c.Id)">
-                                <text>@T("Unbind")</text>
-                            </SettingsAction>
-                        }
-                    </SettingsStackedRow>
-                }
-            </SettingsSection>
-        }
-    }
-    @if (SettingsVisibility.IsVisible("shortcuts.from-rex-init-lua"))
-    {
-        <SettingsSection Title="@T("From Rex / init.lua")">
-            @foreach (var b in LuaBindingRows)
+        <SettingsSection @key="group" Title="@T(group)">
+            @foreach (var c in rows)
             {
-                @if (SettingsVisibility.IsVisible("shortcuts.from-rex-init-lua.binding"))
-                {
-                    <SettingsStackedRow @key="b.Id" Label="@b.ActionTitle" data-setting-id="shortcuts.from-rex-init-lua.binding">
-                        <Hint>
-                            <SettingsHint>@LuaBindingHint(b)</SettingsHint>
-                        </Hint>
-                        <SettingsValue Value="@b.Keys" Class="font-mono" />
-                    </SettingsStackedRow>
-                }
+                <SettingsStackedRow @key="c.Id" Label="@T(c.Title)" data-setting-id="@VisibilityIdFor(c)">
+                    <Hint>
+                        @if (!string.IsNullOrEmpty(c.Note))
+                        {
+                            <SettingsHint>@T(c.Note)</SettingsHint>
+                        }
+                        @if (Recording == c.Id)
+                        {
+                            <SettingsHint>@T("Press a shortcut… (Esc cancels, Backspace unbinds)")</SettingsHint>
+                        }
+                    </Hint>
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="@ChipClass(c)" @onclick="() => BeginRecording(c.Id)">
+                        <text class="text-center font-mono">@ChordText(c)</text>
+                    </Button>
+                    @if (ShortcutStore.IsCustomized(c.Id))
+                    {
+                        <SettingsAction @onclick="() => Revert(c.Id)">
+                            <text>@T("Revert to Default")</text>
+                        </SettingsAction>
+                    }
+                    else
+                    {
+                        <text class="text-xs whitespace-nowrap text-muted-foreground opacity-65 awaex-shortcut-default">@T("Default")</text>
+                    }
+                    @if (!ShortcutStore.IsUnbound(c.Id))
+                    {
+                        <SettingsAction @onclick="() => UnbindCommand(c.Id)">
+                            <text>@T("Unbind")</text>
+                        </SettingsAction>
+                    }
+                </SettingsStackedRow>
             }
-            @if (LuaBindingRows.Count == 0)
-            {
-                @if (SettingsVisibility.IsVisible("shortcuts.from-rex-init-lua.no_lua_bindings"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("shortcuts.from-rex-init-lua.no_lua_bindings")" data-setting-id="shortcuts.from-rex-init-lua.no_lua_bindings">
-                        <SettingsValue Value="@T("Add init.lua or reload plugins to load Rex bindings")" />
-                    </SettingsRow>
-                }
-            }
-            <Footer>
-                <SettingsHint>@T("Bindings reported by Rex client.keymap from init.lua and client scripts; source shows where each binding was defined.")</SettingsHint>
-            </Footer>
         </SettingsSection>
     }
+    <SettingsSection Title="@T("From Rex / init.lua")">
+        @foreach (var b in LuaBindingRows)
+        {
+            <SettingsStackedRow @key="b.Id" Label="@b.ActionTitle" data-setting-id="shortcuts.from-rex-init-lua.binding">
+                <Hint>
+                    <SettingsHint>@LuaBindingHint(b)</SettingsHint>
+                </Hint>
+                <SettingsValue Value="@b.Keys" Class="font-mono" />
+            </SettingsStackedRow>
+        }
+        @if (LuaBindingRows.Count == 0)
+        {
+            <SettingsRow Label="@SettingsLabels.Label("shortcuts.from-rex-init-lua.no_lua_bindings")" data-setting-id="shortcuts.from-rex-init-lua.no_lua_bindings">
+                <SettingsValue Value="@T("Add init.lua or reload plugins to load Rex bindings")" />
+            </SettingsRow>
+        }
+        <Footer>
+            <SettingsHint>@T("Bindings reported by Rex client.keymap from init.lua and client scripts; source shows where each binding was defined.")</SettingsHint>
+        </Footer>
+    </SettingsSection>
 </div>
 
 @code {
@@ -162,7 +150,7 @@
     {
         var rows = new List<CommandDef>();
         foreach (var c in VisibleCommands)
-            if (c.Group == group && SettingsVisibility.IsVisible(VisibilityIdFor(c))) rows.Add(c);
+            if (c.Group == group) rows.Add(c);
         return rows;
     }
 

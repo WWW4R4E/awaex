@@ -1,0 +1,23 @@
+# name: Chicago Day
+palette = 0=#E8F0EA
+palette = 1=#C60C30
+palette = 2=#009B3A
+palette = 3=#968400
+palette = 4=#522398
+palette = 5=#E27EA6
+palette = 6=#00A1DE
+palette = 7=#364C40
+palette = 8=#8A9A91
+palette = 9=#F9461C
+palette = 10=#009B3A
+palette = 11=#968400
+palette = 12=#522398
+palette = 13=#E27EA6
+palette = 14=#00A1DE
+palette = 15=#1E2A24
+background = #E8F0EA
+foreground = #364C40
+cursor-color = #364C40
+cursor-text = #E8F0EA
+selection-background = #B9D0C3
+selection-foreground = #364C40

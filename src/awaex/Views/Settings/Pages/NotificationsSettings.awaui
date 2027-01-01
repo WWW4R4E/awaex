@@ -2,205 +2,129 @@
 
 @* Notifications：对齐 Rex 效果图的 General / Program Status / System Notifications 布局。 *@
 <div class="flex flex-col gap-6">
-    @if (SettingsVisibility.IsVisible("notifications.general"))
-    {
-        <SettingsSection Title="@T("General")">
-            @if (SettingsVisibility.IsVisible("notifications.general.terminal_bell"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.general.terminal_bell")" data-setting-id="notifications.general.terminal_bell">
-                    <Switch Checked="@TerminalBell" CheckedChanged="SetTerminalBell" />
+    <SettingsSection Title="@T("General")">
+        <SettingsRow Label="@SettingsLabels.Label("notifications.general.terminal_bell")" data-setting-id="notifications.general.terminal_bell">
+            <Switch Checked="@TerminalBell" CheckedChanged="SetTerminalBell" />
+        </SettingsRow>
+        @* Legacy master switch: kept for installed users. *@
+        <SettingsRow Label="@SettingsLabels.Label("notifications.general.enable_notifications")" data-setting-id="notifications.general.enable_notifications">
+            <Switch Checked="@Enabled" CheckedChanged="SetEnabled" />
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Program Status")">
+        <SettingsRow Label="@SettingsLabels.Label("notifications.events.working")" data-setting-id="notifications.events.working">
+            <Switch Checked="@Working" CheckedChanged="SetWorking" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("notifications.events.blocked")" data-setting-id="notifications.events.blocked">
+            <Switch Checked="@Blocked" CheckedChanged="SetBlocked" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("notifications.events.error")" data-setting-id="notifications.events.error">
+            <Switch Checked="@Error" CheckedChanged="SetError" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("notifications.events.done")" data-setting-id="notifications.events.done">
+            <Switch Checked="@Done" CheckedChanged="SetDone" />
+        </SettingsRow>
+        <Footer>
+            @* 同一标题下并排的三个分组框：首个走 Children，其余放尾部槽，间距仍是分组的 10px。 *@
+            <SettingsSection>
+                <SettingsRow Label="@SettingsLabels.Label("notifications.events.sound_working")" data-setting-id="notifications.events.sound_working">
+                    <Select Value="@SoundWorking" ValueChanged="SetSoundWorking">
+                        <SelectTrigger Class="w-47.5 awaex-set-notif-sound awaex-set-select">
+                            <SelectValue Placeholder="@T("Loading")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            @foreach (var sound in NotificationSettings.SoundNames)
+                            {
+                                <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
+                            }
+                        </SelectContent>
+                    </Select>
                 </SettingsRow>
-            }
-            @* Legacy master switch: kept for installed users, hidden by settings-visibility.json. *@
-            @if (SettingsVisibility.IsVisible("notifications.general.enable_notifications"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.general.enable_notifications")" data-setting-id="notifications.general.enable_notifications">
-                    <Switch Checked="@Enabled" CheckedChanged="SetEnabled" />
+                <SettingsRow Label="@SettingsLabels.Label("notifications.events.sound_blocked")" data-setting-id="notifications.events.sound_blocked">
+                    <Select Value="@SoundBlocked" ValueChanged="SetSoundBlocked">
+                        <SelectTrigger Class="w-47.5 awaex-set-notif-sound awaex-set-select">
+                            <SelectValue Placeholder="@T("Attention")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            @foreach (var sound in NotificationSettings.SoundNames)
+                            {
+                                <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
+                            }
+                        </SelectContent>
+                    </Select>
                 </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("notifications.events"))
-    {
-        <SettingsSection Title="@T("Program Status")">
-            @if (SettingsVisibility.IsVisible("notifications.events.working"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.events.working")" data-setting-id="notifications.events.working">
-                    <Switch Checked="@Working" CheckedChanged="SetWorking" />
+                <SettingsRow Label="@SettingsLabels.Label("notifications.events.sound_error")" data-setting-id="notifications.events.sound_error">
+                    <Select Value="@SoundError" ValueChanged="SetSoundError">
+                        <SelectTrigger Class="w-47.5 awaex-set-notif-sound awaex-set-select">
+                            <SelectValue Placeholder="@T("Error")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            @foreach (var sound in NotificationSettings.SoundNames)
+                            {
+                                <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
+                            }
+                        </SelectContent>
+                    </Select>
                 </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("notifications.events.blocked"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.events.blocked")" data-setting-id="notifications.events.blocked">
-                    <Switch Checked="@Blocked" CheckedChanged="SetBlocked" />
+                <SettingsRow Label="@SettingsLabels.Label("notifications.events.sound_done")" data-setting-id="notifications.events.sound_done">
+                    <Select Value="@SoundDone" ValueChanged="SetSoundDone">
+                        <SelectTrigger Class="w-47.5 awaex-set-notif-sound awaex-set-select">
+                            <SelectValue Placeholder="@T("Success")" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            @foreach (var sound in NotificationSettings.SoundNames)
+                            {
+                                <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
+                            }
+                        </SelectContent>
+                    </Select>
                 </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("notifications.events.error"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.events.error")" data-setting-id="notifications.events.error">
-                    <Switch Checked="@Error" CheckedChanged="SetError" />
+            </SettingsSection>
+            <SettingsSection>
+                <SettingsRow Label="@SettingsLabels.Label("notifications.events.show_activity_in_tabs")" data-setting-id="notifications.events.show_activity_in_tabs">
+                    <Switch Checked="@ShowActivityInTabs" CheckedChanged="SetShowActivityInTabs" />
                 </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("notifications.events.done"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.events.done")" data-setting-id="notifications.events.done">
-                    <Switch Checked="@Done" CheckedChanged="SetDone" />
+                <SettingsRow Label="@SettingsLabels.Label("notifications.events.include_idle_in_activity")" data-setting-id="notifications.events.include_idle_in_activity">
+                    <Switch Checked="@IncludeIdleInActivity" CheckedChanged="SetIncludeIdleInActivity" />
                 </SettingsRow>
-            }
-            <Footer>
-                @* 同一标题下并排的三个分组框：首个走 Children，其余放尾部槽，间距仍是分组的 10px。 *@
-                <SettingsSection>
-                    @if (SettingsVisibility.IsVisible("notifications.events.sound_working"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("notifications.events.sound_working")" data-setting-id="notifications.events.sound_working">
-                            <Select Value="@SoundWorking" ValueChanged="SetSoundWorking">
-                                <SelectTrigger Class="w-47.5 awaex-set-notif-sound awaex-set-select">
-                                    <SelectValue Placeholder="@T("Loading")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    @foreach (var sound in NotificationSettings.SoundNames)
-                                    {
-                                        <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
-                                    }
-                                </SelectContent>
-                            </Select>
-                        </SettingsRow>
-                    }
-                    @if (SettingsVisibility.IsVisible("notifications.events.sound_blocked"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("notifications.events.sound_blocked")" data-setting-id="notifications.events.sound_blocked">
-                            <Select Value="@SoundBlocked" ValueChanged="SetSoundBlocked">
-                                <SelectTrigger Class="w-47.5 awaex-set-notif-sound awaex-set-select">
-                                    <SelectValue Placeholder="@T("Attention")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    @foreach (var sound in NotificationSettings.SoundNames)
-                                    {
-                                        <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
-                                    }
-                                </SelectContent>
-                            </Select>
-                        </SettingsRow>
-                    }
-                    @if (SettingsVisibility.IsVisible("notifications.events.sound_error"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("notifications.events.sound_error")" data-setting-id="notifications.events.sound_error">
-                            <Select Value="@SoundError" ValueChanged="SetSoundError">
-                                <SelectTrigger Class="w-47.5 awaex-set-notif-sound awaex-set-select">
-                                    <SelectValue Placeholder="@T("Error")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    @foreach (var sound in NotificationSettings.SoundNames)
-                                    {
-                                        <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
-                                    }
-                                </SelectContent>
-                            </Select>
-                        </SettingsRow>
-                    }
-                    @if (SettingsVisibility.IsVisible("notifications.events.sound_done"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("notifications.events.sound_done")" data-setting-id="notifications.events.sound_done">
-                            <Select Value="@SoundDone" ValueChanged="SetSoundDone">
-                                <SelectTrigger Class="w-47.5 awaex-set-notif-sound awaex-set-select">
-                                    <SelectValue Placeholder="@T("Success")" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    @foreach (var sound in NotificationSettings.SoundNames)
-                                    {
-                                        <SelectItem @key="sound" Value="@sound">@T(sound)</SelectItem>
-                                    }
-                                </SelectContent>
-                            </Select>
-                        </SettingsRow>
-                    }
-                </SettingsSection>
-                <SettingsSection>
-                    @if (SettingsVisibility.IsVisible("notifications.events.show_activity_in_tabs"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("notifications.events.show_activity_in_tabs")" data-setting-id="notifications.events.show_activity_in_tabs">
-                            <Switch Checked="@ShowActivityInTabs" CheckedChanged="SetShowActivityInTabs" />
-                        </SettingsRow>
-                    }
-                    @if (SettingsVisibility.IsVisible("notifications.events.include_idle_in_activity"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("notifications.events.include_idle_in_activity")" data-setting-id="notifications.events.include_idle_in_activity">
-                            <Switch Checked="@IncludeIdleInActivity" CheckedChanged="SetIncludeIdleInActivity" />
-                        </SettingsRow>
-                    }
-                    @if (SettingsVisibility.IsVisible("notifications.events.animate_blocked_tabs"))
-                    {
-                        <SettingsRow Label="@SettingsLabels.Label("notifications.events.animate_blocked_tabs")" data-setting-id="notifications.events.animate_blocked_tabs">
-                            <Switch Checked="@AnimateBlockedTabs" CheckedChanged="SetAnimateBlockedTabs" />
-                        </SettingsRow>
-                    }
-                </SettingsSection>
-                @if (SettingsVisibility.IsVisible("notifications.events.hints"))
+                <SettingsRow Label="@SettingsLabels.Label("notifications.events.animate_blocked_tabs")" data-setting-id="notifications.events.animate_blocked_tabs">
+                    <Switch Checked="@AnimateBlockedTabs" CheckedChanged="SetAnimateBlockedTabs" />
+                </SettingsRow>
+            </SettingsSection>
+            <SettingsHint>@T("Choose which OSC 7501 Program Status states raise an alert when a program changes state.")</SettingsHint>
+        </Footer>
+    </SettingsSection>
+    <SettingsSection Title="@T("In-App Notifications")">
+        <SettingsStackedRow Label="@SettingsLabels.Label("notifications.in-app.position")" data-setting-id="notifications.in-app.position">
+            <Hint><SettingsHint>@T(ToastPositionSummary)</SettingsHint></Hint>
+            <div class="grid grid-cols-[repeat(3,_2rem)] grid-rows-[repeat(2,_0.875rem)] gap-1.5 rounded-xl border border-border bg-overlay/12 px-3 py-2.5" role="group" aria-label="@T("Notification position")">
+                @foreach (var position in ToastPositions)
                 {
-                    <SettingsHint>@T("Choose which OSC 7501 Program Status states raise an alert when a program changes state.")</SettingsHint>
-                }
-            </Footer>
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("notifications.in-app"))
-    {
-        <SettingsSection Title="@T("In-App Notifications")">
-            @if (SettingsVisibility.IsVisible("notifications.in-app.position"))
-            {
-                <SettingsStackedRow Label="@SettingsLabels.Label("notifications.in-app.position")" data-setting-id="notifications.in-app.position">
-                    <Hint><SettingsHint>@T(ToastPositionSummary)</SettingsHint></Hint>
-                    <div class="grid grid-cols-[repeat(3,_2rem)] grid-rows-[repeat(2,_0.875rem)] gap-1.5 rounded-xl border border-border bg-overlay/12 px-3 py-2.5" role="group" aria-label="@T("Notification position")">
-                        @foreach (var position in ToastPositions)
+                    <div @key="position.Value" class="@ToastPositionCellClass(position.Value)" @onclick="() => SetToastPosition(position.Value)" aria-label="@T(position.Label)" title="@T(position.Label)">
+                        @if (ToastPosition == position.Value)
                         {
-                            <div @key="position.Value" class="@ToastPositionCellClass(position.Value)" @onclick="() => SetToastPosition(position.Value)" aria-label="@T(position.Label)" title="@T(position.Label)">
-                                @if (ToastPosition == position.Value)
-                                {
-                                    <Icon Document="@LucideIcons.Check" Size="0.75rem" />
-                                }
-                            </div>
+                            <Icon Document="@LucideIcons.Check" Size="0.75rem" />
                         }
                     </div>
-                </SettingsStackedRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("notifications.delivery"))
-    {
-        <SettingsSection Title="@T("System Notifications")">
-            @if (SettingsVisibility.IsVisible("notifications.delivery.system_notifications"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.delivery.system_notifications")" data-setting-id="notifications.delivery.system_notifications">
-                    <Switch Checked="@SystemNotifications" CheckedChanged="SetSystemNotifications" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("notifications.delivery.badge_taskbar_icon"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.delivery.badge_taskbar_icon")" data-setting-id="notifications.delivery.badge_taskbar_icon">
-                    <Switch Checked="@BadgeTaskbarIcon" CheckedChanged="SetBadgeTaskbarIcon" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("notifications.delivery.terminal_notifications"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.delivery.terminal_notifications")" data-setting-id="notifications.delivery.terminal_notifications">
-                    <Switch Checked="@TerminalNotifications" CheckedChanged="SetTerminalNotifications" />
-                </SettingsRow>
-            }
-            @* Legacy awaex delivery rows: hidden by settings-visibility.json. *@
-            @if (SettingsVisibility.IsVisible("notifications.delivery.sound"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("notifications.delivery.sound")" data-setting-id="notifications.delivery.sound">
-                    <Switch Checked="@Sound" CheckedChanged="SetSound" />
-                </SettingsRow>
-            }
-            <Footer>
-                @if (SettingsVisibility.IsVisible("notifications.delivery.hints"))
-                {
-                    <SettingsHint>@T("System notifications use Platform.Notifications where supported. Notification sounds are synthesized and played by the host; no external audio files are required.")</SettingsHint>
-                    <SettingsHint>@T("In-app toasts appear in the chosen screen corner for up to 6 seconds; up to 4 are shown at once.")</SettingsHint>
                 }
-            </Footer>
-        </SettingsSection>
-    }
+            </div>
+        </SettingsStackedRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("System Notifications")">
+        <SettingsRow Label="@SettingsLabels.Label("notifications.delivery.system_notifications")" data-setting-id="notifications.delivery.system_notifications">
+            <Switch Checked="@SystemNotifications" CheckedChanged="SetSystemNotifications" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("notifications.delivery.badge_taskbar_icon")" data-setting-id="notifications.delivery.badge_taskbar_icon">
+            <Switch Checked="@BadgeTaskbarIcon" CheckedChanged="SetBadgeTaskbarIcon" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("notifications.delivery.terminal_notifications")" data-setting-id="notifications.delivery.terminal_notifications">
+            <Switch Checked="@TerminalNotifications" CheckedChanged="SetTerminalNotifications" />
+        </SettingsRow>
+        <Footer>
+            <SettingsHint>@T("System notifications use Platform.Notifications where supported. Notification sounds are synthesized and played by the host; no external audio files are required.")</SettingsHint>
+            <SettingsHint>@T("In-app toasts appear in the chosen screen corner for up to 6 seconds; up to 4 are shown at once.")</SettingsHint>
+        </Footer>
+    </SettingsSection>
 </div>
 
 @code {
@@ -222,7 +146,6 @@
     [State] bool _systemNotifications = SettingsStore.GetBool(NotificationSettings.KeySystem);
     [State] bool _badgeTaskbarIcon = SettingsStore.GetBool(NotificationSettings.KeyBadgeTaskbarIcon);
     [State] bool _terminalNotifications = SettingsStore.GetBool(NotificationSettings.KeyTerminalNotifications);
-    [State] bool _sound = SettingsStore.GetBool(NotificationSettings.KeyLegacySound);
     [State] string _toastPosition = ToastCenter.ToPosition(
         SettingsStore.GetString(NotificationSettings.KeyLegacyToastPosition)).ToString();
 
@@ -255,8 +178,6 @@
 
     void Refresh()
     {
-        SettingsStore.SetBool(NotificationSettings.KeyLegacySound, NotificationSettings.AnyStatusSoundEnabled());
-        Sound = NotificationSettings.AnyStatusSoundEnabled();
         SettingsBridge.ApplyCommon?.Invoke();
         SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
@@ -357,20 +278,6 @@
         Refresh();
     }
 
-    void SetSound(bool value)
-    {
-        Sound = value;
-        foreach (var tone in new[] { "working", "blocked", "error", "done" })
-        {
-            string sound = value ? NotificationSettings.DefaultSound(tone) : "None";
-            SettingsStore.SetString(NotificationSettings.SoundKey(tone), sound);
-        }
-        SoundWorking = NotificationSettings.SoundForTone("working");
-        SoundBlocked = NotificationSettings.SoundForTone("blocked");
-        SoundError = NotificationSettings.SoundForTone("error");
-        SoundDone = NotificationSettings.SoundForTone("done");
-        Refresh();
-    }
 
     void SetToastPosition(string value)
     {
@@ -399,7 +306,6 @@
         SettingWriters.RegisterBool("notifications.delivery.system_notifications", SetSystemNotifications);
         SettingWriters.RegisterBool("notifications.delivery.badge_taskbar_icon", SetBadgeTaskbarIcon);
         SettingWriters.RegisterBool("notifications.delivery.terminal_notifications", SetTerminalNotifications);
-        SettingWriters.RegisterBool("notifications.delivery.sound", SetSound);
     }
 
     protected override void OnMount()

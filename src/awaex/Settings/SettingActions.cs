@@ -116,7 +116,6 @@ public static class SettingActionCatalog
     var actions = new List<SettingAction>(SettingsSearchCatalog.Entries.Count);
     foreach (var entry in SettingsSearchCatalog.Entries)
     {
-      if (!SettingsVisibility.IsVisible(entry.Id)) continue;
       // 命令、shell 行与快捷键行已由目录提供，不再列仅定位设置的重复项
       if (entry.Id.StartsWith("shells.shells.", StringComparison.Ordinal) ||
           entry.Id.StartsWith("shortcuts.", StringComparison.Ordinal)) continue;

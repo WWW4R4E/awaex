@@ -1,0 +1,23 @@
+# name: Flexoki Light
+palette = 0=#FFFCF0
+palette = 1=#AF3029
+palette = 2=#66800B
+palette = 3=#AD8301
+palette = 4=#205EA6
+palette = 5=#5E409D
+palette = 6=#24837B
+palette = 7=#403E3C
+palette = 8=#CECDC3
+palette = 9=#BC5215
+palette = 10=#66800B
+palette = 11=#AD8301
+palette = 12=#205EA6
+palette = 13=#5E409D
+palette = 14=#24837B
+palette = 15=#100F0F
+background = #FFFCF0
+foreground = #403E3C
+cursor-color = #403E3C
+cursor-text = #FFFCF0
+selection-background = #E6E4D9
+selection-foreground = #403E3C

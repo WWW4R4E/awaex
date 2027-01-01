@@ -7,7 +7,6 @@ public static class NotificationSettings
 {
   public const string KeyEnabled = "notifications.enabled";
   public const string KeySystem = "notifications.system";
-  public const string KeyLegacySound = "notifications.sound";
   public const string KeyLegacyToastPosition = "notifications.toast_position";
   public const string KeyTerminalBell = "notifications.terminal_bell";
   public const string KeyBadgeTaskbarIcon = "notifications.badge_taskbar_icon";
@@ -88,12 +87,4 @@ public static class NotificationSettings
   public static bool IncludeIdleInActivity => SettingsStore.GetBool(KeyIncludeIdleInActivity);
   public static bool AnimateBlockedTabs => SettingsStore.GetBool(KeyAnimateBlockedTabs);
   public static bool BadgeTaskbarIcon => SettingsStore.GetBool(KeyBadgeTaskbarIcon);
-
-  // 与旧版 notifications.sound 布尔开关保持一致，兼容老调用方与旧配置。
-  public static bool AnyStatusSoundEnabled()
-  {
-    foreach (var tone in new[] { "working", "blocked", "error", "done" })
-      if (SoundForTone(tone) != "None") return true;
-    return false;
-  }
 }

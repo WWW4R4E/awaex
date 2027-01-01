@@ -1,0 +1,23 @@
+# name: Default Light
+palette = 0=#F8F8F8
+palette = 1=#AB4642
+palette = 2=#A1B56C
+palette = 3=#F7CA88
+palette = 4=#7CAFC2
+palette = 5=#BA8BAF
+palette = 6=#86C1B9
+palette = 7=#383838
+palette = 8=#B8B8B8
+palette = 9=#DC9656
+palette = 10=#A1B56C
+palette = 11=#F7CA88
+palette = 12=#7CAFC2
+palette = 13=#BA8BAF
+palette = 14=#86C1B9
+palette = 15=#181818
+background = #F8F8F8
+foreground = #383838
+cursor-color = #383838
+cursor-text = #F8F8F8
+selection-background = #D8D8D8
+selection-foreground = #383838

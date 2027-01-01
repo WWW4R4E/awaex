@@ -72,7 +72,38 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
       ClipToBounds = true,
       Measure = MeasureSurface,
       Draw = Paint,
+      OnPointerMove = OnSurfacePointerMove,
+      OnPointerLeave = OnSurfacePointerLeave,
     };
+  }
+
+  // 鼠标移到滚动条轨道上才把细条加粗；状态变化只触发重绘，不写 State<T>。
+  private bool _scrollbarHovered;
+  private bool _scrollbarDragging;
+  private const double ScrollbarGutter = awaex.Shell.Interaction.BlockLayout.ScrollbarGutter;
+
+  public void SetScrollbarActive(bool active)
+  {
+    if (_scrollbarDragging == active) return;
+    _scrollbarDragging = active;
+    if (_surfaceRef.Current is DrawingSurfaceElement surface) surface.InvalidatePaint();
+  }
+
+  private void OnSurfacePointerMove(PointerEvent e)
+  {
+    if (_surfaceRef.Current is not DrawingSurfaceElement surface) return;
+    double localX = e.Position.X - surface.BoundingRect.X;
+    bool hovered = localX >= surface.BoundingRect.Width - ScrollbarGutter - 2;
+    if (hovered == _scrollbarHovered) return;
+    _scrollbarHovered = hovered;
+    surface.InvalidatePaint();
+  }
+
+  private void OnSurfacePointerLeave(PointerEvent e)
+  {
+    if (!_scrollbarHovered) return;
+    _scrollbarHovered = false;
+    if (_surfaceRef.Current is DrawingSurfaceElement surface) surface.InvalidatePaint();
   }
 
   public Node Element { get; }
@@ -364,6 +395,7 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
 
     return new AppearanceSnapshot(
       CursorStyle: cursorStyle,
+      ForceCursorStyle: o.ForceCursorStyle,
       BlinkHalfPeriodMs: blinkHalfPeriodMs,
       CursorThickness: (float)Math.Clamp(o.CursorThickness, 0.5, 4.0),
       RoundedCorners: o.RoundedCorners,
@@ -554,7 +586,9 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
     }
 
     var dc = ctx.DrawingContext;
-    var box = ctx.ContentBox;
+    var fullBox = ctx.ContentBox;
+    float gutter = (float)Math.Min(ScrollbarGutter, fullBox.Width * 0.25);
+    var box = new Rect(fullBox.Left, fullBox.Top, Math.Max(0, fullBox.Width - gutter), fullBox.Height);
     var bg = ParseColor(frame?.DefaultBackgroundHex, Color.FromRgb(17, 20, 24));
     // Keep bg opaque for cell-background comparisons; only the base fill is translucent.
     var fillBg = bg;
@@ -566,7 +600,7 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
       double opacity = Math.Clamp(SettingsStore.GetDouble("themes.background_opacity"), 0, 1);
       fillBg = bg.WithAlpha((float)CommonSettings.LayerAlpha(CommonSettings.SurfaceLayer.Workspace, opacity));
     }
-    dc.FillRect(box, fillBg);
+    dc.FillRect(fullBox, fillBg);
     if (frame is null || frame.Rows.Count == 0) return;
 
     TextEngine textEngine = ctx.TextEngine;
@@ -659,7 +693,8 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
         (Environment.TickCount64 / appearance.BlinkHalfPeriodMs) % 2 == 1)
         cursorColorAlpha = 0.35f;
 
-      var cursorRect = ComputeCursorRect(appearance, box, frame.CursorX, frame.CursorY, cellW, cellH);
+      var cursorRect = ComputeCursorRect(appearance, box, frame.CursorX, frame.CursorY, cellW, cellH,
+        frame.CursorShape);
       float radius = Math.Min(cursorRect.Width, cursorRect.Height) * 0.22f;
       var cursorShape = new RoundRect(cursorRect, appearance.RoundedCorners ? radius : 0f);
       PaintCursor(dc, cursorShape, cursorColor.WithAlpha(cursorColorAlpha), appearance.CursorShader, box);
@@ -685,7 +720,7 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
           bool onCursor = frame.CursorVisible && r == frame.CursorY && c == frame.CursorX;
           Color fg = CellForeground(cell, ParseColor(frame.DefaultForegroundHex, Color.FromRgb(220, 224, 232)));
           if (onCursor && cursorColorAlpha > 0.5f)
-            fg = bg;
+            fg = ParseColor(frame.CursorTextHex, bg);
           else if (appearance.SelectionForeground is { } selectionFg &&
             IsInSelection(frame.Selection, r, c))
             fg = selectionFg;
@@ -702,33 +737,36 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
 
     // Kitty graphics above text (layer 2).
     DrawImages(dc, frame.Images, box, cellW, cellH, aboveText: true);
-    PaintScrollbar(dc, frame, box);
+    PaintScrollbar(dc, frame, fullBox, gutter);
     // Ensure a running Kitty animation keeps repainting even if the first frame was
     // delivered before the surface attached.
     ScheduleAnimationTimer();
   }
 
-  private static void PaintScrollbar(DrawingContext dc, TerminalFrame frame, Rect box)
+  private void PaintScrollbar(DrawingContext dc, TerminalFrame frame, Rect box, float gutter)
   {
     ulong total = frame.ScrollbarTotal;
     ulong viewportRows = frame.ScrollbarViewportRows;
-    if (total <= viewportRows || viewportRows == 0 || box.Height <= 0) return;
+    if (total <= viewportRows || viewportRows == 0 || box.Height <= 0 || gutter <= 0) return;
 
-    const float trackWidth = 6f;
-    const float rightInset = 2f;
-    float trackHeight = box.Height;
+    bool hovered = _scrollbarHovered || _scrollbarDragging;
+    float width = hovered ? 6f : 2f;
+    float trackHeight = box.Height - 8f;
     float thumbHeight = Math.Clamp(trackHeight * (float)viewportRows / total, 18f, trackHeight);
     float travel = Math.Max(0f, trackHeight - thumbHeight);
     ulong maxOffset = total - viewportRows;
     float thumbTop = maxOffset == 0
       ? 0f
       : travel * (float)Math.Clamp((double)frame.ScrollbarOffset / maxOffset, 0, 1);
-    float x = box.Right - trackWidth - rightInset;
+    float x = box.Right - gutter + (gutter - width) / 2f;
+    float y = box.Top + 4f;
 
-    dc.FillRoundRect(new RoundRect(new Rect(x, box.Top, trackWidth, trackHeight), trackWidth / 2f),
-      Color.FromRgb(90, 96, 106).WithAlpha(0.18f));
-    dc.FillRoundRect(new RoundRect(new Rect(x, box.Top + thumbTop, trackWidth, thumbHeight), trackWidth / 2f),
-      Color.FromRgb(180, 188, 200).WithAlpha(0.7f));
+    if (hovered)
+      dc.FillRoundRect(new RoundRect(new Rect(x, y, width, trackHeight), width / 2f),
+        Color.FromRgb(140, 148, 160).WithAlpha(0.14f));
+    dc.FillRoundRect(new RoundRect(new Rect(x, y + thumbTop, width, thumbHeight), width / 2f),
+      (hovered ? Color.FromRgb(190, 198, 210).WithAlpha(0.82f)
+               : Color.FromRgb(150, 158, 170).WithAlpha(0.42f)));
   }
 
   private void DrawImages(
@@ -956,11 +994,13 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
   }
 
   private static Rect ComputeCursorRect(AppearanceSnapshot appearance, Rect box,
-    int cursorX, int cursorY, float cellW, float cellH)
+    int cursorX, int cursorY, float cellW, float cellH, string? frameShape)
   {
     float x = box.Left + cursorX * cellW;
     float y = box.Top + cursorY * cellH;
-    return appearance.CursorStyle switch
+    // 未强制时跟随程序请求的形状（DECSCUSR），强制则始终用设置里的样式。
+    string shape = !appearance.ForceCursorStyle && frameShape is not null ? frameShape : appearance.CursorStyle;
+    return shape switch
     {
       // adjust_thickness scales the beam width (roughly 1.5px at 1.0x).
       "Beam" => new Rect(x, y,
@@ -1140,6 +1180,7 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
   // 每次绘制在 _gate 下快照外观参数，避免绘制中途被设置变更撕裂。
   private readonly record struct AppearanceSnapshot(
     string CursorStyle,
+    bool ForceCursorStyle,
     int BlinkHalfPeriodMs,
     float CursorThickness,
     bool RoundedCorners,
@@ -1156,7 +1197,7 @@ public sealed partial class GhosttyTerminalCanvas : ITerminalCanvas
     Color? SelectionBackground)
   {
     public static AppearanceSnapshot Default => new(
-      "Block", 530, 1f, false, "Off",
+      "Block", false, 530, 1f, false, "Off",
       FontWeight.Normal, FontStyle.Normal, FontWeight.Bold,
       true, true, 0f, [], [], null, null);
   }

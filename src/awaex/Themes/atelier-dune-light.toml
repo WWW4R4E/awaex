@@ -1,0 +1,23 @@
+# name: Atelier Dune Light
+palette = 0=#FEFBEC
+palette = 1=#D73737
+palette = 2=#60AC39
+palette = 3=#AE9513
+palette = 4=#6684E1
+palette = 5=#B854D4
+palette = 6=#1FAD83
+palette = 7=#6E6B5E
+palette = 8=#999580
+palette = 9=#B65611
+palette = 10=#60AC39
+palette = 11=#AE9513
+palette = 12=#6684E1
+palette = 13=#B854D4
+palette = 14=#1FAD83
+palette = 15=#20201D
+background = #FEFBEC
+foreground = #6E6B5E
+cursor-color = #6E6B5E
+cursor-text = #FEFBEC
+selection-background = #A6A28C
+selection-foreground = #6E6B5E

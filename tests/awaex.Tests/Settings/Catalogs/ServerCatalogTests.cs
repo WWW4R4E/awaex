@@ -22,7 +22,6 @@ public sealed class ServerCatalogTests : IDisposable
 
 	public ServerCatalogTests()
 	{
-		SettingsVisibility.LoadEmbedded();
 		ServerCatalog.MarkStopped();
 		ServerCatalog.PublishVersion(null);
 		ServerBridge.Clear();
@@ -34,7 +33,6 @@ public sealed class ServerCatalogTests : IDisposable
 		ServerBridge.Clear();
 		ServerCatalog.MarkStopped();
 		ServerCatalog.PublishVersion(null);
-		SettingsVisibility.LoadEmbedded();
 		LanguageService.SetLanguage(_savedLanguage);
 		CultureInfo.CurrentUICulture = _savedCulture;
 	}
@@ -82,18 +80,6 @@ public sealed class ServerCatalogTests : IDisposable
 		""";
 
 	static JsonElement Element(string json) => JsonDocument.Parse(json).RootElement.Clone();
-
-	[Fact]
-	public void Embedded_manifest_exposes_server_category_and_search_entries()
-	{
-		Assert.True(SettingsVisibility.IsVisible("server"));
-		Assert.True(SettingsVisibility.IsVisible("server.rex-server.status"));
-		Assert.False(SettingsVisibility.IsVisible("server.tailscale.sign_in"));
-		Assert.True(SettingsVisibility.IsVisible("server.server-version.executable_path"));
-		Assert.Contains(SettingsIcons.Categories, c => c.Id == "server" && SettingsIcons.IsCategoryVisible(c.Id));
-		Assert.Contains(SettingsSearchCatalog.Search("Server Channel"), e => e.Id == "server.server-version.channel");
-		Assert.DoesNotContain(SettingsSearchCatalog.Search("Tailscale"), e => e.Id == "server.tailscale.sign_in");
-	}
 
 	[Fact]
 	public void Parses_real_server_status_and_version_payloads()
@@ -160,7 +146,7 @@ public sealed class ServerCatalogTests : IDisposable
 		Assert.Contains("Restart Server", text);
 		Assert.Contains("Stop Server", text);
 		Assert.Contains("Install Rex Server as a System Service", text);
-		Assert.DoesNotContain("Sign in to Tailscale", text);
+		Assert.Contains("Sign in to Tailscale", text);
 		Assert.Contains("Server Version", text);
 		Assert.Contains("1.1.0-preview.3", text);
 		Assert.Contains("Rex and this server understand each other fully.", text);
@@ -185,7 +171,7 @@ public sealed class ServerCatalogTests : IDisposable
 		var zh = root.RootElement.TextContent;
 		Assert.Contains("Rex 服务器", zh);
 		Assert.Contains("重启服务器", zh);
-		Assert.DoesNotContain("登录 Tailscale", zh);
+		Assert.Contains("登录 Tailscale", zh);
 		Assert.Contains("服务器版本", zh);
 		Assert.Contains("可执行文件路径", zh);
 		Assert.Contains("服务器通道", zh);
@@ -221,17 +207,5 @@ public sealed class ServerCatalogTests : IDisposable
 			root.RootElement.TextContent);
 	}
 
-	[Fact]
-	public void Server_rows_respect_visibility_manifest()
-	{
-		SettingsVisibility.Load("""{ "hidden": { "server.tailscale": "test" } }""");
-		var root = new UIRoot();
-		root.Mount(new ServerSettings());
-		root.RunFrame();
 
-		var text = root.RootElement.TextContent;
-		Assert.DoesNotContain("Sign in to Tailscale", text);
-		Assert.Contains("Server Version", text);
-		Assert.DoesNotContain(SettingsSearchCatalog.Search("Tailscale"), e => e.CategoryId == "server");
-	}
 }

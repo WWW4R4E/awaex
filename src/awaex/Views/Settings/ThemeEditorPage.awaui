@@ -1,0 +1,286 @@
+@* 独立的主题编辑器窗口内容：选图 → 取色 → 微调 → 保存到 themes/ 并立即生效。 *@
+
+@namespace awaex.Views.Settings
+
+<div class="@RootClass">
+    <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4 select-none awaex-titlebar" style="@TitleBarPaddingStyle" data-window-region="caption">
+        <Icon Document="@LucideIcons.Palette" Size="1rem" />
+        <div class="flex-1"></div>
+        @if (!OperatingSystem.IsMacOS())
+        {
+            <WindowCaptionButtons Maximized="@Maximized" OnMinimize="OnMinimizeClick" OnToggleMaximize="OnMaximizeClick" OnClose="OnCloseClick" />
+        }
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto p-6">
+        <div class="mx-auto flex w-full max-w-240 flex-col gap-6">
+            <div class="flex flex-col gap-4 lg:flex-row">
+                <div class="flex w-full shrink-0 flex-col gap-3 lg:w-72">
+                    @if (Image is not null)
+                    {
+                        <div class="flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-card">
+                            <img src="@Image" class="h-full w-full object-cover" alt="" />
+                        </div>
+                    }
+                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OnPickImage">
+                        <Icon Document="@LucideIcons.Image" Size="0.875rem" />@T("Choose Image…")
+                    </Button>
+                    <div class="flex flex-col gap-1.5">
+                        <text class="text-sm font-medium">@T("Theme Name")</text>
+                        <Input Value="@Draft.Name" ValueChanged="OnNameChanged" Placeholder="@T("Custom Theme")" Class="w-full text-sm awaex-set-select" />
+                    </div>
+                    @if (Status.Length > 0)
+                    {
+                        <text class="text-xs text-muted-foreground">@Status</text>
+                    }
+                </div>
+
+                @* 右栏：预览与调色板 *@
+                <div class="flex min-w-0 flex-1 flex-col gap-5">
+                    <div class="flex flex-col gap-1.5">
+                        <text class="text-sm font-medium">@T("Terminal Preview")</text>
+                        <div class="flex flex-col gap-0.5 rounded-lg p-4 font-mono text-sm leading-relaxed" style="@PreviewBoxStyle">
+                            @foreach (var line in PreviewLines)
+                            {
+                                <div @key="line.Id" class="flex flex-wrap">
+                                    @foreach (var seg in line.Segments)
+                                    {
+                                        <span @key="seg.Id" style="@SegStyle(seg)">@seg.Text</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <text class="text-sm font-medium">@T("ANSI Colors")</text>
+                        <div class="grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-2">
+                            @foreach (var slot in AnsiSlots)
+                            {
+                                <ThemeColorField @key="slot" Label="@AnsiLabel(slot)" Hex="@Draft.Ansi[slot]" OnHexChanged="hex => OnAnsiChanged(slot, hex)" />
+                            }
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <text class="text-sm font-medium">@T("Base Colors")</text>
+                        <div class="grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-2">
+                            @foreach (var field in UiFields)
+                            {
+                                <ThemeColorField @key="field.Key" Label="@field.Label" Hex="@field.Hex" OnHexChanged="field.OnChange" />
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <SettingsActions>
+                <div class="ml-auto flex items-center gap-2">
+                    @if (ThemeStore.IsUserTheme(Draft.Id) && !ThemeStore.IsCustomTheme(Draft.Id))
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="OnDelete">@T("Delete")</Button>
+                    }
+                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCloseClick">@T("Cancel")</Button>
+                    <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="OnSave">@T("Save")</Button>
+                </div>
+            </SettingsActions>
+        </div>
+    </div>
+</div>
+
+@code {
+    // 打开已有主题时传入；为空则是新建。
+    public awaex.Settings.Catalogs.Theme? InitialTheme { get; set; }
+    public bool IsDark { get; set; }
+
+    [State] awaex.Settings.Catalogs.Theme _draft = NewDraft(false);
+    [State] string _imagePath = string.Empty;
+    [State] string _status = string.Empty;
+    [State] string _language = LanguageService.Current;
+    [State] bool _transparentRoot = WindowAppearance.TransparentRoot;
+    [State] Thickness _titleBarInsets;
+    [State] bool _maximized;
+
+    [Computed] string RootClass => TransparentRoot
+        ? "flex h-full w-full flex-col text-foreground"
+        : "flex h-full w-full flex-col text-foreground bg-background";
+
+    [Computed] string TitleBarPaddingStyle
+    {
+        get
+        {
+            double top = Math.Max(TitleBarInsets.Top, 4);
+            string style = "padding-top: " + top.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+            if (TitleBarInsets.Left > 0)
+                style += " padding-left: " + (TitleBarInsets.Left + 16).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "px;";
+            return style;
+        }
+    }
+
+    // 图片路径进状态、ImageSource 用时再建：[State] 的生成代码关闭了 nullable，不能存可空引用。
+    [Computed] AwAUI.UI.ImageSource? Image => ImagePath.Length == 0 ? null : AwAUI.UI.ImageSource.FromFile(ImagePath);
+
+    [Computed] string PreviewBoxStyle => $"background-color: {Draft.Background}; color: {Draft.Foreground};";
+
+    // 预览行直接读 Draft，改任何一色都会即时反映。
+    [Computed] IReadOnlyList<PreviewLine> PreviewLines => BuildPreview(Draft);
+
+    static readonly int[] AnsiSlots = Enumerable.Range(0, awaex.Settings.Catalogs.Theme.AnsiCount).ToArray();
+
+    sealed record UiField(string Key, string Label, string Hex, Action<string> OnChange);
+
+    [Computed] IReadOnlyList<UiField> UiFields =>
+    [
+        new("bg", T("Background"), Draft.Background, hex => Set(c => c with { Background = hex })),
+        new("fg", T("Foreground"), Draft.Foreground, hex => Set(c => c with { Foreground = hex })),
+        new("cursor", T("Cursor"), Draft.Cursor, hex => Set(c => c with { Cursor = hex })),
+        new("cursortext", T("Cursor Text"), Draft.CursorText, hex => Set(c => c with { CursorText = hex })),
+        new("selbg", T("Selection Background"), Draft.SelectionBackground, hex => Set(c => c with { SelectionBackground = hex })),
+        new("selfg", T("Selection Foreground"), Draft.SelectionForeground, hex => Set(c => c with { SelectionForeground = hex })),
+    ];
+
+    sealed record PreviewSegment(string Id, string Text, string Color, string? Background = null);
+
+    static string SegStyle(PreviewSegment seg) => "color: " + seg.Color + ";" +
+      (seg.Background is null ? string.Empty : " background-color: " + seg.Background + ";");
+    sealed record PreviewLine(string Id, IReadOnlyList<PreviewSegment> Segments);
+
+    static IReadOnlyList<PreviewLine> BuildPreview(awaex.Settings.Catalogs.Theme t)
+    {
+        string S(int slot) => t.Ansi[slot];
+        return
+        [
+            new("p1", [new("u", "user@host", S(10)), new("c", ":~/projects ", S(12)), new("d", "$ ", S(7)), new("e", "rex --list", S(3))]),
+            new("p2", [new("ok", "✔ build passed", S(10)), new("sp", "  ", S(7)), new("warn", "⚠ 2 warnings", S(11)), new("sp2", "  ", S(7)), new("err", "✘ 1 failed", S(9))]),
+            new("p3", [new("m1", "modified  ", S(11)), new("f1", "src/main.rs", S(13)), new("sp", "   ", S(7)), new("a1", "added  ", S(10)), new("f2", "docs", S(14))]),
+            new("p4", [new("s", " selected text ", S(15), t.SelectionBackground), new("t", " normal", S(7))]),
+        ];
+    }
+
+    static awaex.Settings.Catalogs.Theme NewDraft(bool dark) =>
+        awaex.Settings.Catalogs.ThemeStore.CustomTheme(dark);
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        LanguageService.Changed += OnServiceLanguageChanged;
+        if (InitialTheme is { } initial)
+        {
+            IsDark = initial.IsDark;
+            Draft = initial;
+        }
+        else
+        {
+            Draft = NewDraft(IsDark);
+        }
+        if (Root is not null) CommonSettings.Register(Root);
+        if (HostWindow is not null)
+        {
+            Maximized = HostWindow.WindowState == WindowState.Maximized;
+            TitleBarInsets = HostWindow.TitleBarInsets;
+            HostWindow.StateChanged += OnHostWindowStateChanged;
+            HostWindow.TitleBarInsetsChanged += OnHostWindowInsetsChanged;
+        }
+    }
+
+    protected override void OnUnmount()
+    {
+        LanguageService.Changed -= OnServiceLanguageChanged;
+        if (Root is not null) CommonSettings.Unregister(Root);
+        if (HostWindow is not null)
+        {
+            HostWindow.StateChanged -= OnHostWindowStateChanged;
+            HostWindow.TitleBarInsetsChanged -= OnHostWindowInsetsChanged;
+        }
+        base.OnUnmount();
+    }
+
+    void OnHostWindowStateChanged(Window w) => Maximized = w.WindowState == WindowState.Maximized;
+    void OnHostWindowInsetsChanged(Window w) => TitleBarInsets = w.TitleBarInsets;
+    void OnServiceLanguageChanged(string id) => Language = id;
+
+    string AnsiLabel(int slot) => T(awaex.Settings.Catalogs.Theme.AnsiNames[slot]);
+
+    string T(string source)
+    {
+        _ = Language;
+        return LanguageService.Translate(source);
+    }
+
+    void Set(Func<awaex.Settings.Catalogs.Theme, awaex.Settings.Catalogs.Theme> update) => Draft = update(Draft);
+
+    void OnAnsiChanged(int slot, string hex) => Set(c => c.WithAnsi(slot, hex));
+    void OnNameChanged(string? value) => Set(c => c with { Name = value ?? string.Empty });
+
+    async void OnPickImage()
+    {
+        var files = Platform?.Files;
+        if (files is null || !files.IsSupported)
+        {
+            Status = T("File selection is not supported on this platform.");
+            return;
+        }
+        var options = new FilePickerOptions
+        {
+            Title = T("Choose Image…"),
+            AllowMultiple = false,
+        };
+        var imageType = new FilePickerFileType(T("Images"));
+        foreach (var pattern in new[] { "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.bmp" }) imageType.Patterns.Add(pattern);
+        options.FileTypes.Add(imageType);
+        var result = await files.PickFilesAsync(options);
+        if (!result.IsOk || result.Value is null) return;
+        string path = string.Empty;
+        foreach (var file in result.Value) { path = file.Path ?? string.Empty; break; }
+        if (path.Length == 0) return;
+        try
+        {
+            bool dark = IsDark;
+            var palette = await Task.Run(() => awaex.Settings.Catalogs.TerminalPaletteExtractor.Extract(ThemeEditorImage.Load(path), dark));
+            Set(c => c with
+            {
+                Ansi = palette.Ansi,
+                Background = palette.Background,
+                Foreground = palette.Foreground,
+                Cursor = palette.Cursor,
+                SelectionBackground = palette.SelectionBackground,
+                SelectionForeground = palette.SelectionForeground,
+            });
+            ImagePath = path;
+            Status = string.Empty;
+        }
+        catch
+        {
+            Status = T("Could not read that image.");
+        }
+    }
+
+    void OnSave()
+    {
+        // 名称留空时用默认名，避免报错打断保存。
+        string name = Draft.Name.Trim();
+        if (name.Length == 0) name = T("Custom Theme");
+        if (string.IsNullOrWhiteSpace(Draft.Name) || name != Draft.Name) Set(c => c with { Name = name });
+        var saved = awaex.Settings.Catalogs.ThemeStore.Save(Draft);
+        bool selected = awaex.Settings.Catalogs.ThemePalette.Select(saved.Id, saved.IsDark);
+        Close();
+    }
+
+    void OnDelete()
+    {
+        if (ThemeStore.IsUserTheme(Draft.Id) && !ThemeStore.IsCustomTheme(Draft.Id))
+            ThemeStore.Delete(Draft.Id);
+        Close();
+    }
+
+    void OnMinimizeClick() { _ = HostWindow?.Minimize(); }
+    void OnMaximizeClick() { _ = HostWindow?.ToggleMaximize(); }
+    void OnCloseClick() => Close();
+
+    void Close()
+    {
+        var owner = HostWindow?.Owner;
+        HostWindow?.Close();
+        owner?.Activate();
+    }
+}

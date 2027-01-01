@@ -2,202 +2,139 @@
 
 <div class="flex flex-col gap-6">
     @* ── Blocks ── *@
-    @if (SettingsVisibility.IsVisible("interface.blocks"))
-    {
-        <SettingsSection Title="@T("Blocks")">
-            @if (SettingsVisibility.IsVisible("interface.blocks.inactive_block_dim_amount"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.inactive_block_dim_amount")" data-setting-id="interface.blocks.inactive_block_dim_amount">
-                    <SettingsValue Value="@InactiveBlockDimAmount.ToString("0.00")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" data-step="0.05" Value="@InactiveBlockDimAmount" ValueChanged="SetInactiveBlockDimAmount" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.block_style"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.block_style")" data-setting-id="interface.blocks.block_style">
-                    <Select Value="@BlockStyle" ValueChanged="SetBlockStyle">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Block Style")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Compact">@T("Compact")</SelectItem>
-                            <SelectItem Value="Roomy">@T("Roomy")</SelectItem>
-                            <SelectItem Value="Minimal">@T("Minimal")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.block_headers"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.block_headers")" data-setting-id="interface.blocks.block_headers">
-                    <Select Value="@BlockHeaders" ValueChanged="SetBlockHeaders">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Block Headers")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Always Show">@T("Always Show")</SelectItem>
-                            <SelectItem Value="Never">@T("Never")</SelectItem>
-                            <SelectItem Value="On Hover">@T("On Hover")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.padding_x"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.padding_x")" data-setting-id="interface.blocks.padding_x">
-                    <SettingsValue Value="@PaddingX.ToString("0")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" data-step="1" Value="@PaddingX" ValueChanged="SetPaddingX" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.padding_y"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.padding_y")" data-setting-id="interface.blocks.padding_y">
-                    <SettingsValue Value="@PaddingY.ToString("0")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" data-step="1" Value="@PaddingY" ValueChanged="SetPaddingY" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.fill_with_program_colors"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.fill_with_program_colors")" data-setting-id="interface.blocks.fill_with_program_colors">
-                    <Select Value="@FillWithProgramColors" ValueChanged="SetFillWithProgramColors">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Fill with program colors")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Automatic">@T("Automatic")</SelectItem>
-                            <SelectItem Value="Never">@T("Never")</SelectItem>
-                            <SelectItem Value="Always">@T("Always")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.include_block_header"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.include_block_header")" data-setting-id="interface.blocks.include_block_header">
-                    <Switch Checked="@IncludeBlockHeader" CheckedChanged="SetIncludeBlockHeader" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.autobalance_splits"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.autobalance_splits")" data-setting-id="interface.blocks.autobalance_splits">
-                    <Switch Checked="@AutobalanceSplits" CheckedChanged="SetAutobalanceSplits" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.focus_follows_mouse"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.focus_follows_mouse")" data-setting-id="interface.blocks.focus_follows_mouse">
-                    <Switch Checked="@FocusFollowsMouse" CheckedChanged="SetFocusFollowsMouse" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.blocks.floating_taskbar_corner"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.blocks.floating_taskbar_corner")" data-setting-id="interface.blocks.floating_taskbar_corner">
-                    <Select Value="@FloatingTaskbarCorner" ValueChanged="SetFloatingTaskbarCorner">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Floating Taskbar Corner")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Bottom Right">@T("Bottom Right")</SelectItem>
-                            <SelectItem Value="Bottom Left">@T("Bottom Left")</SelectItem>
-                            <SelectItem Value="Top Right">@T("Top Right")</SelectItem>
-                            <SelectItem Value="Top Left">@T("Top Left")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+    <SettingsSection Title="@T("Blocks")">
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.inactive_block_dim_amount")" data-setting-id="interface.blocks.inactive_block_dim_amount">
+            <SettingsValue Value="@InactiveBlockDimAmount.ToString("0.00")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" data-step="0.05" Value="@InactiveBlockDimAmount" ValueChanged="SetInactiveBlockDimAmount" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.block_style")" data-setting-id="interface.blocks.block_style">
+            <Select Value="@BlockStyle" ValueChanged="SetBlockStyle">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Block Style")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Compact">@T("Compact")</SelectItem>
+                    <SelectItem Value="Roomy">@T("Roomy")</SelectItem>
+                    <SelectItem Value="Minimal">@T("Minimal")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.block_headers")" data-setting-id="interface.blocks.block_headers">
+            <Select Value="@BlockHeaders" ValueChanged="SetBlockHeaders">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Block Headers")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Always Show">@T("Always Show")</SelectItem>
+                    <SelectItem Value="Never">@T("Never")</SelectItem>
+                    <SelectItem Value="On Hover">@T("On Hover")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.padding_x")" data-setting-id="interface.blocks.padding_x">
+            <SettingsValue Value="@PaddingX.ToString("0")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" data-step="1" Value="@PaddingX" ValueChanged="SetPaddingX" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.padding_y")" data-setting-id="interface.blocks.padding_y">
+            <SettingsValue Value="@PaddingY.ToString("0")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="40" Step="1" data-step="1" Value="@PaddingY" ValueChanged="SetPaddingY" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.fill_with_program_colors")" data-setting-id="interface.blocks.fill_with_program_colors">
+            <Select Value="@FillWithProgramColors" ValueChanged="SetFillWithProgramColors">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Fill with program colors")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Automatic">@T("Automatic")</SelectItem>
+                    <SelectItem Value="Never">@T("Never")</SelectItem>
+                    <SelectItem Value="Always">@T("Always")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.include_block_header")" data-setting-id="interface.blocks.include_block_header">
+            <Switch Checked="@IncludeBlockHeader" CheckedChanged="SetIncludeBlockHeader" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.autobalance_splits")" data-setting-id="interface.blocks.autobalance_splits">
+            <Switch Checked="@AutobalanceSplits" CheckedChanged="SetAutobalanceSplits" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.focus_follows_mouse")" data-setting-id="interface.blocks.focus_follows_mouse">
+            <Switch Checked="@FocusFollowsMouse" CheckedChanged="SetFocusFollowsMouse" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.blocks.floating_taskbar_corner")" data-setting-id="interface.blocks.floating_taskbar_corner">
+            <Select Value="@FloatingTaskbarCorner" ValueChanged="SetFloatingTaskbarCorner">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Floating Taskbar Corner")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Bottom Right">@T("Bottom Right")</SelectItem>
+                    <SelectItem Value="Bottom Left">@T("Bottom Left")</SelectItem>
+                    <SelectItem Value="Top Right">@T("Top Right")</SelectItem>
+                    <SelectItem Value="Top Left">@T("Top Left")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+    </SettingsSection>
     @* ── Active Block ── *@
-    @if (SettingsVisibility.IsVisible("interface.active-block"))
-    {
-        <SettingsSection Title="@T("Active Block")">
-            @if (SettingsVisibility.IsVisible("interface.active-block.highlight_active_block_edges"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_active_block_edges")" data-setting-id="interface.active-block.highlight_active_block_edges">
-                    <Switch Checked="@HighlightActiveBlockEdges" CheckedChanged="SetHighlightActiveBlockEdges" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.active-block.highlight_color"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_color")" data-setting-id="interface.active-block.highlight_color">
-                    <SettingsSwatch Class="bg-primary" />
-                    <Select Value="@HighlightColor" ValueChanged="SetHighlightColor">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Highlight Color")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="System Accent">@T("System Accent")</SelectItem>
-                            <SelectItem Value="Blue">@T("Blue")</SelectItem>
-                            <SelectItem Value="Green">@T("Green")</SelectItem>
-                            <SelectItem Value="Orange">@T("Orange")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.active-block.highlight_opacity"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_opacity")" data-setting-id="interface.active-block.highlight_opacity">
-                    <SettingsValue Value="@HighlightOpacity.ToString("0.00")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" data-step="0.05" Value="@HighlightOpacity" ValueChanged="SetHighlightOpacity" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.active-block.animate_active_block_highlight"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.active-block.animate_active_block_highlight")" data-setting-id="interface.active-block.animate_active_block_highlight">
-                    <Select Value="@AnimateActiveBlockHighlight" ValueChanged="SetAnimateActiveBlockHighlight">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Animate Active Block Highlight")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Fade">@T("Fade")</SelectItem>
-                            <SelectItem Value="None">@T("None")</SelectItem>
-                            <SelectItem Value="Pulse">@T("Pulse")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+    <SettingsSection Title="@T("Active Block")">
+        <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_active_block_edges")" data-setting-id="interface.active-block.highlight_active_block_edges">
+            <Switch Checked="@HighlightActiveBlockEdges" CheckedChanged="SetHighlightActiveBlockEdges" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_color")" data-setting-id="interface.active-block.highlight_color">
+            <SettingsSwatch Class="bg-primary" />
+            <Select Value="@HighlightColor" ValueChanged="SetHighlightColor">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Highlight Color")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="System Accent">@T("System Accent")</SelectItem>
+                    <SelectItem Value="Blue">@T("Blue")</SelectItem>
+                    <SelectItem Value="Green">@T("Green")</SelectItem>
+                    <SelectItem Value="Orange">@T("Orange")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.active-block.highlight_opacity")" data-setting-id="interface.active-block.highlight_opacity">
+            <SettingsValue Value="@HighlightOpacity.ToString("0.00")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" data-step="0.05" Value="@HighlightOpacity" ValueChanged="SetHighlightOpacity" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.active-block.animate_active_block_highlight")" data-setting-id="interface.active-block.animate_active_block_highlight">
+            <Select Value="@AnimateActiveBlockHighlight" ValueChanged="SetAnimateActiveBlockHighlight">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Animate Active Block Highlight")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Fade">@T("Fade")</SelectItem>
+                    <SelectItem Value="None">@T("None")</SelectItem>
+                    <SelectItem Value="Pulse">@T("Pulse")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+    </SettingsSection>
     @* ── Undo Close ── *@
-    @if (SettingsVisibility.IsVisible("interface.undo-close"))
-    {
-        <SettingsSection Title="@T("Undo Close")">
-            @if (SettingsVisibility.IsVisible("interface.undo-close.undo_close_time_limit"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.undo-close.undo_close_time_limit")" data-setting-id="interface.undo-close.undo_close_time_limit">
-                    <Select Value="@UndoCloseTimeLimit" ValueChanged="SetUndoCloseTimeLimit">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Undo Close time limit")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="1m">@T("1m")</SelectItem>
-                            <SelectItem Value="5m">@T("5m")</SelectItem>
-                            <SelectItem Value="30m">@T("30m")</SelectItem>
-                            <SelectItem Value="Never">@T("Never")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+    <SettingsSection Title="@T("Undo Close")">
+        <SettingsRow Label="@SettingsLabels.Label("interface.undo-close.undo_close_time_limit")" data-setting-id="interface.undo-close.undo_close_time_limit">
+            <Select Value="@UndoCloseTimeLimit" ValueChanged="SetUndoCloseTimeLimit">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Undo Close time limit")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="1m">@T("1m")</SelectItem>
+                    <SelectItem Value="5m">@T("5m")</SelectItem>
+                    <SelectItem Value="30m">@T("30m")</SelectItem>
+                    <SelectItem Value="Never">@T("Never")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+    </SettingsSection>
     @* ── Menus and Toasts ── *@
-    @if (SettingsVisibility.IsVisible("interface.menus-and-toasts"))
-    {
-        <SettingsSection Title="@T("Menus and Toasts")">
-            @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.show_copy_paste_toasts"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.menus-and-toasts.show_copy_paste_toasts")" data-setting-id="interface.menus-and-toasts.show_copy_paste_toasts">
-                    <Switch Checked="@ShowCopyPasteToasts" CheckedChanged="SetShowCopyPasteToasts" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.menus-and-toasts.show_key_sequence_hints"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.menus-and-toasts.show_key_sequence_hints")" data-setting-id="interface.menus-and-toasts.show_key_sequence_hints">
-                    <Switch Checked="@ShowKeySequenceHints" CheckedChanged="SetShowKeySequenceHints" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+    <SettingsSection Title="@T("Menus and Toasts")">
+        <SettingsRow Label="@SettingsLabels.Label("interface.menus-and-toasts.show_copy_paste_toasts")" data-setting-id="interface.menus-and-toasts.show_copy_paste_toasts">
+            <Switch Checked="@ShowCopyPasteToasts" CheckedChanged="SetShowCopyPasteToasts" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.menus-and-toasts.show_key_sequence_hints")" data-setting-id="interface.menus-and-toasts.show_key_sequence_hints">
+            <Switch Checked="@ShowKeySequenceHints" CheckedChanged="SetShowKeySequenceHints" />
+        </SettingsRow>
+    </SettingsSection>
 </div>
 
 @code {

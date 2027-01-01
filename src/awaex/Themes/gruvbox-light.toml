@@ -1,0 +1,23 @@
+# name: Gruvbox Light
+palette = 0=#FBF1C7
+palette = 1=#CC241D
+palette = 2=#98971A
+palette = 3=#D79921
+palette = 4=#458588
+palette = 5=#B16286
+palette = 6=#689D6A
+palette = 7=#3C3836
+palette = 8=#BDAE93
+palette = 9=#D65D0E
+palette = 10=#98971A
+palette = 11=#D79921
+palette = 12=#458588
+palette = 13=#B16286
+palette = 14=#689D6A
+palette = 15=#1D2021
+background = #FBF1C7
+foreground = #3C3836
+cursor-color = #3C3836
+cursor-text = #FBF1C7
+selection-background = #D5C4A1
+selection-foreground = #3C3836

@@ -1,0 +1,23 @@
+# name: PaperColor Light
+palette = 0=#EEEEEE
+palette = 1=#D70000
+palette = 2=#008700
+palette = 3=#D75F00
+palette = 4=#005F87
+palette = 5=#8700AF
+palette = 6=#0087AF
+palette = 7=#5E5E5E
+palette = 8=#858585
+palette = 9=#D75F00
+palette = 10=#008700
+palette = 11=#D75F00
+palette = 12=#005F87
+palette = 13=#8700AF
+palette = 14=#0087AF
+palette = 15=#444444
+background = #EEEEEE
+foreground = #5E5E5E
+cursor-color = #5E5E5E
+cursor-text = #EEEEEE
+selection-background = #9E9E9E
+selection-foreground = #5E5E5E

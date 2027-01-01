@@ -4,12 +4,13 @@ using System.Globalization;
 using AwAUI;
 using AwAUI.Shadcn;
 using AwAUI.UI;
+using awaex.Platform;
 using awaex.Settings;
 
 namespace awaex.Settings.Catalogs;
 
 // 设置页、首次启动欢迎页与主题菜单共用的主题卡片；
-// 预览色与实际 CSS 变量同源自 Base16Schemes，避免两者不一致。
+// 预览色与实际 CSS 变量同源自 ThemeStore 的同一份主题，避免两者不一致。
 public sealed record ThemeCard(
   string Id,
   string Name,
@@ -29,7 +30,7 @@ public sealed record ThemeCard(
   public string AccentStyle => $"background-color: {Primary};";
 }
 
-// 将 Base16Schemes 的主题应用到所有已挂载 UIRoot；明暗主题各自独立配置，
+// 将 ThemeStore 的主题应用到所有已挂载 UIRoot；明暗主题各自独立配置，
 // themes.appearance 只决定当前启用哪一个。
 public static class ThemePalette
 {
@@ -62,58 +63,30 @@ public static class ThemePalette
   public const string KeyAccentDark = "themes.accent_color_dark";
   public const string KeyAccentLight = "themes.accent_color_light";
   public const string AccentAutoValue = "Auto";
-  const string LegacyKeySelected = "themes.selected";
   const string DefaultLight = "default-light";
   const string DefaultDark = "default-dark";
 
-  // 旧内置主题 id 到开源 base16 主题的映射。
-  static readonly Dictionary<string, string> LegacyAliases = new(StringComparer.OrdinalIgnoreCase)
+  // 主题卡片即 ThemeStore 里每套配色的派生视图；每次访问现算，
+  // 这样热加载重读目录后无需失效任何缓存。
+  public static IReadOnlyList<ThemeCard> Cards => BuildCards();
+  public static IReadOnlyList<ThemeCard> LightCards => Filter(Cards, false);
+  public static IReadOnlyList<ThemeCard> DarkCards => Filter(Cards, true);
+  public static event Action? ThemeChanged;
+
+  static string? _previewOverride;
+
+  public static void SetPreviewOverride(string? id)
   {
-    ["midnight"] = "tokyo-night-dark",
-    ["nord"] = "nord",
-    ["solarized"] = "solarized-dark",
-    ["dracula"] = "dracula",
-    ["gruvbox"] = "gruvbox-dark",
-    ["alpine-milk"] = "default-light",
-    ["buttercream-diner"] = "flexoki-light",
-    ["coastal-linen"] = "nord-light",
-    ["glacier-mint"] = "everforest-light-medium",
-    ["ivory"] = "one-light",
-  };
-
-  public static IReadOnlyList<ThemeCard> Cards { get; } = BuildCards();
-  public static IReadOnlyList<ThemeCard> LightCards { get; } = Filter(Cards, false);
-  public static IReadOnlyList<ThemeCard> DarkCards { get; } = Filter(Cards, true);
-
-  static readonly Dictionary<string, ThemeCard> ById = BuildIndex();
+    if (_previewOverride == id) return;
+    _previewOverride = id;
+    CommonSettings.ApplyAll();
+  }
 
   static IReadOnlyList<ThemeCard> BuildCards()
   {
     var cards = new List<ThemeCard>();
-    foreach (var scheme in Base16Schemes.All)
-    {
-      string primary = scheme.Primary;
-      cards.Add(new ThemeCard(
-        scheme.Id,
-        scheme.Name,
-        scheme.IsDark,
-        scheme.Base00,
-        scheme.Base05,
-        scheme.IsDark ? scheme.Base02 : scheme.Base01,
-        scheme.Base04,
-        scheme.Base02,
-        primary,
-        ForegroundForHex(primary),
-        scheme.Swatches));
-    }
+    foreach (var theme in ThemeStore.All) cards.Add(theme.ToCard());
     return cards;
-  }
-
-  static Dictionary<string, ThemeCard> BuildIndex()
-  {
-    var index = new Dictionary<string, ThemeCard>(StringComparer.OrdinalIgnoreCase);
-    foreach (var card in Cards) index[card.Id] = card;
-    return index;
   }
 
   static IReadOnlyList<ThemeCard> Filter(IReadOnlyList<ThemeCard> cards, bool dark)
@@ -126,11 +99,15 @@ public static class ThemePalette
 
   public static ThemeCard? Card(string? id)
   {
-    string key = Normalize(id);
-    if (key.Length == 0) return null;
-    if (LegacyAliases.TryGetValue(key, out var canonical)) key = canonical;
-    return ById.TryGetValue(key, out var card) ? card : null;
+    var theme = FindTheme(id);
+    return theme?.ToCard();
   }
+
+  // 与当前模式不符时返回 null，由调用方回落默认。
+  public static ThemeCard? Card(string? id, bool dark)
+    => FindTheme(id) is { IsDark: var isDark } theme && isDark == dark ? theme.ToCard() : null;
+
+  static Theme? FindTheme(string? id) => ThemeStore.Find(id?.Trim());
 
   // 仅深色主题返回 true；浅色和未知 id 返回 false。
   public static bool IsDarkTheme(string? id) => Card(id)?.IsDark ?? false;
@@ -140,18 +117,17 @@ public static class ThemePalette
   // 内置主题卡片的 --primary 值；Auto 强调色跟随此值，未知 id 回退默认蓝。
   public static string ThemeAccentCss(string? id) => Card(id)?.Primary ?? "#3b82f6";
 
-  // 读取指定模式的主题；找不到时回退旧的单键 themes.selected（须与该模式匹配），
-  // 以保留老用户的主题选择。
+  // 读取该模式当前主题：只认 themes.dark_theme / themes.light_theme。
+  // 找不到或主题明暗与模式不符时回落默认主题。
   public static string ForMode(bool dark)
   {
     string key = dark ? KeyDarkTheme : KeyLightTheme;
     string stored = SettingsStore.GetString(key);
-    if (Card(stored) is { } selected)
-      return selected.IsDark == dark ? selected.Id : (dark ? DefaultDark : DefaultLight);
-
-    string legacy = SettingsStore.GetString(LegacyKeySelected);
-    if (Card(legacy) is { } migrated && migrated.IsDark == dark)
-      return migrated.Id;
+    if (FindTheme(stored) is { } theme)
+    {
+      if (theme.IsDark == dark) return theme.Id;
+      return dark ? DefaultDark : DefaultLight;
+    }
 
     return dark ? DefaultDark : DefaultLight;
   }
@@ -159,11 +135,27 @@ public static class ThemePalette
   // 按当前解析出的外观（Auto/Light/Dark）取得生效主题。
   public static string Effective() => ForMode(CommonSettings.ResolveDark());
 
+  public static Theme? TerminalTheme(bool dark)
+  {
+    string id = ForMode(dark);
+    return FindTheme(id) is { IsDark: var isDark } theme && isDark == dark ? theme : null;
+  }
+
   // 只更新该主题所属模式的配置，不改动 themes.appearance。
   public static bool Select(string? id)
   {
     if (Card(id) is not { } card) return false;
-    SettingsStore.SetString(card.IsDark ? KeyDarkTheme : KeyLightTheme, card.Id);
+    return Select(id, card.IsDark);
+  }
+
+  public static bool Select(string? id, bool dark)
+  {
+    var card = Card(id, dark);
+    if (card is null || card.IsDark != dark) return false;
+    _previewOverride = null;
+    string key = dark ? KeyDarkTheme : KeyLightTheme;
+    SettingsStore.SetString(key, card.Id);
+    SettingsStore.SetString("themes.selected", card.Id);
     ApplyLive();
     return true;
   }
@@ -228,6 +220,7 @@ public static class ThemePalette
     SettingsBridge.ApplyDark?.Invoke(dark);
     SettingsBridge.ApplyCommon?.Invoke();
     if (SettingsBridge.ApplyCommon is null) CommonSettings.ApplyAll();
+    ThemeChanged?.Invoke();
   }
 
   // 对单个 UIRoot 应用当前主题；root 为 null 或平台服务缺失时安全返回。
@@ -237,8 +230,8 @@ public static class ThemePalette
     try
     {
       var el = root.RootElement;
-      var card = Card(Effective()) ?? Cards[0];
       bool dark = CommonSettings.ResolveDark();
+      var card = (_previewOverride is { } pid ? Card(pid) : null) ?? Card(Effective(), dark) ?? Cards[0];
       bool preferSystemAccent = SettingsStore.GetBool("themes.use_system_accent_color");
       bool adaptive = SettingsStore.GetBool("themes.adaptive_color_palette");
       bool tint = SettingsStore.GetBool("themes.tint_with_theme");
@@ -283,10 +276,10 @@ public static class ThemePalette
 
       // 状态色跟随主题：idle 就是弱化前景色；其余按色相从 16 色里挑，挑不到不写、回落默认色。
       el.SetStyleOverride(VarStatusIdle, card.MutedForeground);
-      var scheme = SchemeOf(card.Id);
-      ApplyStatusColor(el, VarStatusError, scheme?.Colors, card.Background, HueStatusError);
-      ApplyStatusColor(el, VarStatusWorking, scheme?.Colors, card.Background, HueStatusWorking);
-      ApplyStatusColor(el, VarStatusDone, scheme?.Colors, card.Background, HueStatusDone);
+      IReadOnlyList<string>? statusColors = ThemeStore.Find(card.Id)?.Ansi;
+      ApplyStatusColor(el, VarStatusError, statusColors, card.Background, HueStatusError);
+      ApplyStatusColor(el, VarStatusWorking, statusColors, card.Background, HueStatusWorking);
+      ApplyStatusColor(el, VarStatusDone, statusColors, card.Background, HueStatusDone);
 
       el.SetAttributeOverride(AttrThemeId, card.Id);
       el.SetAttributeOverride(AttrTint, Bool(tint));
@@ -330,12 +323,9 @@ public static class ThemePalette
   static void ApplyStatusColor(Element el, string variable, IReadOnlyList<string>? colors, string background, double targetHue)
     => el.SetStyleOverride(variable, colors is null ? null : PickStatusColor(colors, background, targetHue));
 
-  static Base16Scheme? SchemeOf(string id)
-  {
-    foreach (var scheme in Base16Schemes.All)
-      if (scheme.Id == id) return scheme;
-    return null;
-  }
+  public static IReadOnlyList<ThemeCard> AllCards() => Cards;
+
+  public static IReadOnlyList<ThemeCard> CardsFor(bool dark) => Filter(Cards, dark);
 
   static (double Hue, double Saturation) Hsv((byte R, byte G, byte B) rgb)
   {

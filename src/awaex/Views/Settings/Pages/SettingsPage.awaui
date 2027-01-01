@@ -223,10 +223,8 @@
         _ = Language;
         string pending = SettingsBridge.PendingCategory;
         SettingsBridge.PendingCategory = string.Empty;
-        if (pending.Length > 0 && SettingsIcons.IsCategoryVisible(pending))
+        if (pending.Length > 0)
             SettingsCategory = pending;
-        if (!SettingsIcons.IsCategoryVisible(SettingsCategory))
-            SettingsCategory = "general";
         SettingsStore.Platform = Platform;
         SettingsBridge.CloseSettingsWindow = () => HostWindow?.Close();
         if (Root is not null)
@@ -316,7 +314,7 @@
     static SettingCategory? FindCategory(string id)
     {
         foreach (var c in SettingsIcons.Categories)
-            if (SettingsIcons.IsCategoryVisible(c.Id) && c.Id == id) return c;
+            if (c.Id == id) return c;
         return null;
     }
 
@@ -324,7 +322,7 @@
     {
         var list = new List<SettingSearchEntry>(results.Count);
         foreach (var e in results)
-            if (SettingsIcons.IsCategoryVisible(e.CategoryId)) list.Add(e);
+            list.Add(e);
         return list;
     }
 
@@ -334,7 +332,7 @@
         foreach (var hit in results) matched.Add(hit.CategoryId);
         var list = new List<SettingCategory>();
         foreach (var c in SettingsIcons.Categories)
-            if (SettingsIcons.IsCategoryVisible(c.Id) && matched.Contains(c.Id)) list.Add(c);
+            if (matched.Contains(c.Id)) list.Add(c);
         return list;
     }
 
@@ -390,7 +388,7 @@
         ? "awaex-settings-nav-row-active " + NavRowBase + " bg-overlay/22 text-foreground"
         : NavRowBase;
 
-    bool IsCategory(string id) => SettingsIcons.IsCategoryVisible(id) && SettingsCategory == id;
+    bool IsCategory(string id) => SettingsCategory == id;
 
     void SelectCategory(string id)
     {
@@ -510,7 +508,7 @@
     {
         var visible = new List<string>();
         foreach (var c in SettingsIcons.Categories)
-            if (SettingsIcons.IsCategoryVisible(c.Id)) visible.Add(c.Id);
+            visible.Add(c.Id);
         if (visible.Count == 0) return "general";
         int index = visible.IndexOf(Reactive.Untrack(() => SettingsCategory));
         if (index < 0) return step < 0 ? visible[0] : visible[visible.Count - 1];

@@ -1,242 +1,164 @@
 @namespace awaex.Views.Settings.Pages
 
 <div class="flex flex-col gap-6">
-    @if (SettingsVisibility.IsVisible("terminal.typography"))
-    {
-        <SettingsSection Title="@T("Typography")">
-            @if (SettingsVisibility.IsVisible("terminal.typography.terminal_font_family"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.typography.terminal_font_family")" data-setting-id="terminal.typography.terminal_font_family">
-                    <Select Value="@PresetFont" ValueChanged="OnPresetFontChanged">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("monospace (default)")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            @foreach (var font in FontOptions)
-                            {
-                                <SelectItem @key="font" Value="@font">@(font == DefaultFontValue ? "monospace (default)" : font)</SelectItem>
-                            }
-                            <SelectItem Value="__custom__">@T("Custom font…")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    @if (CustomFontSelected)
+    <SettingsSection Title="@T("Typography")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.typography.terminal_font_family")" data-setting-id="terminal.typography.terminal_font_family">
+            <Select Value="@PresetFont" ValueChanged="OnPresetFontChanged">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("monospace (default)")" />
+                </SelectTrigger>
+                <SelectContent>
+                    @foreach (var font in FontOptions)
                     {
-                        <Input Value="@CustomFont" ValueChanged="OnCustomFontChanged" Placeholder="@T("Custom font family…")" Class="w-47.5 awaex-set-select" />
+                        <SelectItem @key="font" Value="@font">@(font == DefaultFontValue ? "monospace (default)" : font)</SelectItem>
                     }
-                </SettingsRow>
-            }
-            @if (FontHint.Length != 0)
+                    <SelectItem Value="__custom__">@T("Custom font…")</SelectItem>
+                </SelectContent>
+            </Select>
+            @if (CustomFontSelected)
             {
-                <SettingsHint>@FontHint</SettingsHint>
+                <Input Value="@CustomFont" ValueChanged="OnCustomFontChanged" Placeholder="@T("Custom font family…")" Class="w-47.5 awaex-set-select" />
             }
-            @if (SettingsVisibility.IsVisible("terminal.typography.show_all_fonts"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.typography.show_all_fonts")" data-setting-id="terminal.typography.show_all_fonts">
-                    <Switch Checked="@ShowAllFonts" CheckedChanged="SetShowAllFonts" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.typography.font_style"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.typography.font_style")" data-setting-id="terminal.typography.font_style">
-                    <Select Value="@FontStyle" ValueChanged="SetFontStyle">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("ExtraBold")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Regular">@T("Regular")</SelectItem>
-                            <SelectItem Value="Bold">@T("Bold")</SelectItem>
-                            <SelectItem Value="ExtraBold">@T("ExtraBold")</SelectItem>
-                            <SelectItem Value="Italic">@T("Italic")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.typography.font_size"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.typography.font_size")" data-setting-id="terminal.typography.font_size">
-                    <Kbd>@FontSizePx.ToString("0")</Kbd>
-                    <SettingsStepper UpId="font-size-step-up" DownId="font-size-step-down" UpLabel="Increase font size" DownLabel="Decrease font size"
-                                     Value="@FontSizePx.ToString("0")" Min="@AppPreferences.MinFontSizePx.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" Max="@AppPreferences.MaxFontSizePx.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" Step="1"
-                                     OnStepUp="StepFontSizeUp" OnStepDown="StepFontSizeDown" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.typography.font_weight"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.typography.font_weight")" data-setting-id="terminal.typography.font_weight">
-                    <SettingsValue Value="@FontWeight.ToString("0")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="100" Max="900" Step="100" data-step="100" Value="@FontWeight" ValueChanged="SetFontWeight" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.typography.line_height"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.typography.line_height")" data-setting-id="terminal.typography.line_height">
-                    <SettingsValue Value="@LineHeight.ToString("0.00")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="1.0" Max="1.6" Step="0.05" data-step="0.05" Value="@LineHeight" ValueChanged="OnLineHeightChanged" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.typography.render_bold_and_italic"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.typography.render_bold_and_italic")" data-setting-id="terminal.typography.render_bold_and_italic">
-                    <Select Value="@RenderBoldItalic" ValueChanged="SetRenderBoldItalic">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Both")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Both">@T("Both")</SelectItem>
-                            <SelectItem Value="Bold Only">@T("Bold Only")</SelectItem>
-                            <SelectItem Value="Italic Only">@T("Italic Only")</SelectItem>
-                            <SelectItem Value="Neither">@T("Neither")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.typography.force_bold_and_italic_styles"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.typography.force_bold_and_italic_styles")" data-setting-id="terminal.typography.force_bold_and_italic_styles">
-                    <Switch Checked="@ForceBoldItalicStyles" CheckedChanged="SetForceBoldItalicStyles" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.colors"))
-    {
-        <SettingsSection Title="@T("Colors")">
-            @if (SettingsVisibility.IsVisible("terminal.colors.bold_text_uses_bright_colors"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.colors.bold_text_uses_bright_colors")" data-setting-id="terminal.colors.bold_text_uses_bright_colors">
-                    <Select Value="@BoldBrightColors" ValueChanged="SetBoldBrightColors">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Off")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Off">@T("Off")</SelectItem>
-                            <SelectItem Value="On">@T("On")</SelectItem>
-                            <SelectItem Value="Auto">@T("Auto")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.cursor"))
-    {
-        <SettingsSection Title="@T("Cursor")">
-            @if (SettingsVisibility.IsVisible("terminal.cursor.cursor_style"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.cursor_style")" data-setting-id="terminal.cursor.cursor_style">
-                    <Select Value="@CursorStyle" ValueChanged="SetCursorStyle">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Block Cursor")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Block">@T("Block Cursor")</SelectItem>
-                            <SelectItem Value="Beam">@T("Beam")</SelectItem>
-                            <SelectItem Value="Underline">@T("Underline")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.cursor.force_style"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.force_style")" data-setting-id="terminal.cursor.force_style">
-                    <Switch Checked="@ForceCursorStyle" CheckedChanged="SetForceCursorStyle" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.cursor.blink_cursor"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.blink_cursor")" data-setting-id="terminal.cursor.blink_cursor">
-                    <Switch Checked="@BlinkCursor" CheckedChanged="SetBlinkCursor" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.cursor.blink_speed"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.blink_speed")" data-setting-id="terminal.cursor.blink_speed">
-                    <Select Value="@BlinkSpeed" ValueChanged="SetBlinkSpeed">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("System")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="System">@T("System")</SelectItem>
-                            <SelectItem Value="Fast">@T("Fast")</SelectItem>
-                            <SelectItem Value="Slow">@T("Slow")</SelectItem>
-                            <SelectItem Value="Off">@T("Off")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.cursor.blink_interval"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.blink_interval")" data-setting-id="terminal.cursor.blink_interval">
-                    <SettingsValue Value="@BlinkInterval.ToString("0")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="100" Max="2000" Step="50" data-step="50" Value="@BlinkInterval" ValueChanged="SetBlinkInterval" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.cursor.adjust_thickness"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.adjust_thickness")" data-setting-id="terminal.cursor.adjust_thickness">
-                    <SettingsValue Value="@CursorThickness.ToString("0.00")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0.5" Max="4" Step="0.05" data-step="0.05" Value="@CursorThickness" ValueChanged="SetCursorThickness" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.cursor.rounded_corners"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.rounded_corners")" data-setting-id="terminal.cursor.rounded_corners">
-                    <Switch Checked="@RoundedCorners" CheckedChanged="SetRoundedCorners" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.cursor.cursor_shader"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.cursor_shader")" data-setting-id="terminal.cursor.cursor_shader">
-                    <Select Value="@CursorShader" ValueChanged="SetCursorShader">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Off")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Off">@T("Off")</SelectItem>
-                            <SelectItem Value="Glow">@T("Glow")</SelectItem>
-                            <SelectItem Value="Blur">@T("Blur")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.cursor.hide_mouse_while_typing"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.hide_mouse_while_typing")" data-setting-id="terminal.cursor.hide_mouse_while_typing">
-                    <Switch Checked="@HideMouseWhileTyping" CheckedChanged="SetHideMouseWhileTyping" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.scrolling"))
-    {
-        <SettingsSection Title="@T("Scrolling")">
-            @if (SettingsVisibility.IsVisible("terminal.scrolling.smooth_scrolling"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.scrolling.smooth_scrolling")" data-setting-id="terminal.scrolling.smooth_scrolling">
-                    <Switch Checked="@SmoothScrolling" CheckedChanged="SetSmoothScrolling" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.scrolling.scroll_speed_multiplier"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.scrolling.scroll_speed_multiplier")" data-setting-id="terminal.scrolling.scroll_speed_multiplier">
-                    <SettingsValue Value="@ScrollSpeedMultiplier.ToString("0.0")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0.1" Max="5" Step="0.1" data-step="0.1" Value="@ScrollSpeedMultiplier" ValueChanged="SetScrollSpeedMultiplier" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.scrolling.scroll_with_wheel_click"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.scrolling.scroll_with_wheel_click")" data-setting-id="terminal.scrolling.scroll_with_wheel_click">
-                    <Switch Checked="@ScrollWithWheelClick" CheckedChanged="SetScrollWithWheelClick" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.scrolling.ctrl_scroll_changes_font_size"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.scrolling.ctrl_scroll_changes_font_size")" data-setting-id="terminal.scrolling.ctrl_scroll_changes_font_size">
-                    <Switch Checked="@CtrlScrollFontSize" CheckedChanged="SetCtrlScrollFontSize" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+        </SettingsRow>
+        @if (FontHint.Length != 0)
+        {
+            <SettingsHint>@FontHint</SettingsHint>
+        }
+        <SettingsRow Label="@SettingsLabels.Label("terminal.typography.show_all_fonts")" data-setting-id="terminal.typography.show_all_fonts">
+            <Switch Checked="@ShowAllFonts" CheckedChanged="SetShowAllFonts" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.typography.font_style")" data-setting-id="terminal.typography.font_style">
+            <Select Value="@FontStyle" ValueChanged="SetFontStyle">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("ExtraBold")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Regular">@T("Regular")</SelectItem>
+                    <SelectItem Value="Bold">@T("Bold")</SelectItem>
+                    <SelectItem Value="ExtraBold">@T("ExtraBold")</SelectItem>
+                    <SelectItem Value="Italic">@T("Italic")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.typography.font_size")" data-setting-id="terminal.typography.font_size">
+            <Kbd>@FontSizePx.ToString("0")</Kbd>
+            <SettingsStepper UpId="font-size-step-up" DownId="font-size-step-down" UpLabel="Increase font size" DownLabel="Decrease font size"
+                             Value="@FontSizePx.ToString("0")" Min="@AppPreferences.MinFontSizePx.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" Max="@AppPreferences.MaxFontSizePx.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" Step="1"
+                             OnStepUp="StepFontSizeUp" OnStepDown="StepFontSizeDown" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.typography.font_weight")" data-setting-id="terminal.typography.font_weight">
+            <SettingsValue Value="@FontWeight.ToString("0")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="100" Max="900" Step="100" data-step="100" Value="@FontWeight" ValueChanged="SetFontWeight" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.typography.line_height")" data-setting-id="terminal.typography.line_height">
+            <SettingsValue Value="@LineHeight.ToString("0.00")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="1.0" Max="1.6" Step="0.05" data-step="0.05" Value="@LineHeight" ValueChanged="OnLineHeightChanged" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.typography.render_bold_and_italic")" data-setting-id="terminal.typography.render_bold_and_italic">
+            <Select Value="@RenderBoldItalic" ValueChanged="SetRenderBoldItalic">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Both")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Both">@T("Both")</SelectItem>
+                    <SelectItem Value="Bold Only">@T("Bold Only")</SelectItem>
+                    <SelectItem Value="Italic Only">@T("Italic Only")</SelectItem>
+                    <SelectItem Value="Neither">@T("Neither")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.typography.force_bold_and_italic_styles")" data-setting-id="terminal.typography.force_bold_and_italic_styles">
+            <Switch Checked="@ForceBoldItalicStyles" CheckedChanged="SetForceBoldItalicStyles" />
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Colors")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.colors.bold_text_uses_bright_colors")" data-setting-id="terminal.colors.bold_text_uses_bright_colors">
+            <Select Value="@BoldBrightColors" ValueChanged="SetBoldBrightColors">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Off")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Off">@T("Off")</SelectItem>
+                    <SelectItem Value="On">@T("On")</SelectItem>
+                    <SelectItem Value="Auto">@T("Auto")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Cursor")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.cursor_style")" data-setting-id="terminal.cursor.cursor_style">
+            <Select Value="@CursorStyle" ValueChanged="SetCursorStyle">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Block Cursor")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Block">@T("Block Cursor")</SelectItem>
+                    <SelectItem Value="Beam">@T("Beam")</SelectItem>
+                    <SelectItem Value="Underline">@T("Underline")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.force_style")" data-setting-id="terminal.cursor.force_style">
+            <Switch Checked="@ForceCursorStyle" CheckedChanged="SetForceCursorStyle" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.blink_cursor")" data-setting-id="terminal.cursor.blink_cursor">
+            <Switch Checked="@BlinkCursor" CheckedChanged="SetBlinkCursor" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.blink_speed")" data-setting-id="terminal.cursor.blink_speed">
+            <Select Value="@BlinkSpeed" ValueChanged="SetBlinkSpeed">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("System")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="System">@T("System")</SelectItem>
+                    <SelectItem Value="Fast">@T("Fast")</SelectItem>
+                    <SelectItem Value="Slow">@T("Slow")</SelectItem>
+                    <SelectItem Value="Off">@T("Off")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.blink_interval")" data-setting-id="terminal.cursor.blink_interval">
+            <SettingsValue Value="@BlinkInterval.ToString("0")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="100" Max="2000" Step="50" data-step="50" Value="@BlinkInterval" ValueChanged="SetBlinkInterval" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.adjust_thickness")" data-setting-id="terminal.cursor.adjust_thickness">
+            <SettingsValue Value="@CursorThickness.ToString("0.00")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0.5" Max="4" Step="0.05" data-step="0.05" Value="@CursorThickness" ValueChanged="SetCursorThickness" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.rounded_corners")" data-setting-id="terminal.cursor.rounded_corners">
+            <Switch Checked="@RoundedCorners" CheckedChanged="SetRoundedCorners" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.cursor_shader")" data-setting-id="terminal.cursor.cursor_shader">
+            <Select Value="@CursorShader" ValueChanged="SetCursorShader">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Off")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Off">@T("Off")</SelectItem>
+                    <SelectItem Value="Glow">@T("Glow")</SelectItem>
+                    <SelectItem Value="Blur">@T("Blur")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.cursor.hide_mouse_while_typing")" data-setting-id="terminal.cursor.hide_mouse_while_typing">
+            <Switch Checked="@HideMouseWhileTyping" CheckedChanged="SetHideMouseWhileTyping" />
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Scrolling")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.scrolling.smooth_scrolling")" data-setting-id="terminal.scrolling.smooth_scrolling">
+            <Switch Checked="@SmoothScrolling" CheckedChanged="SetSmoothScrolling" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.scrolling.scroll_speed_multiplier")" data-setting-id="terminal.scrolling.scroll_speed_multiplier">
+            <SettingsValue Value="@ScrollSpeedMultiplier.ToString("0.0")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0.1" Max="5" Step="0.1" data-step="0.1" Value="@ScrollSpeedMultiplier" ValueChanged="SetScrollSpeedMultiplier" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.scrolling.scroll_with_wheel_click")" data-setting-id="terminal.scrolling.scroll_with_wheel_click">
+            <Switch Checked="@ScrollWithWheelClick" CheckedChanged="SetScrollWithWheelClick" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.scrolling.ctrl_scroll_changes_font_size")" data-setting-id="terminal.scrolling.ctrl_scroll_changes_font_size">
+            <Switch Checked="@CtrlScrollFontSize" CheckedChanged="SetCtrlScrollFontSize" />
+        </SettingsRow>
+    </SettingsSection>
 </div>
 
 @code {

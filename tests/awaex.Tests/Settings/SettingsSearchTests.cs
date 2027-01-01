@@ -20,19 +20,10 @@ public sealed class SettingsSearchTests
 	public void Catalog_covers_every_settings_category_and_commands()
 	{
 		Assert.True(SettingsSearchCatalog.Entries.Count >= 150);
-		foreach (var category in SettingsIcons.Categories)
-			if (SettingsVisibility.IsVisible(category.Id))
-				Assert.Contains(SettingsSearchCatalog.Entries, e => e.CategoryId == category.Id);
+		var missing = SettingsIcons.Categories.Select(c => c.Id)
+			.Where(id => !SettingsSearchCatalog.Entries.Any(e => e.CategoryId == id)).ToList();
+		Assert.True(missing.Count == 0, "missing categories: " + string.Join(",", missing));
 		Assert.Contains(SettingsSearchCatalog.Entries, e => e.CategoryId == "shortcuts" && e.Id.StartsWith("shortcuts.commands."));
-	}
-
-	[Fact]
-	public void Hidden_plugins_category_is_excluded_from_nav_and_search()
-	{
-		Assert.False(SettingsIcons.IsCategoryVisible("plugins"));
-		Assert.DoesNotContain(SettingsIcons.Categories, c => c.Id == "plugins" && SettingsIcons.IsCategoryVisible(c.Id));
-		Assert.DoesNotContain(SettingsSearchCatalog.Search("plugins"), e => e.CategoryId == "plugins");
-		Assert.DoesNotContain(SettingsSearchCatalog.Search("init.lua"), e => e.CategoryId == "plugins");
 	}
 
 	[Fact]
@@ -121,8 +112,7 @@ public sealed class SettingsSearchTests
 			BindingFlags.Instance | BindingFlags.NonPublic);
 		Assert.NotNull(open);
 
-		foreach (var entry in SettingsSearchCatalog.Entries.Where(e =>
-			SettingsVisibility.IsVisible(e.Id) && SettingsIcons.IsCategoryVisible(e.CategoryId)))
+		foreach (var entry in SettingsSearchCatalog.Entries)
 		{
 			open!.Invoke(page, new object[] { entry });
 			root.RunFrame();

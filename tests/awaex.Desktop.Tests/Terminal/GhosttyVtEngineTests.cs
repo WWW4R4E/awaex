@@ -6,6 +6,7 @@ using Awaex;
 using Awaex.Desktop.Terminal;
 using Ghostty.Vt;
 using Ghostty.Vt.Raw;
+using awaex.Settings.Catalogs;
 using Xunit;
 using GhosttyTerminal = Ghostty.Vt.Terminal;
 
@@ -154,6 +155,46 @@ public sealed class GhosttyVtEngineTests
 		var y = frame.Rows[0][1];
 		Assert.Equal("Y", y.Grapheme);
 		Assert.NotEqual((byte)1, y.FgR);
+	}
+
+	[Fact]
+	public void ApplyTheme_ChangesAnsiPaletteColorsInCapturedFrame()
+	{
+		using var engine = new GhosttyVtEngine(20, 4);
+		engine.WriteVt(Utf8("\x1b[31mR"));
+		var ansi = new[]
+		{
+			"#101010", "#A020F0", "#20A020", "#A0A020", "#2020A0", "#A020A0", "#20A0A0", "#E0E0E0",
+			"#404040", "#C040FF", "#40C040", "#C0C040", "#4040C0", "#C040C0", "#40C0C0", "#FFFFFF",
+		};
+		engine.ApplyTheme(new Theme("probe", "Probe", true, ansi,
+			"#101010", "#E0E0E0", "#E0E0E0", "#101010", "#303030", "#E0E0E0"));
+
+		var cell = engine.CaptureFrame().Rows[0][0];
+		Assert.Equal((byte)0xA0, cell.FgR);
+		Assert.Equal((byte)0x20, cell.FgG);
+		Assert.Equal((byte)0xF0, cell.FgB);
+	}
+
+	// OSC 4 的逐索引覆盖优先于 SetColorPalette；ApplyTheme 必须先发 OSC 104 清覆盖，
+	// 否则快照重放/shell 写过的覆盖会让主题 16 色失效（只有背景/前景/光标跟随主题）。
+	[Fact]
+	public void ApplyTheme_OverridesStaleOsc4PaletteEntries()
+	{
+		using var engine = new GhosttyVtEngine(20, 4);
+		engine.WriteVt(Utf8("\x1b]4;1;#112233\x07\x1b[31mR"));
+		var ansi = new[]
+		{
+			"#101010", "#A020F0", "#20A020", "#A0A020", "#2020A0", "#A020A0", "#20A0A0", "#E0E0E0",
+			"#404040", "#C040FF", "#40C040", "#C0C040", "#4040C0", "#C040C0", "#40C0C0", "#FFFFFF",
+		};
+		engine.ApplyTheme(new Theme("probe", "Probe", true, ansi,
+			"#101010", "#E0E0E0", "#E0E0E0", "#101010", "#303030", "#E0E0E0"));
+
+		var cell = engine.CaptureFrame().Rows[0][0];
+		Assert.Equal((byte)0xA0, cell.FgR);
+		Assert.Equal((byte)0x20, cell.FgG);
+		Assert.Equal((byte)0xF0, cell.FgB);
 	}
 
 	[Fact]

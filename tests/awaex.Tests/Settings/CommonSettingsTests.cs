@@ -13,12 +13,10 @@ public sealed class CommonSettingsTests
 		var root = new UIRoot();
 		var el = root.RootElement;
 		var originalScale = SettingsStore.GetDouble("interface.ui_scale_factor");
-		var originalBoomer = SettingsStore.GetBool("interface.boomer_mode");
 		var originalHighlight = SettingsStore.GetString("interface.highlight_color");
 		var originalBlockStyle = SettingsStore.GetString("interface.block_style");
 		try
 		{
-			SettingsStore.SetBool("interface.boomer_mode", false);
 			SettingsStore.SetDouble("interface.ui_scale_factor", 1.25);
 			SettingsStore.SetString("interface.highlight_color", "Blue");
 			SettingsStore.SetString("interface.block_style", "Roomy");
@@ -34,7 +32,6 @@ public sealed class CommonSettingsTests
 		finally
 		{
 			SettingsStore.SetDouble("interface.ui_scale_factor", originalScale);
-			SettingsStore.SetBool("interface.boomer_mode", originalBoomer);
 			SettingsStore.SetString("interface.highlight_color", originalHighlight);
 			SettingsStore.SetString("interface.block_style", originalBlockStyle);
 			CommonSettings.Unregister(root);
@@ -99,9 +96,6 @@ public sealed class CommonSettingsTests
 		var originalBackground = SettingsStore.GetString("terminal.selection_background");
 		var originalIconFallbackFont = SettingsStore.GetString("terminal.icon_fallback_font");
 		var originalPreferGeneratedTitles = SettingsStore.GetBool("terminal.prefer_generated_titles");
-		var originalUseClearType = SettingsStore.GetBool("terminal.use_cleartype");
-		var originalClearTypeGamma = SettingsStore.GetDouble("terminal.cleartype_gamma");
-		var originalClearTypeContrast = SettingsStore.GetDouble("terminal.cleartype_contrast");
 		var originalBoldBrightColors = SettingsStore.GetString("terminal.bold_text_bright_colors");
 		var originalForceCursorStyle = SettingsStore.GetBool("terminal.cursor_force_style");
 		var originalHideMouseWhileTyping = SettingsStore.GetBool("terminal.hide_mouse_while_typing");
@@ -113,9 +107,6 @@ public sealed class CommonSettingsTests
 			SettingsStore.SetString("terminal.selection_background", "Theme");
 			SettingsStore.SetString("terminal.icon_fallback_font", "Noto Color Emoji");
 			SettingsStore.SetBool("terminal.prefer_generated_titles", true);
-			SettingsStore.SetBool("terminal.use_cleartype", true);
-			SettingsStore.SetDouble("terminal.cleartype_gamma", 2.1);
-			SettingsStore.SetDouble("terminal.cleartype_contrast", 0.75);
 			SettingsStore.SetString("terminal.bold_text_bright_colors", "Auto");
 			SettingsStore.SetBool("terminal.cursor_force_style", true);
 			SettingsStore.SetBool("terminal.hide_mouse_while_typing", false);
@@ -130,9 +121,6 @@ public sealed class CommonSettingsTests
 			Assert.Equal("Theme", options.SelectionBackground);
 			Assert.True(options.PreferGeneratedTitles);
 			Assert.Equal("Noto Color Emoji", options.IconFallbackFont);
-			Assert.True(options.UseClearType);
-			Assert.Equal(2.1, options.ClearTypeGamma);
-			Assert.Equal(0.75, options.ClearTypeContrast);
 			Assert.Equal("Auto", options.BoldTextBrightColors);
 			Assert.True(options.ForceCursorStyle);
 			Assert.False(options.HideMouseWhileTyping);
@@ -145,9 +133,6 @@ public sealed class CommonSettingsTests
 			SettingsStore.SetString("terminal.selection_background", originalBackground);
 			SettingsStore.SetString("terminal.icon_fallback_font", originalIconFallbackFont);
 			SettingsStore.SetBool("terminal.prefer_generated_titles", originalPreferGeneratedTitles);
-			SettingsStore.SetBool("terminal.use_cleartype", originalUseClearType);
-			SettingsStore.SetDouble("terminal.cleartype_gamma", originalClearTypeGamma);
-			SettingsStore.SetDouble("terminal.cleartype_contrast", originalClearTypeContrast);
 			SettingsStore.SetString("terminal.bold_text_bright_colors", originalBoldBrightColors);
 			SettingsStore.SetBool("terminal.cursor_force_style", originalForceCursorStyle);
 			SettingsStore.SetBool("terminal.hide_mouse_while_typing", originalHideMouseWhileTyping);

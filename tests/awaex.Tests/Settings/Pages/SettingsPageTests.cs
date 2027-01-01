@@ -16,11 +16,8 @@ using awaex.Views.Settings.Pages;
 
 namespace awaex.Tests;
 
-public sealed class SettingsPageTests : IDisposable
+public sealed class SettingsPageTests
 {
-	// Component layout tests render every section/row, ignoring the built-in hidden manifest.
-	public SettingsPageTests() => SettingsVisibility.Load("""{ "hidden": {} }""");
-	public void Dispose() => SettingsVisibility.LoadEmbedded();
 
 	static Element? Find(Element element, Func<Element, bool> predicate)
 	{
@@ -170,13 +167,6 @@ public sealed class SettingsPageTests : IDisposable
 		{
 			LanguageService.SetLanguage(savedLanguage);
 		}
-
-		SettingsVisibility.Load("""{ "hidden": { "terminal.selection-colors": "test" } }""");
-		var hidden = new UIRoot();
-		hidden.Mount(new TerminalBehaviorSettings());
-		hidden.RunFrame();
-		Assert.DoesNotContain("Selection Colors", hidden.RootElement.TextContent);
-		Assert.DoesNotContain("Selection Foreground", hidden.RootElement.TextContent);
 	}
 
 	[Fact]
@@ -206,15 +196,13 @@ public sealed class SettingsPageTests : IDisposable
 		Assert.True(Index("themes") < Index("terminal"));
 		Assert.True(Index("terminal") < Index("shells"));
 		Assert.True(Index("shells") < Index("shortcuts"));
-		Assert.True(Index("shortcuts") < Index("integrations"));
-		Assert.True(Index("integrations") < Index("notifications"));
+		Assert.True(Index("shortcuts") < Index("notifications"));
 		Assert.True(Index("notifications") < Index("developer"));
 	}
 
 	[Fact]
 	public void General_shows_current_version_once_without_installed_version_duplicate()
 	{
-		SettingsVisibility.LoadEmbedded();
 		var root = new UIRoot();
 		root.Mount(new GeneralSettings());
 		root.RunFrame();
@@ -228,7 +216,6 @@ public sealed class SettingsPageTests : IDisposable
 	[Fact]
 	public void Remote_hosts_defaults_to_this_computer_and_add_button()
 	{
-		SettingsVisibility.LoadEmbedded();
 		var root = new UIRoot();
 		root.Mount(new RemoteHostsSettings());
 		root.RunFrame();
@@ -237,32 +224,12 @@ public sealed class SettingsPageTests : IDisposable
 		Assert.Contains("This Computer", text);
 		Assert.Contains("Connected", text);
 		Assert.Contains("Add Remote Host…", text);
-		Assert.DoesNotContain("No hosts", text);
+		Assert.Contains("No hosts", text);
 	}
 
 	[Fact]
 	public void Default_manifest_shows_updates_and_general_app_client_info()
 	{
-		SettingsVisibility.LoadEmbedded();
-		foreach (var id in new[]
-		{
-			"general.updates", "general.updates.check_for_updates",
-			"general.installation.check_for_updates_button", "app-menu.check_for_updates",
-			"general.app", "general.app.show_tray_icon",
-			"general.client-info", "general.client-info.remote_control",
-			"interface.quick-terminal",
-		})
-			Assert.True(SettingsVisibility.IsVisible(id), id);
-		foreach (var id in new[]
-		{
-			"terminal.selection.use_compose_input_on_unsafe_paste",
-			"terminal.uploads.files_to_upload_at_once",
-			"terminal.compose-input.send_with",
-			"terminal.compose-input.use_terminal_font",
-			"themes.light-mode.open", "themes.dark-mode-active.add",
-		})
-			Assert.True(SettingsVisibility.IsVisible(id), id);
-
 		var general = new UIRoot();
 		general.Mount(new GeneralSettings());
 		general.RunFrame();

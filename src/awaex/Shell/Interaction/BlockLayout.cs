@@ -136,6 +136,9 @@ public static class BlockLayout
   // 浮动层标题条高度，终端网格从标题条下方开始。
   public const double LayerHeaderHeight = 22.0;
 
+  // 滚动条独占的右侧轨道宽度；文本网格不进入这条区域，避免与终端内容重叠。
+  public const double ScrollbarGutter = 10.0;
+
   public static BlockCanvasViewport ComputeCanvasViewport(
     BlockRect block, bool isLayer, string blockStyle, double paddingX, double paddingY)
   {
@@ -151,7 +154,7 @@ public static class BlockLayout
     return new BlockCanvasViewport(
       block.X + paddingX,
       block.Y + headerHeight + paddingY,
-      Math.Max(0, block.W - paddingX * 2),
+      Math.Max(0, block.W - paddingX * 2 - ScrollbarGutter),
       Math.Max(0, block.H - headerHeight - paddingY * 2));
   }
 

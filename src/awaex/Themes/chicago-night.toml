@@ -1,0 +1,23 @@
+# name: Chicago Night
+palette = 0=#1E2A24
+palette = 1=#C60C30
+palette = 2=#009B3A
+palette = 3=#F9E300
+palette = 4=#522398
+palette = 5=#E27EA6
+palette = 6=#00A1DE
+palette = 7=#A7B8AF
+palette = 8=#5F7368
+palette = 9=#F9461C
+palette = 10=#009B3A
+palette = 11=#F9E300
+palette = 12=#522398
+palette = 13=#E27EA6
+palette = 14=#00A1DE
+palette = 15=#DBE3DE
+background = #1E2A24
+foreground = #A7B8AF
+cursor-color = #A7B8AF
+cursor-text = #1E2A24
+selection-background = #364C40
+selection-foreground = #A7B8AF

@@ -1,140 +1,95 @@
 @namespace awaex.Views.Settings.Pages
 
 <div class="flex flex-col gap-6">
-    @if (SettingsVisibility.IsVisible("general.installation"))
-    {
-        <SettingsSection Title="@T("Installation")">
-            @if (SettingsVisibility.IsVisible("general.installation.status"))
+    <SettingsSection Title="@T("Installation")">
+        <SettingsRow Label="@SettingsLabels.Label("general.installation.status")" data-setting-id="general.installation.status">
+            <SettingsValue Value="@InstallationStatus" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("general.installation.location")" data-setting-id="general.installation.location">
+            <SettingsValue Value="@Location" Class="font-mono" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("general.installation.current_version")" data-setting-id="general.installation.current_version">
+            <SettingsValue Value="@AppVersion.Current" />
+        </SettingsRow>
+        @if (ServerCatalog.IsManagedRuntime)
+        {
+            <SettingsRow Label="@SettingsLabels.Label("general.installation.rex_server_version")" data-setting-id="general.installation.rex_server_version">
+                <SettingsValue Value="@RexVersionText" />
+            </SettingsRow>
+        }
+        <SettingsRow Label="@SettingsLabels.Label("general.installation.start_rex_at_login")" data-setting-id="general.installation.start_rex_at_login">
+            <Switch Checked="@StartAtLogin" CheckedChanged="SetStartAtLogin" />
+        </SettingsRow>
+        <Footer>
+            @if (StartAtLoginHint.Length != 0)
             {
-                <SettingsRow Label="@SettingsLabels.Label("general.installation.status")" data-setting-id="general.installation.status">
-                    <SettingsValue Value="@InstallationStatus" />
-                </SettingsRow>
+                <SettingsHint>@StartAtLoginHint</SettingsHint>
             }
-            @if (SettingsVisibility.IsVisible("general.installation.location"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.installation.location")" data-setting-id="general.installation.location">
-                    <SettingsValue Value="@Location" Class="font-mono" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("general.installation.current_version"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.installation.current_version")" data-setting-id="general.installation.current_version">
-                    <SettingsValue Value="@AppVersion.Current" />
-                </SettingsRow>
-            }
-            @if (ServerCatalog.IsManagedRuntime)
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.installation.rex_server_version")" data-setting-id="general.installation.rex_server_version">
-                    <SettingsValue Value="@RexVersionText" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("general.installation.start_rex_at_login"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.installation.start_rex_at_login")" data-setting-id="general.installation.start_rex_at_login">
-                    <Switch Checked="@StartAtLogin" CheckedChanged="SetStartAtLogin" />
-                </SettingsRow>
-            }
-            <Footer>
-                @if (StartAtLoginHint.Length != 0)
+        </Footer>
+    </SettingsSection>
+    <SettingsSection Title="@T("Updates")">
+        <SettingsRow Label="@SettingsLabels.Label("general.updates.check_for_updates")" data-setting-id="general.updates.check_for_updates">
+            <Select Value="@CheckForUpdates" ValueChanged="SetCheckForUpdates">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Every Week")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Every Week">@T("Every Week")</SelectItem>
+                    <SelectItem Value="Every Day">@T("Every Day")</SelectItem>
+                    <SelectItem Value="Never">@T("Never")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("general.updates.download_new_updates_when_available")" data-setting-id="general.updates.download_new_updates_when_available">
+            <Switch Checked="@DownloadUpdates" CheckedChanged="SetDownloadUpdates" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("general.updates.automatically_install_updates")" data-setting-id="general.updates.automatically_install_updates">
+            <Switch Checked="@AutoInstallUpdates" CheckedChanged="SetAutoInstallUpdates" />
+        </SettingsRow>
+        <Footer>
+            <SettingsActions>
+                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCheckUpdates">@T("Check for Updates…")</Button>
+                @if (UpdateAvailable)
                 {
-                    <SettingsHint>@StartAtLoginHint</SettingsHint>
+                    <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="OnDownloadUpdate">@T("Download Update…")</Button>
                 }
-            </Footer>
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("general.updates"))
-    {
-        <SettingsSection Title="@T("Updates")">
-            @if (SettingsVisibility.IsVisible("general.updates.check_for_updates"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.updates.check_for_updates")" data-setting-id="general.updates.check_for_updates">
-                    <Select Value="@CheckForUpdates" ValueChanged="SetCheckForUpdates">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Every Week")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Every Week">@T("Every Week")</SelectItem>
-                            <SelectItem Value="Every Day">@T("Every Day")</SelectItem>
-                            <SelectItem Value="Never">@T("Never")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("general.updates.download_new_updates_when_available"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.updates.download_new_updates_when_available")" data-setting-id="general.updates.download_new_updates_when_available">
-                    <Switch Checked="@DownloadUpdates" CheckedChanged="SetDownloadUpdates" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("general.updates.automatically_install_updates"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.updates.automatically_install_updates")" data-setting-id="general.updates.automatically_install_updates">
-                    <Switch Checked="@AutoInstallUpdates" CheckedChanged="SetAutoInstallUpdates" />
-                </SettingsRow>
-            }
-            <Footer>
-                <SettingsActions>
-                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="OnCheckUpdates">@T("Check for Updates…")</Button>
-                    @if (UpdateAvailable)
-                    {
-                        <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="OnDownloadUpdate">@T("Download Update…")</Button>
-                    }
-                    @if (RexUpdateAvailable)
-                    {
-                        <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="OnDownloadRexUpdate">@T("Download Rex Server…")</Button>
-                    }
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="OnOpenReleases">@T("View Releases")</Button>
-                </SettingsActions>
-                @if (UpdateResult.Length > 0)
+                @if (RexUpdateAvailable)
                 {
-                    <SettingsHint>@UpdateResult</SettingsHint>
+                    <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="OnDownloadRexUpdate">@T("Download Rex Server…")</Button>
                 }
-            </Footer>
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("general.app"))
-    {
-        <SettingsSection Title="@T("App")">
-            @if (SettingsVisibility.IsVisible("general.app.show_tray_icon"))
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="OnOpenReleases">@T("View Releases")</Button>
+            </SettingsActions>
+            @if (UpdateResult.Length > 0)
             {
-                <SettingsRow Label="@SettingsLabels.Label("general.app.show_tray_icon")" data-setting-id="general.app.show_tray_icon">
-                    <Switch Checked="@ShowTrayIcon" CheckedChanged="SetShowTrayIcon" />
-                </SettingsRow>
+                <SettingsHint>@UpdateResult</SettingsHint>
             }
-            @if (SettingsVisibility.IsVisible("general.app.restore_window_position"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.app.restore_window_position")" data-setting-id="general.app.restore_window_position">
-                    <Switch Checked="@RestoreWindowPosition" CheckedChanged="SetRestoreWindowPosition" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("general.app.minimize_to_tray_on_quit"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.app.minimize_to_tray_on_quit")" data-setting-id="general.app.minimize_to_tray_on_quit">
-                    <Switch Checked="@MinimizeToTrayOnQuit" CheckedChanged="SetMinimizeToTrayOnQuit" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("general.client-info"))
-    {
-        <SettingsSection Title="@T("Client Info")">
-            @if (SettingsVisibility.IsVisible("general.client-info.remote_control"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("general.client-info.remote_control")" data-setting-id="general.client-info.remote_control">
-                    <Select Value="@OfficialTabFollow" ValueChanged="SetOfficialTabFollow">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Follow Both")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="off">@T("Follow Off")</SelectItem>
-                            <SelectItem Value="receive">@T("Receive from Rex.app")</SelectItem>
-                            <SelectItem Value="both">@T("Follow Both")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+        </Footer>
+    </SettingsSection>
+    <SettingsSection Title="@T("App")">
+        <SettingsRow Label="@SettingsLabels.Label("general.app.show_tray_icon")" data-setting-id="general.app.show_tray_icon">
+            <Switch Checked="@ShowTrayIcon" CheckedChanged="SetShowTrayIcon" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("general.app.restore_window_position")" data-setting-id="general.app.restore_window_position">
+            <Switch Checked="@RestoreWindowPosition" CheckedChanged="SetRestoreWindowPosition" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("general.app.minimize_to_tray_on_quit")" data-setting-id="general.app.minimize_to_tray_on_quit">
+            <Switch Checked="@MinimizeToTrayOnQuit" CheckedChanged="SetMinimizeToTrayOnQuit" />
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Client Info")">
+        <SettingsRow Label="@SettingsLabels.Label("general.client-info.remote_control")" data-setting-id="general.client-info.remote_control">
+            <Select Value="@OfficialTabFollow" ValueChanged="SetOfficialTabFollow">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Follow Both")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="off">@T("Follow Off")</SelectItem>
+                    <SelectItem Value="receive">@T("Receive from Rex.app")</SelectItem>
+                    <SelectItem Value="both">@T("Follow Both")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+    </SettingsSection>
 </div>
 
 @code {

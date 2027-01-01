@@ -22,7 +22,6 @@ public sealed class ToastCenterTests
 		"notifications.error",
 		"notifications.done",
 		"notifications.system",
-		"notifications.sound",
 		"notifications.terminal_bell",
 		"notifications.badge_taskbar_icon",
 		"notifications.terminal_notifications",
@@ -94,28 +93,6 @@ public sealed class ToastCenterTests
 		SettingsStore.SetBool("notifications.enabled", false);
 		Assert.False(ToastCenter.ShouldToast("working"));
 		Assert.False(ToastCenter.ShouldToast("error"));
-	}
-
-	[Fact]
-	public void ShouldPlaySystemSound_requires_enabled_sound_and_system()
-	{
-		using var scope = new SettingsScope();
-		SettingsStore.SetBool("notifications.enabled", true);
-		SettingsStore.SetBool("notifications.system", true);
-		SettingsStore.SetBool("notifications.sound", true);
-		Assert.True(ToastCenter.ShouldPlaySystemSound());
-		Assert.True(ProgramStatusCatalog.ShouldPlaySystemSound());
-
-		SettingsStore.SetBool("notifications.sound", false);
-		Assert.False(ToastCenter.ShouldPlaySystemSound());
-
-		SettingsStore.SetBool("notifications.sound", true);
-		SettingsStore.SetBool("notifications.system", false);
-		Assert.False(ToastCenter.ShouldPlaySystemSound());
-
-		SettingsStore.SetBool("notifications.system", true);
-		SettingsStore.SetBool("notifications.enabled", false);
-		Assert.False(ToastCenter.ShouldPlaySystemSound());
 	}
 
 	[Theory]
@@ -397,7 +374,6 @@ public sealed class ToastCenterTests
 	[Fact]
 	public void NotificationsSettings_embedded_visibility_shows_legacy_awaex_rows()
 	{
-		SettingsVisibility.LoadEmbedded();
 		var root = new UIRoot();
 		root.Mount(new NotificationsSettings());
 		root.RunFrame();

@@ -1,0 +1,23 @@
+# name: Catppuccin Frappe
+palette = 0=#303446
+palette = 1=#E78284
+palette = 2=#A6D189
+palette = 3=#E5C890
+palette = 4=#8CAAEE
+palette = 5=#CA9EE6
+palette = 6=#81C8BE
+palette = 7=#C6D0F5
+palette = 8=#51576D
+palette = 9=#EF9F76
+palette = 10=#A6D189
+palette = 11=#E5C890
+palette = 12=#8CAAEE
+palette = 13=#CA9EE6
+palette = 14=#81C8BE
+palette = 15=#BABBF1
+background = #303446
+foreground = #C6D0F5
+cursor-color = #C6D0F5
+cursor-text = #303446
+selection-background = #414559
+selection-foreground = #C6D0F5

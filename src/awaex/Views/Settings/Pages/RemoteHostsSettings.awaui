@@ -2,93 +2,70 @@
 @using System.ComponentModel
 
 <div class="flex flex-col gap-6">
-    @if (SettingsVisibility.IsVisible("remote-hosts.hosts"))
-    {
-        <SettingsSection Title="@T("Hosts")">
-            @if (SettingsVisibility.IsVisible("remote-hosts.hosts.this_computer"))
-            {
-                <SettingsStackedRow data-setting-id="remote-hosts.hosts.this_computer">
-                    <Leading>
+    <SettingsSection Title="@T("Hosts")">
+        <SettingsStackedRow data-setting-id="remote-hosts.hosts.this_computer">
+            <Leading>
+                <div class="flex items-center gap-2">
+                    <span class="@(ProgramStatusCatalog.DotBaseClass + " bg-status-done")"></span>
+                    <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.hosts.this_computer")</text>
+                </div>
+            </Leading>
+            <SettingsValue Value="@T("Connected")" />
+        </SettingsStackedRow>
+        @foreach (var h in Hosts)
+        {
+            <SettingsStackedRow @key="h.Id" data-setting-id="remote-hosts.hosts.host">
+                <Leading>
+                    <div class="flex min-w-0 flex-col gap-1">
                         <div class="flex items-center gap-2">
-                            <span class="@(ProgramStatusCatalog.DotBaseClass + " bg-status-done")"></span>
-                            <text class="text-sm awaex-set-label">@SettingsLabels.Label("remote-hosts.hosts.this_computer")</text>
+                            <span class="@DotClass(h)"></span>
+                            <text class="text-sm awaex-set-label">@h.Label</text>
                         </div>
-                    </Leading>
-                    <SettingsValue Value="@T("Connected")" />
-                </SettingsStackedRow>
-            }
-            @foreach (var h in Hosts)
-            {
-                @if (SettingsVisibility.IsVisible("remote-hosts.hosts.host"))
-                {
-                    <SettingsStackedRow @key="h.Id" data-setting-id="remote-hosts.hosts.host">
-                        <Leading>
-                            <div class="flex min-w-0 flex-col gap-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="@DotClass(h)"></span>
-                                    <text class="text-sm awaex-set-label">@h.Label</text>
-                                </div>
-                                @if (HostError(h) is { Length: > 0 } error)
-                                {
-                                    <text class="text-sm text-destructive wrap-anywhere">@error</text>
-                                }
-                                <SettingsHint>@HostHint(h)</SettingsHint>
-                            </div>
-                        </Leading>
-                        <SettingsValue Value="@EndpointText(h)" Class="truncate font-mono" />
-                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => ConnectHost(h.Id)">@T("Connect")</Button>
-                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => RequestEditHost(h)">@T("Edit")</Button>
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => RemoveHost(h.Id)">@T("Remove")</Button>
-                    </SettingsStackedRow>
-                }
-            }
-            @if (Hosts.Count == 0)
-            {
-                @if (SettingsVisibility.IsVisible("remote-hosts.hosts.no_hosts"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("remote-hosts.hosts.no_hosts")" data-setting-id="remote-hosts.hosts.no_hosts">
-                        <SettingsValue Value="@T("Connect to Rex to load hosts.list")" />
-                    </SettingsRow>
-                }
-            }
-            <Footer>
-                <SettingsActions data-setting-id="remote-hosts.hosts.add_remote_host">
-                    <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="RequestAddHost">@T("Add Remote Host…")</Button>
-                    @if (SettingsVisibility.IsVisible("remote-hosts.hosts.refresh"))
-                    {
-                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="RefreshHosts">@T("Refresh")</Button>
-                    }
-                </SettingsActions>
-                <SettingsHint>@Hint</SettingsHint>
-            </Footer>
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("remote-hosts.ssh"))
-    {
-        <SettingsSection Title="@T("SSH")">
-            @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("remote-hosts.ssh.ssh_agent")" data-setting-id="remote-hosts.ssh.ssh_agent">
-                    <Select Value="@SshAgent" ValueChanged="SetSshAgent">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("System")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="System">@T("System")</SelectItem>
-                            <SelectItem Value="None">@T("None")</SelectItem>
-                            <SelectItem Value="Custom">@T("Custom")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("remote-hosts.ssh.ssh_agent_socket"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("remote-hosts.ssh.ssh_agent_socket")" data-setting-id="remote-hosts.ssh.ssh_agent_socket">
-                    <SettingsValue Value="@SshAgentSocket" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+                        @if (HostError(h) is { Length: > 0 } error)
+                        {
+                            <text class="text-sm text-destructive wrap-anywhere">@error</text>
+                        }
+                        <SettingsHint>@HostHint(h)</SettingsHint>
+                    </div>
+                </Leading>
+                <SettingsValue Value="@EndpointText(h)" Class="truncate font-mono" />
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => ConnectHost(h.Id)">@T("Connect")</Button>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="() => RequestEditHost(h)">@T("Edit")</Button>
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="() => RemoveHost(h.Id)">@T("Remove")</Button>
+            </SettingsStackedRow>
+        }
+        @if (Hosts.Count == 0)
+        {
+            <SettingsRow Label="@SettingsLabels.Label("remote-hosts.hosts.no_hosts")" data-setting-id="remote-hosts.hosts.no_hosts">
+                <SettingsValue Value="@T("Connect to Rex to load hosts.list")" />
+            </SettingsRow>
+        }
+        <Footer>
+            <SettingsActions data-setting-id="remote-hosts.hosts.add_remote_host">
+                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" @onclick="RequestAddHost">@T("Add Remote Host…")</Button>
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="RefreshHosts">@T("Refresh")</Button>
+            </SettingsActions>
+            <SettingsHint>@Hint</SettingsHint>
+        </Footer>
+    </SettingsSection>
+    <SettingsSection Title="@T("SSH")">
+        <SettingsRow Label="@SettingsLabels.Label("remote-hosts.ssh.ssh_agent")" data-setting-id="remote-hosts.ssh.ssh_agent">
+            <Select Value="@SshAgent" ValueChanged="SetSshAgent">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("System")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="System">@T("System")</SelectItem>
+                    <SelectItem Value="Custom">@T("Custom")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsStackedRow Label="@SettingsLabels.Label("remote-hosts.ssh.ssh_agent_socket")" data-setting-id="remote-hosts.ssh.ssh_agent_socket">
+            <Hint><SettingsHint>@SocketHint</SettingsHint></Hint>
+            <Input Value="@AgentSocket" ValueChanged="SetSshAgentSocket" Disabled="@(SshAgent != "Custom")"
+                   Placeholder="@T("System default")" Class="w-47.5 min-w-0 flex-1 font-mono text-xs awaex-set-select" />
+        </SettingsStackedRow>
+    </SettingsSection>
 </div>
 
 @code {
@@ -98,12 +75,13 @@
     [State] Dictionary<string, string> _errors = new(StringComparer.OrdinalIgnoreCase);
     [State] string _hint = string.Empty;
     [State] string _sshAgent = SettingsStore.GetString("remote_hosts.ssh_agent");
-    [State] string _sshAgentSocket = SettingsStore.GetString("remote_hosts.ssh_agent_socket");
+    [State] string _agentSocket = SettingsStore.GetString("remote_hosts.ssh_agent_socket");
 
     // 命令面板行内控件按 settingId 直接调用这些 SetXxx（方案 2b：页面 OnMount 注册）。
     void RegisterWriters()
     {
         SettingWriters.RegisterString("remote-hosts.ssh.ssh_agent", SetSshAgent);
+        SettingWriters.RegisterString("remote-hosts.ssh.ssh_agent_socket", SetSshAgentSocket);
     }
 
     protected override void OnMount()
@@ -237,9 +215,20 @@
 
     void SetSshAgent(string value)
     {
-        SshAgent = value;
-        SettingsStore.SetString("remote_hosts.ssh_agent", value);
+        SshAgent = SshAgentSocket.NormalizeMode(value);
+        SettingsStore.SetString(SshAgentSocket.ModeKey, SshAgent);
     }
+
+    // socket 路径只在 Custom 模式下可编辑；留空表示沿用进程环境的 SSH_AUTH_SOCK。
+    void SetSshAgentSocket(string value)
+    {
+        AgentSocket = value.Trim();
+        SettingsStore.SetString(SshAgentSocket.SocketKey, AgentSocket);
+    }
+
+    string SocketHint => SshAgent == SshAgentSocket.ModeCustom
+        ? T("Path to the ssh-agent socket (SSH_AUTH_SOCK). Leave empty to use the system default.")
+        : T("Use the SSH_AUTH_SOCK from the environment awaex was started in.");
 
     static string? EndpointOf(RexHostInfo h) =>
         h.Endpoints is null ? null : HostCatalog.PreferredEndpoint(h);

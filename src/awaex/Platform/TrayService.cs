@@ -10,7 +10,8 @@ using awaex.Settings;
 namespace awaex.Platform;
 
 // 单进程多窗口共用一个托盘图标，受 interface.show_tray_icon 与
-// interface.minimize_to_tray_on_quit 控制；关窗最小化到托盘，退出则结束整个应用。
+// interface.minimize_to_tray_on_quit 控制；关窗就是真关闭，托盘只负责整体隐藏/显示，
+// 开启驻留时最后一个窗口关掉应用也不退出，退出则结束整个应用。
 public sealed class TrayService : IDisposable
 {
   public const string ShowTrayIconKey = "interface.show_tray_icon";
@@ -21,15 +22,13 @@ public sealed class TrayService : IDisposable
 
   readonly PlatformServices _platform;
   readonly List<WindowEntry> _windows = new();
-  readonly HashSet<Window> _forceClose = new(ReferenceEqualityComparer.Instance);
   readonly Action _quit;
   readonly Action _openNewWindow;
   Action? _openSettings;
   TrayIcon? _icon;
   NativeMenu? _menu;
   NativeMenuItem? _toggleItem;
-  bool _minimizeOnQuit;
-  bool _quitting;
+  bool _keepWithoutWindows;
   bool _disposed;
 
   public TrayService(PlatformServices platform, Window? mainWindow = null, Action? openSettings = null,
@@ -80,11 +79,6 @@ public sealed class TrayService : IDisposable
 
   public bool IsActive => _icon is not null;
 
-  public bool ShouldMinimizeToTrayOnClose =>
-    _icon is not null &&
-    _windows.Exists(w => !w.Window.IsClosed) &&
-    _minimizeOnQuit;
-
   public bool HasVisibleWindows => _windows.Exists(w => !w.Hidden && !w.Window.IsClosed && w.Window.IsVisible);
 
   // 幂等：重复注册同一窗口直接忽略。
@@ -92,8 +86,6 @@ public sealed class TrayService : IDisposable
   {
     if (_disposed || _windows.Exists(w => ReferenceEquals(w.Window, window))) return;
     var entry = new WindowEntry(window, openSettings);
-    entry.Closing = e => OnWindowClosingRequested(window, e);
-    window.ClosingRequested += entry.Closing;
     window.Activated += OnWindowActivated;
     window.Closed += OnWindowClosed;
     _windows.Add(entry);
@@ -106,8 +98,6 @@ public sealed class TrayService : IDisposable
     if (index < 0) return;
     var entry = _windows[index];
     _windows.RemoveAt(index);
-    _forceClose.Remove(window);
-    window.ClosingRequested -= entry.Closing;
     window.Activated -= OnWindowActivated;
     window.Closed -= OnWindowClosed;
     Refresh();
@@ -126,7 +116,7 @@ public sealed class TrayService : IDisposable
     if (_disposed) return;
 
     bool showTray = SettingsStore.GetBool(ShowTrayIconKey);
-    _minimizeOnQuit = SettingsStore.GetBool(MinimizeToTrayOnQuitKey);
+    _keepWithoutWindows = SettingsStore.GetBool(MinimizeToTrayOnQuitKey);
 
     if (showTray && IsSupported && _icon is null)
       CreateIcon();
@@ -137,7 +127,7 @@ public sealed class TrayService : IDisposable
     if (_icon is null) RestoreAllWindows();
 
     if (Application.Current?.Lifetime is DesktopApplicationLifetime desktop)
-      desktop.ShutdownMode = _icon is not null && _minimizeOnQuit
+      desktop.ShutdownMode = _icon is not null && _keepWithoutWindows
         ? ShutdownMode.OnExplicitShutdown
         : ShutdownMode.OnLastWindowClose;
 
@@ -162,26 +152,16 @@ public sealed class TrayService : IDisposable
     else RestoreAllWindows();
   }
 
-  // 绕过「退出时最小化到托盘」，强制关闭指定窗口。
-  public void CloseNow(Window window)
-  {
-    _forceClose.Add(window);
-    try { window.Close(); }
-    finally { _forceClose.Remove(window); }
-  }
-
   public void Dispose()
   {
     if (_disposed) return;
     _disposed = true;
     foreach (var entry in _windows)
     {
-      entry.Window.ClosingRequested -= entry.Closing;
       entry.Window.Activated -= OnWindowActivated;
       entry.Window.Closed -= OnWindowClosed;
     }
     _windows.Clear();
-    _forceClose.Clear();
     LanguageService.Changed -= OnLanguageChanged;
     if (Application.Current?.Lifetime is { } lifetime)
       lifetime.Exit -= OnLifetimeExit;
@@ -283,22 +263,7 @@ public sealed class TrayService : IDisposable
     (entry.OpenSettings ?? _openSettings)?.Invoke();
   }
 
-  void QuitAll()
-  {
-    _quitting = true;
-    _quit();
-  }
-
-  void OnWindowClosingRequested(Window window, WindowClosingEventArgs e)
-  {
-    // ApplicationShutdown is the tray Quit path; all other close requests
-    // (native WM_CLOSE and the custom caption X button) minimize to tray.
-    if (_quitting || e.Reason == WindowCloseReason.ApplicationShutdown || _forceClose.Contains(window)) return;
-    if (!ShouldMinimizeToTrayOnClose) return;
-    e.Cancel = true;
-    if (_windows.Find(w => ReferenceEquals(w.Window, window)) is { } entry)
-      HideEntry(entry);
-  }
+  void QuitAll() => _quit();
 
   void OnWindowActivated(Window window)
   {
@@ -316,7 +281,6 @@ public sealed class TrayService : IDisposable
   {
     public readonly Window Window;
     public readonly Action? OpenSettings;
-    public Action<WindowClosingEventArgs>? Closing;
     public bool Hidden;
 
     public WindowEntry(Window window, Action? openSettings)

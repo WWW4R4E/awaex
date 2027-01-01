@@ -31,7 +31,7 @@
     <EmbeddedResource Include="Assets/icons/MacTahoe/apps/*.svg" LogicalName="awaex.Assets.icons.MacTahoe.apps.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets/icons/MacTahoe/apps/index.tsv" LogicalName="awaex.Assets.icons.MacTahoe.apps.index.tsv" />
     <EmbeddedResource Include="Settings/default_config.ini" LogicalName="awaex.Settings.default_config.ini" />
-    <EmbeddedResource Include="Settings/settings-visibility.json" LogicalName="awaex.Settings.settings-visibility.json" />
+    <EmbeddedResource Include="Themes/*.toml" LogicalName="awaex.Themes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\docs\agents\rex-api.json" LogicalName="awaex.Protocol.rex-api.json" />
     <EmbeddedResource Include="Platform/rex-runtime.json" LogicalName="awaex.Platform.rex-runtime.json" />
   </ItemGroup>

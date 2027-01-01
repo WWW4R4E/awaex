@@ -1,0 +1,23 @@
+# name: Nord Light
+palette = 0=#E5E9F0
+palette = 1=#99324B
+palette = 2=#4F894C
+palette = 3=#9A7500
+palette = 4=#3B6EA8
+palette = 5=#97365B
+palette = 6=#398EAC
+palette = 7=#2E3440
+palette = 8=#AEBACF
+palette = 9=#AC4426
+palette = 10=#4F894C
+palette = 11=#9A7500
+palette = 12=#3B6EA8
+palette = 13=#97365B
+palette = 14=#398EAC
+palette = 15=#29838D
+background = #E5E9F0
+foreground = #2E3440
+cursor-color = #2E3440
+cursor-text = #E5E9F0
+selection-background = #B8C5DB
+selection-foreground = #2E3440

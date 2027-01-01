@@ -35,6 +35,9 @@ public sealed class RexAppService : ObservableObject
   readonly Dictionary<string, HostConnection> _connections = new(StringComparer.Ordinal);
   ManagedHostWatcher? _hostWatcher;
   string? _connectingToastId;
+  // 多窗口共用本服务：记下每个窗口的控制器及其本机客户端，卸载时只释放自己的那份。
+  readonly List<SessionController> _attachedControllers = new();
+  readonly Dictionary<SessionController, IRexSessionClient?> _localClients = new();
 
   SessionController? _controller;
   public SessionController? Controller
@@ -325,6 +328,7 @@ public sealed class RexAppService : ObservableObject
 
   public event Action? TerminalFramePainted;
   public event Action<RexActivityState>? ActivityChanged;
+  public event Action? TerminalInputSent;
   // SSH 设备缺口令或远程主机要求登录时，由视图层弹出添加主机浮层。
   public event Action<string, bool>? AddHostRequested;
 
@@ -350,14 +354,26 @@ public sealed class RexAppService : ObservableObject
 
   public void AttachController(SessionController controller)
   {
+    if (!_attachedControllers.Contains(controller)) _attachedControllers.Add(controller);
     if (ReferenceEquals(_controller, controller)) return;
-    DetachController();
+    // 其他窗口的控制器仍在其窗口里工作，换当前控制器时只解绑不释放。
+    if (_controller is { } previous)
+    {
+      previous.StateChanged -= OnControllerStateChanged;
+      previous.GridChanged -= OnControllerGridChanged;
+      previous.SessionListChanged -= OnControllerSessionListChanged;
+      previous.ActivityChanged -= OnControllerActivityChanged;
+      previous.BlocksChanged -= OnControllerBlocksChanged;
+      previous.TerminalFramePainted -= OnControllerTerminalFramePainted;
+      previous.TerminalInputSent -= OnControllerTerminalInputSent;
+    }
     controller.StateChanged += OnControllerStateChanged;
     controller.GridChanged += OnControllerGridChanged;
     controller.SessionListChanged += OnControllerSessionListChanged;
     controller.ActivityChanged += OnControllerActivityChanged;
     controller.BlocksChanged += OnControllerBlocksChanged;
     controller.TerminalFramePainted += OnControllerTerminalFramePainted;
+    controller.TerminalInputSent += OnControllerTerminalInputSent;
     Controller = controller;
     // 控制器在挂载阶段才创建，需显式刷新一次把自绘画布挂到树上。
     CanvasReady = controller.Canvas is not null;
@@ -374,8 +390,36 @@ public sealed class RexAppService : ObservableObject
     controller.ActivityChanged -= OnControllerActivityChanged;
     controller.BlocksChanged -= OnControllerBlocksChanged;
     controller.TerminalFramePainted -= OnControllerTerminalFramePainted;
+    controller.TerminalInputSent -= OnControllerTerminalInputSent;
     Controller = null;
     controller.Dispose();
+  }
+
+  // 窗口卸载：只释放该窗口的控制器与它持有的连接，本机设备条目转交给仍在的窗口；
+  // 最后一个窗口离开时才整体清理。
+  public void ReleaseController(SessionController? controller)
+  {
+    if (controller is not null)
+    {
+      _attachedControllers.Remove(controller);
+      _localClients.Remove(controller);
+      if (ReferenceEquals(_controller, controller)) DetachController();
+      else controller.Dispose();
+      // 当前控制器所属窗口离开后，把仍在的窗口顶上，设置页等桥接操作才有落点。
+      if (_controller is null && _attachedControllers.FirstOrDefault() is { } next) AttachController(next);
+      var client = controller.Client;
+      var heir = _localClients.Values.FirstOrDefault(c => !ReferenceEquals(c, client));
+      foreach (var conn in _connections.Values.Where(c => ReferenceEquals(c.Client, client)).ToArray())
+      {
+        if (conn.IsLocal && heir is not null) conn.Rebind(heir);
+        else UnregisterConnection(conn.Id);
+      }
+      if (!_connections.ContainsKey(ActiveHostId))
+        ActiveHostId = _connections.Values.FirstOrDefault(c => c.IsLocal)?.Id
+          ?? _connections.Values.FirstOrDefault()?.Id ?? string.Empty;
+      Hosts = BuildHosts();
+    }
+    if (_attachedControllers.Count == 0) DisposeConnections();
   }
 
   void OnControllerStateChanged(RexConnectionState state, string message) => PostToUi(() =>
@@ -426,6 +470,7 @@ public sealed class RexAppService : ObservableObject
   });
 
   void OnControllerTerminalFramePainted() => TerminalFramePainted?.Invoke();
+  void OnControllerTerminalInputSent() => TerminalInputSent?.Invoke();
 
   // 侧栏会话树：当前会话用实时 Windows 列表，其余会话用目录缓存。
   public IReadOnlyList<SessionGroup> BuildSessionGroups()
@@ -570,10 +615,17 @@ public sealed class RexAppService : ObservableObject
 
     var status = ServerCatalog.Status;
     var id = status?.HostId ?? status?.InstanceId ?? "local:" + endpoint;
-    var local = new HostConnection(id, Environment.MachineName, endpoint,
-      isLocal: true, client: controller.Client);
-    RegisterConnection(local);
-    ActiveHostId = id;
+    // 同一台本机 server 只登记一条设备：后挂载的窗口接管它并连自己的客户端，不再多出一条。
+    var local = _connections.Values.FirstOrDefault(c =>
+      c.IsLocal && RexManagement.SameEndpoint(c.Endpoint, endpoint));
+    if (local is null)
+    {
+      local = new HostConnection(id, Environment.MachineName, endpoint, isLocal: true, client: controller.Client);
+      RegisterConnection(local);
+    }
+    else local.Rebind(controller.Client);
+    _localClients[controller] = local.Client;
+    ActiveHostId = local.Id;
     Hosts = BuildHosts();
     string? failure = attempted && !started
       ? TFormat("Could not start Rex Server: {0}", [string.IsNullOrWhiteSpace(startOutput) ? T("Server is not running.") : startOutput])
@@ -592,7 +644,6 @@ public sealed class RexAppService : ObservableObject
     }
     await RefreshManagedHostsAsync();
     _hostWatcher ??= new ManagedHostWatcher(AppPreferences.DefaultEndpoint, OnManagedHostsChanged);
-    Diag.Write($"AUTOSTART endpoint={endpoint} hosts={ManagedHostCatalog.Hosts.Count}");
     // 启动时把托管主机接入，状态与官方客户端保持一致；不切换当前活动设备。
     _ = AutoConnectManagedHostsAsync();
   }
@@ -633,7 +684,6 @@ public sealed class RexAppService : ObservableObject
       if (host.IsLocal || _connections.ContainsKey(host.Id)) continue;
       var connect = await ResolveConnectAsync(host, askForSecret: false);
       if (connect is null) { pending.Add(host); continue; }
-      Diag.Write($"AUTOCONNECT host={host.Label} shared={connect.StartsWith("ws://", StringComparison.OrdinalIgnoreCase)}");
       try { await ConnectHostAsync(host, activate: false, connectOverride: connect); }
       catch (Exception ex) { Diag.Write($"AUTOCONNECT error {host.Label}: {ex.Message}"); }
     }
@@ -646,7 +696,6 @@ public sealed class RexAppService : ObservableObject
         if (_connections.ContainsKey(host.Id)) continue;
         var connect = await ResolveConnectAsync(host, askForSecret: false);
         if (connect is null) continue;
-        Diag.Write($"AUTOCONNECT retry host={host.Label}");
         try { await ConnectHostAsync(host, activate: false, connectOverride: connect); }
         catch (Exception ex) { Diag.Write($"AUTOCONNECT error {host.Label}: {ex.Message}"); }
       }
@@ -666,7 +715,6 @@ public sealed class RexAppService : ObservableObject
       return parsed?.Connect ?? endpoint;
     }
     string? shared = await OfficialTunnelCatalog.FindLocalEndpointAsync(endpoint);
-    Diag.Write($"TUNNEL_RESOLVE host={host.Label} shared={shared ?? "<none>"}");
     if (shared is null && askForSecret)
       PostToUi(() => AddHostRequested?.Invoke(host.Label + "=" + endpoint, true));
     return shared;
@@ -820,7 +868,6 @@ public sealed class RexAppService : ObservableObject
   {
     var controller = Controller;
     if (controller is null) return;
-    Diag.Write($"ACTIVATE host={host.Label} id={host.Id} connect={host.Connect} state={host.State}");
     ActiveHostId = host.Id;
     Endpoint = host.Connect;
     controller.AttachClient(host.Client);
@@ -829,7 +876,6 @@ public sealed class RexAppService : ObservableObject
     HostCatalog.SetActiveEndpoint(host.Connect);
     try { await controller.RefreshViewAsync(); } catch { }
     Hosts = BuildHosts();
-    Diag.Write($"ACTIVATE done host={host.Label} currentSession={controller.CurrentSessionId} blocks={controller.Blocks.Count}");
   }
 
   // 设备登记进了本机 Rex 服务的共享主机目录 hosts.list，侧栏设备树据此分层。

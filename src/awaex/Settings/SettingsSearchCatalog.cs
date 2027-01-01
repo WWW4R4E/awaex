@@ -4,7 +4,7 @@ using awaex.I18n;
 
 namespace awaex.Settings;
 
-// 可搜索的设置行；Id 与 settings-visibility.json 中的可见性 ID 一致。
+// 可搜索的设置行；Id 同时用作设置页 data-setting-id 与命令面板定位。
 // ControlShape / ControlChoices / ControlChoiceIndex 是发现设置页时顺手读到的控件形态，
 // 供 SettingActionCatalog 生成“命令面板里直接切换设置”的动作，避免再挂载一次设置页。
 public sealed record SettingSearchEntry(
@@ -72,7 +72,6 @@ public static class SettingsSearchCatalog
     for (int i = 0; i < entries.Count; i++)
     {
       var entry = entries[i];
-      if (!SettingsVisibility.IsVisible(entry.Id)) continue;
       int score = 0;
       bool allMatched = true;
       foreach (var token in tokens)

@@ -38,8 +38,6 @@ public sealed class ManagedHostWatcher : IAsyncDisposable
         await api.ConnectAsync(_endpoint, _cts.Token).ConfigureAwait(false);
         await api.AttachAllAsync("all", _cts.Token).ConfigureAwait(false);
         _api = api;
-        Diag.Write("WATCHER attached");
-        // 只靠事件驱动；连接掉了再重连，不轮询 hosts.list。
         await dropped.Task.WaitAsync(_cts.Token).ConfigureAwait(false);
       }
       catch (OperationCanceledException) when (_cts.IsCancellationRequested) { break; }
@@ -60,7 +58,6 @@ public sealed class ManagedHostWatcher : IAsyncDisposable
   {
     if (ev.InnerType == "hosts_changed")
     {
-      Diag.Write("WATCHER hosts_changed");
       try { _onChanged(); } catch { }
     }
   }

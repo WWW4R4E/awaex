@@ -1,0 +1,23 @@
+# name: Github Dark
+palette = 0=#0D1117
+palette = 1=#FF7B72
+palette = 2=#3FB950
+palette = 3=#D29922
+palette = 4=#58A6FF
+palette = 5=#BE8FFF
+palette = 6=#39C5CF
+palette = 7=#D1D7E0
+palette = 8=#656C76
+palette = 9=#FFA657
+palette = 10=#3FB950
+palette = 11=#D29922
+palette = 12=#58A6FF
+palette = 13=#BE8FFF
+palette = 14=#39C5CF
+palette = 15=#FFFFFF
+background = #0D1117
+foreground = #D1D7E0
+cursor-color = #D1D7E0
+cursor-text = #0D1117
+selection-background = #2F3742
+selection-foreground = #D1D7E0

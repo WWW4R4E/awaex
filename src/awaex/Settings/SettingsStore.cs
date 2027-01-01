@@ -20,6 +20,8 @@ public static class SettingsStore
   static readonly Lazy<Dictionary<string, object>> Defaults = new(LoadDefaults);
   static bool _loaded;
   static string? _filePath;
+  // 上次写出的内容快照，用于识别外部改过的键。
+  static Dictionary<string, object>? _lastWritten;
 
   // 值变更后触发，供菜单、其它窗口或设置页同步已挂载 UI。
   public static event Action<string>? Changed;
@@ -65,6 +67,32 @@ public static class SettingsStore
   public static void SetDouble(string key, double value) => Set(key, value);
 
   public static void SetString(string key, string value) => Set(key, value);
+
+  // 重新读取配置文件（外部钩子改写后由 ConfigWatcher 调用）；有变化的键逐一声明。
+  public static void Reload()
+  {
+    EnsureLoaded();
+    var fresh = new Dictionary<string, object>(StringComparer.Ordinal);
+    try
+    {
+      if (File.Exists(GetFilePath()))
+        ParseIni(File.ReadAllText(GetFilePath(), Encoding.UTF8), fresh);
+    }
+    catch { return; }
+
+    var changed = new List<string>();
+    foreach (var key in Values.Keys)
+      if (!fresh.ContainsKey(key)) changed.Add(key);
+    foreach (var (key, value) in fresh)
+      if (!Values.TryGetValue(key, out var old) || !Equals(old, value) || old.GetType() != value.GetType())
+        changed.Add(key);
+
+    Values.Clear();
+    foreach (var (key, value) in fresh) Values[key] = value;
+    // Reload 后内存已与磁盘一致，快照更新为外部内容，避免下次 WriteFile 把这次外部改动当成本地值。
+    _lastWritten = new Dictionary<string, object>(Values);
+    foreach (var key in changed) Changed?.Invoke(key);
+  }
 
   // 删除用户覆盖项，让设置回落到内嵌默认值，避免把空覆盖写进 config.ini。
   public static bool ClearOverride(string key)
@@ -117,6 +145,8 @@ public static class SettingsStore
     // unified file always win; the merged result is written back so migration runs only once.
     bool imported = ImportLegacyPreferences();
     if (!existed || imported) WriteFile();
+    // 启动时磁盘内容即视为已同步状态，这样第一次 Reload 只报外部改动。
+    _lastWritten ??= new Dictionary<string, object>(Values);
   }
 
   static void ImportLegacySettingsJson(string configPath)
@@ -211,6 +241,9 @@ public static class SettingsStore
       var path = GetFilePath();
       var dir = Path.GetDirectoryName(path);
       if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+      // 写前先读磁盘：外部钩子可能改过文件，磁盘与上次写出结果不同时以磁盘值为准，
+      // 避免应用内改一个设置把钩子的修改覆盖掉。
+      MergeExternalEdits(path);
       var keys = new List<string>(Values.Keys);
       keys.Sort(StringComparer.Ordinal);
       var text = new StringBuilder();
@@ -232,6 +265,33 @@ public static class SettingsStore
         text.Append(keyName).Append(" = ").Append(FormatValue(Values[key])).Append('\n');
       }
       File.WriteAllText(path, text.ToString(), new UTF8Encoding(false));
+      _lastWritten = new Dictionary<string, object>(Values);
+    }
+    catch { }
+  }
+
+  // 磁盘上的用户键若与内存里不同（外部改过），把磁盘值并回内存；
+  // 仅当磁盘内容与上次写出的一致（即只是我们自己写的）才什么都不做。
+  static void MergeExternalEdits(string path)
+  {
+    if (!File.Exists(path)) return;
+    try
+    {
+      var disk = new Dictionary<string, object>(StringComparer.Ordinal);
+      ParseIni(File.ReadAllText(path, Encoding.UTF8), disk);
+      if (_lastWritten is null)
+      {
+        // 首次写入（如迁移后写回）不做覆盖，直接用当前内存值。
+        return;
+      }
+      foreach (var (key, value) in disk)
+      {
+        if (_lastWritten.TryGetValue(key, out var written) && Equals(written, value)) continue;
+        Values[key] = value;
+      }
+      // 外部删除的键也从内存移除，否则下次写出又把旧值补回去。
+      foreach (var key in _lastWritten.Keys)
+        if (!disk.ContainsKey(key)) Values.Remove(key);
     }
     catch { }
   }

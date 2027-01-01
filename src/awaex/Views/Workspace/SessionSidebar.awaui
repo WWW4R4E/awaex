@@ -409,7 +409,7 @@
     {
         if (!_sidebarDragging) return;
         e.StopPropagation(); e.PreventDefault();
-        double uiScaleFactor = Math.Clamp(SettingsStore.GetDouble("interface.ui_scale_factor"), 0.5, 2.0) * (SettingsStore.GetBool("interface.boomer_mode") ? 1.25 : 1.0);
+        double uiScaleFactor = Math.Clamp(SettingsStore.GetDouble("interface.ui_scale_factor"), 0.5, 2.0);
         double dxRem = (e.Position.X - _sidebarDragStartX) / Math.Max(0.01, 16.0 * uiScaleFactor);
         bool isLeft = SidebarOnLeft;
         double next = Math.Clamp(isLeft ? _sidebarDragStartWidth + dxRem : _sidebarDragStartWidth - dxRem,

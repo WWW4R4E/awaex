@@ -224,7 +224,6 @@ public sealed class LanguageServiceTests
 	{
 		string saved = SettingsStore.GetString(LanguageService.SettingsKey);
 		var previousCulture = CultureInfo.CurrentUICulture;
-		SettingsVisibility.Load("""{"hidden":{}}""");
 		try
 		{
 			LanguageService.SetLanguage("en");
@@ -241,7 +240,6 @@ public sealed class LanguageServiceTests
 		}
 		finally
 		{
-			SettingsVisibility.LoadEmbedded();
 			SettingsStore.SetString(LanguageService.SettingsKey, saved);
 			CultureInfo.CurrentUICulture = previousCulture;
 		}

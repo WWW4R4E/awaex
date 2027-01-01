@@ -281,3 +281,19 @@ jobs:
           files: release/*
           fail_on_unmatched_files: true
           generate_release_notes: true
+
+  winget:
+    name: WinGet
+    needs: [release, desktop-windows]
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/') &&
+      needs.release.result == 'success' && needs.desktop-windows.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      # 向 microsoft/winget-pkgs 提 PR；token 需 classic PAT 的 public_repo 权限，默认 GITHUB_TOKEN 不够。
+      - uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: WWW4R4E.awaex
+          installers-regex: 'awaex-.*-win-x64-Setup\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: ${{ github.repository_owner }}

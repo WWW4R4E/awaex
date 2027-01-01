@@ -1,0 +1,23 @@
+# name: Material Palenight
+palette = 0=#292D3E
+palette = 1=#F07178
+palette = 2=#C3E88D
+palette = 3=#FFCB6B
+palette = 4=#82AAFF
+palette = 5=#C792EA
+palette = 6=#89DDFF
+palette = 7=#959DCB
+palette = 8=#676E95
+palette = 9=#F78C6C
+palette = 10=#C3E88D
+palette = 11=#FFCB6B
+palette = 12=#82AAFF
+palette = 13=#C792EA
+palette = 14=#89DDFF
+palette = 15=#FFFFFF
+background = #292D3E
+foreground = #959DCB
+cursor-color = #959DCB
+cursor-text = #292D3E
+selection-background = #32374D
+selection-foreground = #959DCB

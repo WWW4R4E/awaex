@@ -343,7 +343,6 @@ public sealed class ClientLuaTests
 				lastError: null,
 				loadedAt: new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
 
-			SettingsVisibility.Load("""{ "hidden": {} }""");
 			root.Mount(new PluginsSettings());
 			root.RunFrame();
 
@@ -367,7 +366,6 @@ public sealed class ClientLuaTests
 			root.Unmount();
 			ClientLuaStore.Reset();
 			ClientLuaBridge.Clear();
-			SettingsVisibility.LoadEmbedded();
 			SettingsStore.SetBool("plugins.enabled", oldEnabled);
 			SettingsStore.SetString("plugins.dir", oldDir);
 			DeleteTempDir(dir);

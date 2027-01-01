@@ -1,0 +1,25 @@
+@* 编辑器里的单行颜色：名称 + 十六进制输入 + 取色器（复用 AccentColorSwatch）。 *@
+
+@namespace awaex.Views.Settings.Widgets
+<div class="flex items-center gap-2 @Class" @attributes="Rest">
+    <text class="w-27 shrink-0 truncate text-sm">@Label</text>
+    <Input Value="@Hex" ValueChanged="OnHex" Class="w-25 font-mono text-xs" aria-label="@Label" />
+    <AccentColorSwatch Color="@PickerColor" OnHexChanged="OnHex" AriaLabel="@Label" />
+</div>
+
+@code {
+    public string Label { get; set; } = string.Empty;
+    public string Hex { get; set; } = "#000000";
+    public Action<string>? OnHexChanged { get; set; }
+    public string? Class { get; set; }
+
+    [CaptureUnmatchedAttributes]
+    public AttributeDictionary? Rest { get; set; }
+
+    AwAUI.Color PickerColor => AwAUI.Color.Parse(Hex);
+
+    void OnHex(string? value)
+    {
+        if (ThemePalette.IsHexColor(value)) OnHexChanged?.Invoke(value!.Trim().ToUpperInvariant());
+    }
+}

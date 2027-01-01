@@ -45,18 +45,15 @@ public static class NativeMenuBuilder
       Gesture = MacGesture(state.DescribeChord(AppMenuCatalog.CmdPalette)),
     });
     sig.Append('|').Append(palette);
-    if (SettingsVisibility.IsVisible("app-menu.check_for_updates"))
+    helpMenu.Items.Add(NativeMenuItem.Separator());
+    string check = T("Check for Updates …");
+    helpMenu.Items.Add(new NativeMenuItem(check, () => NativeAppMenuBar.Dispatch(t => t.CheckForUpdates())));
+    sig.Append('|').Append(check);
+    if (state.UpdateAvailable)
     {
-      helpMenu.Items.Add(NativeMenuItem.Separator());
-      string check = T("Check for Updates …");
-      helpMenu.Items.Add(new NativeMenuItem(check, () => NativeAppMenuBar.Dispatch(t => t.CheckForUpdates())));
-      sig.Append('|').Append(check);
-      if (state.UpdateAvailable && SettingsVisibility.IsVisible("general.installation.check_for_updates_button"))
-      {
-        string download = T("Download Update …");
-        helpMenu.Items.Add(new NativeMenuItem(download, () => NativeAppMenuBar.Dispatch(t => t.DownloadUpdate())));
-        sig.Append('|').Append(download);
-      }
+      string download = T("Download Update …");
+      helpMenu.Items.Add(new NativeMenuItem(download, () => NativeAppMenuBar.Dispatch(t => t.DownloadUpdate())));
+      sig.Append('|').Append(download);
     }
     menu.Items.Add(Sub(T("Help"), helpMenu, sig));
     return menu;

@@ -1,0 +1,23 @@
+# name: Google Light
+palette = 0=#FFFFFF
+palette = 1=#CC342B
+palette = 2=#198844
+palette = 3=#FBA922
+palette = 4=#3971ED
+palette = 5=#A36AC7
+palette = 6=#3971ED
+palette = 7=#373B41
+palette = 8=#B4B7B4
+palette = 9=#F96A38
+palette = 10=#198844
+palette = 11=#FBA922
+palette = 12=#3971ED
+palette = 13=#A36AC7
+palette = 14=#3971ED
+palette = 15=#1D1F21
+background = #FFFFFF
+foreground = #373B41
+cursor-color = #373B41
+cursor-text = #FFFFFF
+selection-background = #C5C8C6
+selection-foreground = #373B41

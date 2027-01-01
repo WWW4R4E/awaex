@@ -66,11 +66,6 @@ public static class ToastCenter
   }
 
   // 项目不打包音频资源，提示音由宿主合成 WAV 播放。
-  public static bool ShouldPlaySystemSound()
-    => SettingsStore.GetBool("notifications.enabled")
-       && SettingsStore.GetBool("notifications.sound")
-       && SettingsStore.GetBool("notifications.system");
-
   // "None" 静音；否则由宿主合成并播放指定提示音。
   public static bool ShouldPlaySystemSound(string? tone)
     => NotificationSettings.ShouldPlaySound(tone);

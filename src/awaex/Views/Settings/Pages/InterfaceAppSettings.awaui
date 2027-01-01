@@ -2,163 +2,57 @@
 
 <div class="flex flex-col gap-6">
     @* ── Animation ── *@
-    @if (SettingsVisibility.IsVisible("interface.animation"))
-    {
-        <SettingsSection Title="@T("Animation")">
-            @if (SettingsVisibility.IsVisible("interface.animation.disable_animations"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.animation.disable_animations")" data-setting-id="interface.animation.disable_animations">
-                    <Switch Checked="@DisableAnimations" CheckedChanged="SetDisableAnimations" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.animation.animation_speed_multiplier"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.animation.animation_speed_multiplier")" data-setting-id="interface.animation.animation_speed_multiplier">
-                    <SettingsValue Value="@AnimationSpeedMultiplier.ToString("0.00")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="3" Step="0.05" data-step="0.05" Value="@AnimationSpeedMultiplier" ValueChanged="SetAnimationSpeedMultiplier" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.animation.show_cursor_trail_in_inputs"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.animation.show_cursor_trail_in_inputs")" data-setting-id="interface.animation.show_cursor_trail_in_inputs">
-                    <Switch Checked="@ShowCursorTrailInInputs" CheckedChanged="SetShowCursorTrailInInputs" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+    <SettingsSection Title="@T("Animation")">
+        <SettingsRow Label="@SettingsLabels.Label("interface.animation.disable_animations")" data-setting-id="interface.animation.disable_animations">
+            <Switch Checked="@DisableAnimations" CheckedChanged="SetDisableAnimations" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.animation.animation_speed_multiplier")" data-setting-id="interface.animation.animation_speed_multiplier">
+            <SettingsValue Value="@AnimationSpeedMultiplier.ToString("0.00")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="3" Step="0.05" data-step="0.05" Value="@AnimationSpeedMultiplier" ValueChanged="SetAnimationSpeedMultiplier" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.animation.show_cursor_trail_in_inputs")" data-setting-id="interface.animation.show_cursor_trail_in_inputs">
+            <Switch Checked="@ShowCursorTrailInInputs" CheckedChanged="SetShowCursorTrailInInputs" />
+        </SettingsRow>
+    </SettingsSection>
     @* ── Rendering ── *@
-    @if (SettingsVisibility.IsVisible("interface.rendering"))
-    {
-        <SettingsSection Title="@T("Rendering")">
-            @if (SettingsVisibility.IsVisible("interface.rendering.preferred_gpu_driver"))
-            {
-                <SettingsStackedRow Label="@SettingsLabels.Label("interface.rendering.preferred_gpu_driver")" data-setting-id="interface.rendering.preferred_gpu_driver">
-                    <Hint><SettingsHint>@TFormat("Auto uses {0}. Restart awaex to change the rendering backend.", GpuDriverOptions.AutoBackend)</SettingsHint></Hint>
-                    <Select Value="@PreferredGpuDriver" ValueChanged="SetPreferredGpuDriver">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            @foreach (var driver in GpuDriverOptions.Supported)
-                            {
-                                <SelectItem @key="driver" Value="@driver">@T(driver)</SelectItem>
-                            }
-                        </SelectContent>
-                    </Select>
-                </SettingsStackedRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.rendering.enable_vsync"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.rendering.enable_vsync")" data-setting-id="interface.rendering.enable_vsync">
-                    <Switch Checked="@EnableVSync" CheckedChanged="SetEnableVSync" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.rendering.use_backdrop_blur"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.rendering.use_backdrop_blur")" data-setting-id="interface.rendering.use_backdrop_blur">
-                    <Switch Checked="@UseBackdropBlur" CheckedChanged="SetUseBackdropBlur" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+    <SettingsSection Title="@T("Rendering")">
+        <SettingsStackedRow Label="@SettingsLabels.Label("interface.rendering.preferred_gpu_driver")" data-setting-id="interface.rendering.preferred_gpu_driver">
+            <Hint><SettingsHint>@TFormat("Auto uses {0}. Restart awaex to change the rendering backend.", GpuDriverOptions.AutoBackend)</SettingsHint></Hint>
+            <Select Value="@PreferredGpuDriver" ValueChanged="SetPreferredGpuDriver">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    @foreach (var driver in GpuDriverOptions.Supported)
+                    {
+                        <SelectItem @key="driver" Value="@driver">@T(driver)</SelectItem>
+                    }
+                </SelectContent>
+            </Select>
+        </SettingsStackedRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.rendering.enable_vsync")" data-setting-id="interface.rendering.enable_vsync">
+            <Switch Checked="@EnableVSync" CheckedChanged="SetEnableVSync" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.rendering.use_backdrop_blur")" data-setting-id="interface.rendering.use_backdrop_blur">
+            <Switch Checked="@UseBackdropBlur" CheckedChanged="SetUseBackdropBlur" />
+        </SettingsRow>
+    </SettingsSection>
     @* ── Sounds ── *@
-    @if (SettingsVisibility.IsVisible("interface.sounds"))
-    {
-        <SettingsSection Title="@T("Sounds")">
-            @if (SettingsVisibility.IsVisible("interface.sounds.disable_all_sounds"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.sounds.disable_all_sounds")" data-setting-id="interface.sounds.disable_all_sounds">
-                    <Switch Checked="@DisableAllSounds" CheckedChanged="SetDisableAllSounds" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.sounds.sound_volume"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.sounds.sound_volume")" data-setting-id="interface.sounds.sound_volume">
-                    <SettingsValue Value="@SoundVolume.ToString("0.00")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" data-step="0.05" Value="@SoundVolume" ValueChanged="SetSoundVolume" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+    <SettingsSection Title="@T("Sounds")">
+        <SettingsRow Label="@SettingsLabels.Label("interface.sounds.disable_all_sounds")" data-setting-id="interface.sounds.disable_all_sounds">
+            <Switch Checked="@DisableAllSounds" CheckedChanged="SetDisableAllSounds" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("interface.sounds.sound_volume")" data-setting-id="interface.sounds.sound_volume">
+            <SettingsValue Value="@SoundVolume.ToString("0.00")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="1" Step="0.05" data-step="0.05" Value="@SoundVolume" ValueChanged="SetSoundVolume" />
+        </SettingsRow>
+    </SettingsSection>
     @* ── Quick Terminal ── *@
-    @if (SettingsVisibility.IsVisible("interface.quick-terminal"))
-    {
-        <SettingsSection Title="@T("Quick Terminal")">
-            @if (SettingsVisibility.IsVisible("interface.quick-terminal.host"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.host")" data-setting-id="interface.quick-terminal.host">
-                    <Select Value="@QuickTerminalHost" ValueChanged="SetQuickTerminalHost">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="This Computer">@T("This Computer")</SelectItem>
-                            <SelectItem Value="Remote Host…">@T("Remote Host…")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.quick-terminal.open_on"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.open_on")" data-setting-id="interface.quick-terminal.open_on">
-                    <Select Value="@QuickTerminalOpenOn" ValueChanged="SetQuickTerminalOpenOn">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Display containing mouse">@T("Display containing mouse")</SelectItem>
-                            <SelectItem Value="Primary display">@T("Primary display")</SelectItem>
-                            <SelectItem Value="Active window">@T("Active window")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.quick-terminal.pin_to"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.pin_to")" data-setting-id="interface.quick-terminal.pin_to">
-                    <Select Value="@QuickTerminalPinTo" ValueChanged="SetQuickTerminalPinTo">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Off">@T("Off")</SelectItem>
-                            <SelectItem Value="Top">@T("Top")</SelectItem>
-                            <SelectItem Value="Bottom">@T("Bottom")</SelectItem>
-                            <SelectItem Value="Left">@T("Left")</SelectItem>
-                            <SelectItem Value="Right">@T("Right")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.quick-terminal.toolbar"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.toolbar")" data-setting-id="interface.quick-terminal.toolbar">
-                    <Select Value="@QuickTerminalToolbar" ValueChanged="SetQuickTerminalToolbar">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Hidden">@T("Hidden")</SelectItem>
-                            <SelectItem Value="Visible">@T("Visible")</SelectItem>
-                            <SelectItem Value="Auto">@T("Auto")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.quick-terminal.close_when_focus_is_lost"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.close_when_focus_is_lost")" data-setting-id="interface.quick-terminal.close_when_focus_is_lost">
-                    <Switch Checked="@CloseWhenFocusIsLost" CheckedChanged="SetCloseWhenFocusIsLost" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("interface.quick-terminal.hide_during_screen_sharing"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.hide_during_screen_sharing")" data-setting-id="interface.quick-terminal.hide_during_screen_sharing">
-                    <Switch Checked="@HideDuringScreenSharing" CheckedChanged="SetHideDuringScreenSharing" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+    <SettingsSection Title="@T("Quick Terminal")">
+        <SettingsRow Label="@SettingsLabels.Label("interface.quick-terminal.close_when_focus_is_lost")" data-setting-id="interface.quick-terminal.close_when_focus_is_lost">
+            <Switch Checked="@CloseWhenFocusIsLost" CheckedChanged="SetCloseWhenFocusIsLost" />
+        </SettingsRow>
+    </SettingsSection>
 </div>
 
 @code {
@@ -175,12 +69,7 @@
     [State] bool _disableAllSounds = SettingsStore.GetBool("interface.disable_all_sounds");
     [State] double _soundVolume = SettingsStore.GetDouble("interface.sound_volume");
 
-    [State] string _quickTerminalHost = SettingsStore.GetString("interface.quick_terminal_host");
-    [State] string _quickTerminalOpenOn = SettingsStore.GetString("interface.quick_terminal_open_on");
-    [State] string _quickTerminalPinTo = SettingsStore.GetString("interface.quick_terminal_pin_to");
-    [State] string _quickTerminalToolbar = SettingsStore.GetString("interface.quick_terminal_toolbar");
     [State] bool _closeWhenFocusIsLost = SettingsStore.GetBool("interface.quick_terminal_close_when_focus_lost");
-    [State] bool _hideDuringScreenSharing = SettingsStore.GetBool("interface.quick_terminal_hide_during_screen_sharing");
 
     void SetDisableAnimations(bool value)
     {
@@ -237,35 +126,10 @@
         SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
-    void SetQuickTerminalHost(string value)
-    {
-        QuickTerminalHost = "This Computer";
-        SettingsStore.SetString("interface.quick_terminal_host", QuickTerminalHost);
-    }
-    void SetQuickTerminalOpenOn(string value)
-    {
-        QuickTerminalOpenOn = value ?? string.Empty;
-        SettingsStore.SetString("interface.quick_terminal_open_on", QuickTerminalOpenOn);
-    }
-    void SetQuickTerminalPinTo(string value)
-    {
-        QuickTerminalPinTo = value ?? string.Empty;
-        SettingsStore.SetString("interface.quick_terminal_pin_to", QuickTerminalPinTo);
-    }
-    void SetQuickTerminalToolbar(string value)
-    {
-        QuickTerminalToolbar = value ?? string.Empty;
-        SettingsStore.SetString("interface.quick_terminal_toolbar", QuickTerminalToolbar);
-    }
     void SetCloseWhenFocusIsLost(bool value)
     {
         CloseWhenFocusIsLost = value;
         SettingsStore.SetBool("interface.quick_terminal_close_when_focus_lost", value);
-    }
-    void SetHideDuringScreenSharing(bool value)
-    {
-        HideDuringScreenSharing = value;
-        SettingsStore.SetBool("interface.quick_terminal_hide_during_screen_sharing", value);
     }
 
     // 命令面板行内控件按 settingId 直接调用这些 SetXxx（方案 2b：页面 OnMount 注册）。
@@ -279,12 +143,7 @@
         SettingWriters.RegisterBool("interface.rendering.use_backdrop_blur", SetUseBackdropBlur);
         SettingWriters.RegisterBool("interface.sounds.disable_all_sounds", SetDisableAllSounds);
         SettingWriters.RegisterDouble("interface.sounds.sound_volume", SetSoundVolume);
-        SettingWriters.RegisterString("interface.quick-terminal.host", SetQuickTerminalHost);
-        SettingWriters.RegisterString("interface.quick-terminal.open_on", SetQuickTerminalOpenOn);
-        SettingWriters.RegisterString("interface.quick-terminal.pin_to", SetQuickTerminalPinTo);
-        SettingWriters.RegisterString("interface.quick-terminal.toolbar", SetQuickTerminalToolbar);
         SettingWriters.RegisterBool("interface.quick-terminal.close_when_focus_is_lost", SetCloseWhenFocusIsLost);
-        SettingWriters.RegisterBool("interface.quick-terminal.hide_during_screen_sharing", SetHideDuringScreenSharing);
     }
 
     protected override void OnMount()

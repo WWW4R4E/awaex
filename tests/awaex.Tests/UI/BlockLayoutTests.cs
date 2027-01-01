@@ -325,10 +325,10 @@ public sealed class BlockLayoutTests
 		var block = new BlockRect("b1", 10, 20, 400, 200);
 
 		var pane = BlockLayout.ComputeCanvasViewport(block, false, "Compact", 10, 6);
-		Assert.Equal(new BlockCanvasViewport(20, 26, 380, 188), pane);
+		Assert.Equal(new BlockCanvasViewport(20, 26, 380 - BlockLayout.ScrollbarGutter, 188), pane);
 
 		var layer = BlockLayout.ComputeCanvasViewport(block, true, "Roomy", 10, 6);
-		Assert.Equal(new BlockCanvasViewport(20, 56, 380, 158), layer);
+		Assert.Equal(new BlockCanvasViewport(20, 56, 380 - BlockLayout.ScrollbarGutter, 158), layer);
 	}
 
 	[Fact]

@@ -338,7 +338,7 @@ body {
   display: none;
 }
 
-/* Progressive chrome enhancements for toolbar / boomer mode. */
+/* Progressive chrome enhancements for toolbar. */
 [data-awaex-toolbar-behavior="Hidden"] .awaex-topbar {
   display: none;
 }
@@ -347,12 +347,6 @@ body {
 [data-awaex-settings="true"] .awaex-settings-nav-row,
 [data-awaex-settings="true"] .awaex-topbar-tab {
   transition: background-color var(--awaex-animation-duration, 140ms) ease;
-}
-
-[data-awaex-boomer-mode="true"] .awaex-session-window,
-[data-awaex-boomer-mode="true"] .awaex-topbar-tab,
-[data-awaex-boomer-mode="true"] .awaex-settings-nav-row {
-  border-radius: 14px;
 }
 
 /* Root window background follows the selected theme palette (higher specificity than

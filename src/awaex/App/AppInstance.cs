@@ -20,7 +20,15 @@ public static class AppInstance
   // 主进程处理二次启动转发（在 UI 线程调用）。
   public static void OnSecondaryLaunch(IReadOnlyList<string>? arguments = null)
   {
-    if (arguments is { Count: > 0 }) ApplyEndpointArg(arguments);
+    if (arguments is { Count: > 0 })
+    {
+      if (HasFlag(arguments, "--reload-theme"))
+      {
+        ConfigWatcher.Apply(2);
+        if (arguments.Count == 1) return;
+      }
+      ApplyEndpointArg(arguments);
+    }
     if (Application.Current?.Lifetime is DesktopApplicationLifetime lifetime &&
         TrayService.Current is { HasVisibleWindows: false } tray &&
         lifetime.Windows.Count > 0)
@@ -30,6 +38,13 @@ public static class AppInstance
     }
 
     OpenMainWindow(createSession: true);
+  }
+
+  static bool HasFlag(IReadOnlyList<string> args, string flag)
+  {
+    foreach (var a in args)
+      if (string.Equals(a, flag, StringComparison.OrdinalIgnoreCase)) return true;
+    return false;
   }
 
   // createSession 为 true 时，新页面连接后立即创建默认 shell 会话。

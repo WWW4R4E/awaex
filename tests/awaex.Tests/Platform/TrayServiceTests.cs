@@ -47,10 +47,10 @@ public sealed class TrayServiceTests
 	}
 
 	[Fact]
-	public void TrayService_minimizes_to_tray_on_close_and_restores_from_menu()
+	public void TrayService_toggle_hides_all_and_close_opens_new_window_when_none_left()
 	{
 		bool wasShown = SettingsStore.GetBool(TrayService.ShowTrayIconKey);
-		bool wasMinimize = SettingsStore.GetBool(TrayService.MinimizeToTrayOnQuitKey);
+		bool wasKeep = SettingsStore.GetBool(TrayService.MinimizeToTrayOnQuitKey);
 		string wasLanguage = awaex.I18n.LanguageService.Current;
 		var previousApp = Application.Current;
 		try
@@ -62,8 +62,7 @@ public sealed class TrayServiceTests
 			var platform = new HeadlessPlatform();
 			var lifetime = new DesktopApplicationLifetime(platform,
 				new SoftwareRenderBackend(), new DefaultTextEngine(new FontCollection()));
-			var app = new TestApplication();
-			SetApplication(app, lifetime);
+			SetApplication(new TestApplication(), lifetime);
 
 			var window = new Window(new WindowOptions { Size = new Size(900, 700) })
 			{
@@ -71,30 +70,29 @@ public sealed class TrayServiceTests
 			};
 			window.Show();
 
-			using var tray = new TrayService(window.Platform, window, () => { });
+			int opened = 0;
+			using var tray = new TrayService(window.Platform, window, () => { }, openNewWindow: () => opened++);
 			tray.Refresh();
-			Assert.True(tray.ShouldMinimizeToTrayOnClose);
 
-			window.Close();
-			Assert.False(window.IsClosed);
-			Assert.False(window.Host!.Window.IsVisible);
-
+			// 关窗是真关闭；托盘只在还有窗口时整体隐藏/显示。
+			tray.HideAllWindows();
 			var icon = Assert.Single(platform.TrayIcons.Icons);
 			Assert.Equal("Show awaex", icon.Menu!.Items[0].Text);
 			icon.Menu.Items[0].RaiseClick();
 			Assert.True(window.Host!.Window.IsVisible);
+			Assert.Equal("Hide awaex", icon.Menu.Items[0].Text);
 
-			SettingsStore.SetBool(TrayService.MinimizeToTrayOnQuitKey, false);
-			tray.Refresh();
-			Assert.False(tray.ShouldMinimizeToTrayOnClose);
 			window.Close();
 			Assert.True(window.IsClosed);
+			Assert.Equal("Show awaex", icon.Menu.Items[0].Text);
+			icon.Menu.Items[0].RaiseClick();
+			Assert.Equal(1, opened);
 		}
 		finally
 		{
 			SetApplication(previousApp, previousApp?.Lifetime);
 			SettingsStore.SetBool(TrayService.ShowTrayIconKey, wasShown);
-			SettingsStore.SetBool(TrayService.MinimizeToTrayOnQuitKey, wasMinimize);
+			SettingsStore.SetBool(TrayService.MinimizeToTrayOnQuitKey, wasKeep);
 			awaex.I18n.LanguageService.SetLanguage(wasLanguage);
 		}
 	}

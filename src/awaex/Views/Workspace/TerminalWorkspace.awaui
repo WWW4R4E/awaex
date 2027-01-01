@@ -5,7 +5,7 @@
 
 <ContextMenu Open="@ContextMenuOpen.Value" OnOpenChange="VM.Shell.OnContextMenuOpenChange">
     <ContextMenuTrigger AsChild="true" Class="select-text">
-        <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host" @ref="TerminalHostRef" tabindex="0" @onpointerdown="OnTerminalPointerDown" @onwheel="OnWheel">
+        <div @key="TerminalHostKey" class="relative min-h-0 flex-1 overflow-hidden focus:outline-none awaex-terminal-host @(PointerHidden ? "cursor-none" : string.Empty)" @ref="TerminalHostRef" tabindex="0" @onpointerdown="OnTerminalPointerDown" @onpointermove="OnHostPointerMove" @onwheel="OnWheel">
             @if (WelcomeSelected.Value)
             {
                 <div class="absolute inset-[0] z-[30] overflow-y-auto overscroll-contain bg-background text-foreground in-[.awaex-root-transparent]:bg-transparent awaex-hello-host">
@@ -163,6 +163,8 @@
     void OnComposeAttachmentsChanged(IReadOnlyList<ComposeAttachment> items) => VM.Workspace.OnComposeAttachmentsChangedCommand.Execute(items);
 
     [State] string _language = LanguageService.Current;
+    // 输入时隐藏指针（hide_mouse_while_typing）：只在终端视图内生效，指针一动就恢复。
+    [State] bool _pointerHidden;
 
     string T(string source)
     {
@@ -170,10 +172,18 @@
         return LanguageService.Translate(source, Language);
     }
 
+    void OnTerminalInputSent()
+    {
+        if (SettingsStore.GetBool("terminal.hide_mouse_while_typing")) PointerHidden = true;
+    }
+
+    void OnHostPointerMove(PointerEvent e) => PointerHidden = false;
+
     protected override void OnMount()
     {
         base.OnMount();
         LanguageService.Changed += OnServiceLanguageChanged;
+        VM.Server.TerminalInputSent += OnTerminalInputSent;
     }
 
     void OnServiceLanguageChanged(string id) => Language = id;
@@ -194,6 +204,7 @@
     protected override void OnUnmount()
     {
         LanguageService.Changed -= OnServiceLanguageChanged;
+        VM.Server.TerminalInputSent -= OnTerminalInputSent;
         _bindings.Dispose();
         base.OnUnmount();
     }

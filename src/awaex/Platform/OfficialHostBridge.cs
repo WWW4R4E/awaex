@@ -52,14 +52,11 @@ public static class OfficialHostBridge
   {
     try
     {
-      Diag.Write($"OFFICIAL_PERFORM client={clientId} action={action}");
       await api.PerformClientActionAsync(clientId, action, args, timeoutMs: 10000, ct: ct).ConfigureAwait(false);
       return (true, null);
     }
     catch (Exception ex)
     {
-      // 官方未开启远程控制时会返回 refused，这里不阻断 awaex 自己的连接。
-      Diag.Write($"OFFICIAL_PERFORM_FAIL action={action} err={ex.Message}");
       return (false, ex.Message);
     }
   }

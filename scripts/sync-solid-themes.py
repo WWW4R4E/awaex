@@ -6,6 +6,7 @@ Source:
 
 Output:
     solidjs2/src/demo/themes.ts
+    src/awaex/Themes/<id>.toml  (Ghostty-format theme files embedded into the app)
 
 The generated preview cards and CSS tokens mirror ThemePalette.BuildCards() and
 ThemePalette.Apply(), so the web demo cannot drift from the desktop app's themes.
@@ -19,6 +20,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src/awaex/Settings/Catalogs/Base16Schemes.cs"
 TARGET = ROOT / "solidjs2/src/demo/themes.ts"
+THEME_DIR = ROOT / "src/awaex/Themes"
+
+# 内置主题落成 Ghostty 兼容的主题文件（.toml）：normal 用标准槽位，
+# bright 里黑/白/红换槽（Base03/07/09），其余与 normal 共用。
+SLOT_BASES = ["00", "08", "0B", "0A", "0D", "0E", "0C", "05",
+              "03", "09", "0B", "0A", "0D", "0E", "0C", "07"]
 
 SCHEME = re.compile(
     r'new\("([^"]+)", "([^"]+)", (true|false), (\d+), '
@@ -171,6 +178,31 @@ def main() -> None:
 
     TARGET.write_text(HEADER + "\n".join(lines) + "\n" + FOOTER, encoding="utf-8", newline="\n")
     print(f"Wrote {TARGET.relative_to(ROOT)}: {len(lines)} themes ({dark} dark, {light} light)")
+    write_theme_files(source)
+
+
+def write_theme_files(source: str) -> None:
+    """把每个 base16 主题写成 Ghostty 兼容的 .toml 主题文件，供 ThemeStore 嵌入。"""
+    THEME_DIR.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for match in SCHEME.finditer(source):
+        id_, name, _is_dark, _accent, colors_text = match.groups()
+        colors = HEX.findall(colors_text)
+        c = {base: colors[int(base, 16)] for base in ("00", "02", "03", "05", "07", "08", "09", "0A", "0B", "0C", "0D", "0E")}
+        out = [f"# name: {name}"]
+        out += [f"palette = {slot}={c[base]}" for slot, base in enumerate(SLOT_BASES)]
+        out += [
+            f"background = {c['00']}",
+            f"foreground = {c['05']}",
+            f"cursor-color = {c['05']}",
+            f"cursor-text = {c['00']}",
+            f"selection-background = {c['02']}",
+            f"selection-foreground = {c['05']}",
+            "",
+        ]
+        (THEME_DIR / f"{id_}.toml").write_text("\n".join(out), encoding="utf-8", newline="\n")
+        written += 1
+    print(f"Wrote {THEME_DIR.relative_to(ROOT)}/: {written} theme files")
 
 
 if __name__ == "__main__":

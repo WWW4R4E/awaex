@@ -118,9 +118,9 @@
                 <div class="flex flex-col gap-2 [&+.awaex-hello-section]:border-t [&+.awaex-hello-section]:border-border [&+.awaex-hello-section]:pt-3 awaex-hello-section">
                     <text class="text-sm font-semibold">@L("hello.darkTheme")</text>
                     <div class="flex flex-wrap gap-3">
-                        @foreach (var o in ThemePalette.DarkCards)
+                        @foreach (var o in ThemePalette.CardsFor(true))
                         {
-                            <Toggle @key="o.Id" Class="@OptionClass(DarkTheme, o.Id)" Pressed="@IsSelected(DarkTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
+                            <Toggle @key="o.Id" Class="@OptionClass(DarkTheme, o.Id)" Pressed="@IsSelected(DarkTheme, o.Id)" @onclick="() => SelectTheme(o.Id, true)">
                                 <div class="flex h-9 w-full flex-row items-center justify-between gap-1 rounded-md p-2" style="@o.PreviewStyle">
                                     <text class="text-xl font-bold">Aa</text>
                                     <div class="flex gap-1">
@@ -138,9 +138,9 @@
                 <div class="flex flex-col gap-2 [&+.awaex-hello-section]:border-t [&+.awaex-hello-section]:border-border [&+.awaex-hello-section]:pt-3 awaex-hello-section">
                     <text class="text-sm font-semibold">@L("hello.lightTheme")</text>
                     <div class="flex flex-wrap gap-3">
-                        @foreach (var o in ThemePalette.LightCards)
+                        @foreach (var o in ThemePalette.CardsFor(false))
                         {
-                            <Toggle @key="o.Id" Class="@OptionClass(LightTheme, o.Id)" Pressed="@IsSelected(LightTheme, o.Id)" @onclick="() => SelectTheme(o.Id)">
+                            <Toggle @key="o.Id" Class="@OptionClass(LightTheme, o.Id)" Pressed="@IsSelected(LightTheme, o.Id)" @onclick="() => SelectTheme(o.Id, false)">
                                 <div class="flex h-9 w-full flex-row items-center justify-between gap-1 rounded-md p-2" style="@o.PreviewStyle">
                                     <text class="text-xl font-bold">Aa</text>
                                     <div class="flex gap-1">
@@ -433,10 +433,10 @@
         SettingsBridge.ApplyTabPlacement?.Invoke(value);
     }
 
-    void SelectTheme(string value)
+    void SelectTheme(string value, bool dark)
     {
-        if (!ThemePalette.Select(value)) return;
-        if (ThemePalette.IsDarkTheme(value)) DarkTheme = value;
+        if (!ThemePalette.Select(value, dark)) return;
+        if (dark) DarkTheme = value;
         else LightTheme = value;
     }
 

@@ -8,6 +8,7 @@ using Ghostty.Vt;
 using Ghostty.Vt.Enums;
 using Ghostty.Vt.Raw;
 using Ghostty.Vt.Types;
+using awaex.Settings;
 using GhosttyTerminal = Ghostty.Vt.Terminal;
 
 namespace Awaex.Desktop.Terminal;
@@ -22,7 +23,7 @@ internal static class TerminalNativeAccess
 
 // 原生 ABI（快照解码器与格式化器）仅用于恢复 GHOSTSNP 快照；
 // 日常 VT 输入与渲染走 NativeAOT 安全的 Terminal 封装 API。
-public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
+public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine, ITerminalThemeEngine
 {
   private static ReadOnlySpan<byte> SnapshotMagic => "GHOSTSNP"u8;
 
@@ -47,6 +48,7 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
   private int _cellWidthPx = DefaultCellWidthPx;
   private int _cellHeightPx = DefaultCellHeightPx;
   private long _nextAnimationTickMs;
+  private awaex.Settings.Catalogs.Theme? _customTheme;
 
   public GhosttyVtEngine(int cols = 80, int rows = 24)
   {
@@ -115,6 +117,48 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
   public long NextAnimationTickMs
   {
     get { lock (_gate) return _nextAnimationTickMs; }
+  }
+
+  public void ApplyTheme(awaex.Settings.Catalogs.Theme? theme)
+  {
+    lock (_gate)
+    {
+      _customTheme = theme;
+      ApplyThemeLocked();
+    }
+  }
+
+  void ApplyThemeLocked()
+  {
+    if (_customTheme is null)
+    {
+      _terminal.SetColorPalette(null);
+      _terminal.SetForegroundColor(null);
+      _terminal.SetBackgroundColor(null);
+      _terminal.SetCursorColor(null);
+      return;
+    }
+
+    ColorRgb Parse(string hex)
+    {
+      // ThemeStore 解析时已归一化，这里失败只可能是数据被外部改坏；记日志并回落前景色，不再静默变黑。
+      if (!CommonSettings.TryParseHexRgb(hex, out var rgb))
+      {
+        CommonSettings.TryParseHexRgb(_customTheme.Foreground, out rgb);
+      }
+      return new ColorRgb { R = (byte)rgb.R, G = (byte)rgb.G, B = (byte)rgb.B };
+    }
+
+    // OSC 4 的逐索引覆盖优先于 SetColorPalette 设置的默认调色板，先写 OSC 104 清掉全部覆盖，
+    // 否则快照重放/sHELL 写过的覆盖会让主题 16 色失效（表现为只有背景/前景/光标跟随主题）。
+    _terminal.VTWrite("\x1b]104\x1b\\"u8);
+    var palette = _terminal.ColorPaletteDefault;
+    for (int i = 0; i < awaex.Settings.Catalogs.Theme.AnsiCount; i++)
+      palette[i] = Parse(_customTheme.Ansi[i]);
+    _terminal.SetColorPalette(palette);
+    _terminal.SetForegroundColor(Parse(_customTheme.Foreground));
+    _terminal.SetBackgroundColor(Parse(_customTheme.Background));
+    _terminal.SetCursorColor(Parse(_customTheme.Cursor));
   }
 
   // 仅接受含 GHOSTSNP 魔数且到 FINISH 标记完整的快照；残缺或拿不到 SOURCE_OFFSET 时直接失败。
@@ -223,6 +267,7 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
             _terminal.Dispose();
             _terminal = next;
             _terminalHandle = TerminalNativeAccess.GetNativeHandle(next);
+            ApplyThemeLocked();
             trailingVt = tail;
             return true;
           }
@@ -319,6 +364,8 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
       rs.Update(_terminal);
 
       var palette = rs.Colors.Palette ?? _terminal.ColorPalette;
+      var defaultPalette = _terminal.ColorPaletteDefault;
+      string boldBright = SettingsStore.GetString("terminal.bold_text_bright_colors");
       ColorRgb defaultFg = rs.Colors.Foreground;
       ColorRgb defaultBg = rs.Colors.Background;
       ColorRgb? cursorColor = rs.Colors.CursorHasValue
@@ -348,6 +395,15 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
         {
           var cell = cellEnumerator.Current;
           var fg = cell.Style.FgColor.Resolve(palette, defaultFg);
+          // 粗体基础色映射到亮色：只对调色板 0–7 生效；Auto 在亮色槽被程序改写过后不再映射。
+          if (cell.Style.Bold && boldBright.Length > 0 && boldBright != "Off" && palette is { Length: >= 16 } &&
+              cell.Style.FgColor.Tag == StyleColorTag.Palette && cell.Style.FgColor.PaletteIndex < 8)
+          {
+            byte bright = (byte)(cell.Style.FgColor.PaletteIndex + 8);
+            if (boldBright == "On" || defaultPalette is null || defaultPalette.Length <= bright ||
+                !defaultPalette[bright].Equals(palette[bright]))
+              fg = palette[bright];
+          }
           var bg = cell.Style.BgColor.Resolve(palette, defaultBg);
           bool isWide = cell.Wide == CellWide.Wide;
           bool isSpacer = cell.Wide is CellWide.SpacerTail or CellWide.SpacerHead;
@@ -383,7 +439,15 @@ public sealed unsafe partial class GhosttyVtEngine : ITerminalEngine
         ReadSelectionSpansLocked(),
         (ulong)scrollbar.total,
         (ulong)scrollbar.offset,
-        (ulong)scrollbar.len);
+        (ulong)scrollbar.len,
+        // 程序通过 DECSCUSR 请求的光标形状；是否采纳由 canvas 按 cursor_force_style 决定。
+        CursorShape: rs.CursorStyle switch
+        {
+          CursorVisualStyle.Bar => "Beam",
+          CursorVisualStyle.Underline => "Underline",
+          _ => "Block",
+        },
+        CursorTextHex: _customTheme?.CursorText ?? ToHex(defaultBg));
     }
   }
 

@@ -1,0 +1,23 @@
+# name: Ayu Dark
+palette = 0=#0B0E14
+palette = 1=#F07178
+palette = 2=#AAD94C
+palette = 3=#FFB454
+palette = 4=#59C2FF
+palette = 5=#D2A6FF
+palette = 6=#95E6CB
+palette = 7=#E6E1CF
+palette = 8=#3E4B59
+palette = 9=#FF8F40
+palette = 10=#AAD94C
+palette = 11=#FFB454
+palette = 12=#59C2FF
+palette = 13=#D2A6FF
+palette = 14=#95E6CB
+palette = 15=#F2F0E7
+background = #0B0E14
+foreground = #E6E1CF
+cursor-color = #E6E1CF
+cursor-text = #0B0E14
+selection-background = #202229
+selection-foreground = #E6E1CF

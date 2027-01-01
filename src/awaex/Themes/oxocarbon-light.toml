@@ -1,0 +1,23 @@
+# name: Oxocarbon Light
+palette = 0=#F2F4F8
+palette = 1=#FF7EB6
+palette = 2=#42BE65
+palette = 3=#FF6F00
+palette = 4=#0F62FE
+palette = 5=#BE95FF
+palette = 6=#673AB7
+palette = 7=#525F70
+palette = 8=#A1ACBA
+palette = 9=#EE5396
+palette = 10=#42BE65
+palette = 11=#FF6F00
+palette = 12=#0F62FE
+palette = 13=#BE95FF
+palette = 14=#673AB7
+palette = 15=#272D35
+background = #F2F4F8
+foreground = #525F70
+cursor-color = #525F70
+cursor-text = #F2F4F8
+selection-background = #BEC6CF
+selection-foreground = #525F70

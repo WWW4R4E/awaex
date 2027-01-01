@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using awaex.Platform;
+using awaex.Settings;
 
 namespace Awaex.Protocol;
 
@@ -248,6 +249,11 @@ public static class SshTunnelPool
 
   private static void AddCommonSshOptions(ProcessStartInfo psi, string host, int port, bool hadSecret, string? secret)
   {
+    var agentSocket = SshAgentSocket.Resolve(
+      Environment.GetEnvironmentVariable("SSH_AUTH_SOCK"),
+      SettingsStore.GetString(SshAgentSocket.ModeKey),
+      SettingsStore.GetString(SshAgentSocket.SocketKey));
+    if (agentSocket is not null) psi.Environment["SSH_AUTH_SOCK"] = agentSocket;
     // Windows 上 localhost 常先解析到 ::1 再等 8 秒超时才回退 127.0.0.1，直接走 IPv4 省掉这段等待。
     if (string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase))
       psi.ArgumentList.Add("-4");

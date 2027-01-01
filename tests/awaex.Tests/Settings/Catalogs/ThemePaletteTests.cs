@@ -10,15 +10,14 @@ namespace awaex.Tests;
 public sealed class ThemePaletteTests
 {
 	[Fact]
-	public void Theme_cards_cover_dark_and_light_base16_schemes()
+	public void Theme_cards_cover_dark_and_light_themes()
 	{
 		Assert.NotEmpty(ThemePalette.DarkCards);
 		Assert.NotEmpty(ThemePalette.LightCards);
 		Assert.All(ThemePalette.DarkCards, c => Assert.True(c.IsDark));
 		Assert.All(ThemePalette.LightCards, c => Assert.False(c.IsDark));
-		Assert.True(ThemePalette.IsDarkTheme("midnight")); // legacy alias
-		Assert.False(ThemePalette.IsDarkTheme("buttercream-diner")); // legacy alias
-		Assert.Equal("tokyo-night-dark", ThemePalette.Card("midnight")!.Id);
+		Assert.True(ThemePalette.IsDarkTheme("flexoki-dark"));
+		Assert.False(ThemePalette.IsDarkTheme("flexoki-light"));
 	}
 
 	[Fact]
@@ -109,7 +108,7 @@ public sealed class ThemePaletteTests
 
 			Assert.Equal("nord", el.GetAttributeOverride(ThemePalette.AttrThemeId));
 			Assert.Equal("dark", el.GetAttributeOverride("data-aw-theme"));
-			Assert.Equal("#88C0D0", el.GetStyleOverride("--primary"));
+			Assert.Equal("#81A1C1", el.GetStyleOverride("--primary"));
 			Assert.Equal("0.45", el.GetStyleOverride(ThemePalette.VarBackgroundOpacity));
 			Assert.Equal("true", el.GetAttributeOverride(ThemePalette.AttrTint));
 			Assert.Equal("true", el.GetAttributeOverride(ThemePalette.AttrAdaptive));
@@ -145,7 +144,7 @@ public sealed class ThemePaletteTests
 			Assert.Equal("dark", el.GetAttributeOverride("data-aw-theme"));
 			Assert.Equal("#BD93F9", el.GetStyleOverride("--primary"));
 
-			SettingsStore.SetString(ThemePalette.KeyLightTheme, "buttercream-diner");
+			SettingsStore.SetString(ThemePalette.KeyLightTheme, "flexoki-light");
 			SettingsStore.SetString("themes.appearance", "Light");
 			ThemePalette.Apply(root);
 			Assert.Equal("flexoki-light", el.GetAttributeOverride(ThemePalette.AttrThemeId));
@@ -187,14 +186,13 @@ public sealed class ThemePaletteTests
 	[Fact]
 	public void Status_colors_follow_theme_hue_instead_of_base16_slots()
 	{
-		// Rosé Pine 的 Base08 是粉色、Base0B 是暗青：error 取粉色，done 没有绿可挑就回落默认。
-		var rose = Base16Schemes.All.First(s => s.Id == "rose-pine");
-		Assert.Equal("#EB6F92", ThemePalette.PickStatusColor(rose.Colors, rose.Base00, ThemePalette.HueStatusError));
-		Assert.Null(ThemePalette.PickStatusColor(rose.Colors, rose.Base00, ThemePalette.HueStatusDone));
+		// Rosé Pine 的红色是粉调（#EB6F92）：error 取它，done 在它的 16 色里没有可用的绿所以回落默认。
+		var rose = ThemeStore.Find("rose-pine")!;
+		Assert.Equal("#EB6F92", ThemePalette.PickStatusColor(rose.Ansi, rose.Background, ThemePalette.HueStatusError));
+		Assert.Null(ThemePalette.PickStatusColor(rose.Ansi, rose.Background, ThemePalette.HueStatusDone));
 
-		// Tokyo Night 的 Base08 是淡紫、红色在 Base0F：按色相取到 Base0F，而不是槽位上的淡紫。
-		var tokyo = Base16Schemes.All.First(s => s.Id == "tokyo-night-dark");
-		Assert.Equal("#F7768E", ThemePalette.PickStatusColor(tokyo.Colors, tokyo.Base00, ThemePalette.HueStatusError));
+		var nord = ThemeStore.Find("nord")!;
+		Assert.Equal("#BF616A", ThemePalette.PickStatusColor(nord.Ansi, nord.Background, ThemePalette.HueStatusError));
 	}
 
 	[Fact]
@@ -226,28 +224,6 @@ public sealed class ThemePaletteTests
 			ThemePalette.SetAppearance("Auto");
 			Assert.Equal("nord", ThemePalette.ForMode(true));
 			Assert.Equal("one-light", ThemePalette.ForMode(false));
-		}
-		finally
-		{
-			SettingsStore.Platform = previousPlatform;
-			Restore(previous);
-		}
-	}
-
-	[Fact]
-	public void ForMode_migrates_legacy_single_theme_selection()
-	{
-		var previous = Snapshot();
-		var previousPlatform = SettingsStore.Platform;
-		try
-		{
-			SettingsStore.Platform = null;
-			SettingsStore.SetString(ThemePalette.KeyDarkTheme, string.Empty);
-			SettingsStore.SetString(ThemePalette.KeyLightTheme, string.Empty);
-			SettingsStore.SetString("themes.selected", "dracula");
-
-			Assert.Equal("dracula", ThemePalette.ForMode(true));
-			Assert.Equal("default-light", ThemePalette.ForMode(false));
 		}
 		finally
 		{

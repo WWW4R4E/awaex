@@ -28,15 +28,7 @@ public static class SettingsIcons
   public static readonly SvgDocument Shells =
     Glyph("<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m6 9 3 3-3 3\"/><path d=\"M12 15h5\"/>");
 
-  public static readonly SvgDocument Integrations =
-    Glyph("<path d=\"M12 2v4\"/><path d=\"M12 18v4\"/><path d=\"M4.93 4.93l2.83 2.83\"/>" +
-      "<path d=\"M16.24 16.24l2.83 2.83\"/><path d=\"M2 12h4\"/><path d=\"M18 12h4\"/>" +
-      "<circle cx=\"12\" cy=\"12\" r=\"4\"/>");
-
-  // 分类显隐由内嵌 settings-visibility.json 清单决定。
-  public static bool IsCategoryVisible(string id) => SettingsVisibility.IsVisible(id);
-
-  // 顺序对齐 Rex 参考版侧栏；未实现的分类保留在目录中，由 settings-visibility.json 关闭。
+  // 顺序对齐 Rex 参考版侧栏。
   public static readonly IReadOnlyList<SettingCategory> Categories =
   [
     new("server", "Server",
@@ -63,9 +55,6 @@ public static class SettingsIcons
     new("shortcuts", "Shortcuts",
       "The working window, block, clipboard and terminal key bindings.",
       LucideIcons.GripVertical),
-    new("integrations", "Integrations",
-      "Connect external tools and services.",
-      Integrations),
     new("notifications", "Notifications",
       "Choose when awaex notifies you about sessions, agents and updates.",
       LucideIcons.Bell),

@@ -24,6 +24,7 @@ public static class SettingsPageIndex
     ("shells", static () => new ShellsSettings()),
     ("shortcuts", static () => new ShortcutsSettings()),
     ("notifications", static () => new NotificationsSettings()),
+    ("developer", static () => new DeveloperSettings()),
     ("plugins", static () => new PluginsSettings()),
     ("server", static () => new ServerSettings()),
   ];

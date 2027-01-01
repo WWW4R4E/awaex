@@ -1,0 +1,23 @@
+# name: Catppuccin Latte
+palette = 0=#EFF1F5
+palette = 1=#D20F39
+palette = 2=#40A02B
+palette = 3=#DF8E1D
+palette = 4=#1E66F5
+palette = 5=#8839EF
+palette = 6=#179299
+palette = 7=#4C4F69
+palette = 8=#BCC0CC
+palette = 9=#FE640B
+palette = 10=#40A02B
+palette = 11=#DF8E1D
+palette = 12=#1E66F5
+palette = 13=#8839EF
+palette = 14=#179299
+palette = 15=#7287FD
+background = #EFF1F5
+foreground = #4C4F69
+cursor-color = #4C4F69
+cursor-text = #EFF1F5
+selection-background = #CCD0DA
+selection-foreground = #4C4F69

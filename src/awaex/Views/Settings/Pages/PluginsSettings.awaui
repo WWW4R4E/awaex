@@ -5,153 +5,117 @@
 @using awaex.Plugins
 
 <div class="flex flex-col gap-6">
-    @if (SettingsVisibility.IsVisible("plugins.installed"))
-    {
-        <SettingsGroup Title="@T("Installed")">
-            @* 这个分区里每组都有独立的卡片和计数说明，所以不用 SettingsSection（它会强制套一层分组框）。 *@
-            <SettingsSection>
-                @if (SettingsVisibility.IsVisible("plugins.installed.init_lua"))
-                {
-                    <SettingsStackedRow Label="@SettingsLabels.Label("plugins.installed.init_lua")" data-setting-id="plugins.installed.init_lua">
-                        <Hint><SettingsHint>@StatusText</SettingsHint></Hint>
-                        <SettingsValue Value="@LuaPath" Class="font-mono" />
-                    </SettingsStackedRow>
-                }
-                @if (LastError.Length != 0 && SettingsVisibility.IsVisible("plugins.installed.last_error"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.last_error")" data-setting-id="plugins.installed.last_error">
-                        <SettingsValue Value="@LastError" />
-                    </SettingsRow>
-                }
-            </SettingsSection>
-            <SettingsHint>@InstalledHint</SettingsHint>
-            <SettingsHint>@TFormat("Scripts ({0})", Scripts.Count)</SettingsHint>
-            <SettingsSection>
-                @foreach (var s in Scripts)
-                {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.script"))
-                    {
-                    <SettingsStackedRow @key="s.Name" Label="@s.Name" LabelClass="font-mono" data-setting-id="plugins.installed.script">
-                        <SettingsValue Value="@ScriptMeta(s)" />
-                    </SettingsStackedRow>
-                    }
-                }
-                @if (Scripts.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_scripts_loaded"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_scripts_loaded")" data-setting-id="plugins.installed.no_scripts_loaded">
-                        <SettingsValue Value="@T("Create init.lua or reload plugins")" />
-                    </SettingsRow>
-                }
-            </SettingsSection>
-            <SettingsHint>@TFormat("Actions ({0})", Actions.Count)</SettingsHint>
-            <SettingsSection>
-                @foreach (var a in Actions)
-                {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.action"))
-                    {
-                        <SettingsStackedRow @key="@a.Name" Label="@ClientLuaDisplay.ActionLabel(a)" data-setting-id="plugins.installed.action">
-                            <Hint><SettingsHint>@ClientLuaDisplay.ActionHint(a)</SettingsHint></Hint>
-                            <SettingsValue Value="@a.Name" Class="font-mono" />
-                        </SettingsStackedRow>
-                    }
-                }
-                @if (Actions.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_actions"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_actions")" data-setting-id="plugins.installed.no_actions">
-                        <SettingsValue Value="@T("client.keymap has no actions")" />
-                    </SettingsRow>
-                }
-            </SettingsSection>
-            <SettingsHint>@TFormat("Bindings ({0})", Bindings.Count)</SettingsHint>
-            <SettingsSection>
-                @foreach (var b in BindingRows)
-                {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.binding"))
-                    {
-                        <SettingsStackedRow @key="b.Id" Label="@b.Keys" LabelClass="font-mono" data-setting-id="plugins.installed.binding">
-                            <Hint><SettingsHint>@ClientLuaDisplay.BindingHint(b)</SettingsHint></Hint>
-                            <SettingsValue Value="@b.ActionTitle" />
-                        </SettingsStackedRow>
-                    }
-                }
-                @if (Bindings.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_lua_bindings"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_lua_bindings")" data-setting-id="plugins.installed.no_lua_bindings">
-                        <SettingsValue Value="@T("Bindings appear after connecting to Rex")" />
-                    </SettingsRow>
-                }
-            </SettingsSection>
-            <SettingsHint>@TFormat("Diagnostics ({0})", Diagnostics.Count)</SettingsHint>
-            <SettingsSection>
-                @foreach (var d in DiagnosticRows)
-                {
-                    @if (SettingsVisibility.IsVisible("plugins.installed.diagnostic"))
-                    {
-                        <SettingsStackedRow @key="d.Id" Label="@d.Severity" data-setting-id="plugins.installed.diagnostic">
-                            <Hint><SettingsHint>@ClientLuaDisplay.DiagnosticHint(d)</SettingsHint></Hint>
-                            <SettingsValue Value="@d.Message" />
-                        </SettingsStackedRow>
-                    }
-                }
-                @if (Diagnostics.Count == 0 && SettingsVisibility.IsVisible("plugins.installed.no_diagnostics"))
-                {
-                    <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_diagnostics")" data-setting-id="plugins.installed.no_diagnostics">
-                        <SettingsValue Value="@T("init.lua loaded cleanly")" />
-                    </SettingsRow>
-                }
-            </SettingsSection>
-        </SettingsGroup>
-    }
-    @if (SettingsVisibility.IsVisible("plugins.behaviour"))
-    {
-        <SettingsSection Title="@T("Behaviour")">
-            @if (SettingsVisibility.IsVisible("plugins.behaviour.enable_plugins"))
+    <SettingsGroup Title="@T("Installed")">
+        @* 这个分区里每组都有独立的卡片和计数说明，所以不用 SettingsSection（它会强制套一层分组框）。 *@
+        <SettingsSection>
+            <SettingsStackedRow Label="@SettingsLabels.Label("plugins.installed.init_lua")" data-setting-id="plugins.installed.init_lua">
+                <Hint><SettingsHint>@StatusText</SettingsHint></Hint>
+                <SettingsValue Value="@LuaPath" Class="font-mono" />
+            </SettingsStackedRow>
+            @if (LastError.Length != 0)
             {
-                <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.enable_plugins")" data-setting-id="plugins.behaviour.enable_plugins">
-                    <Switch Checked="@PluginsEnabled" CheckedChanged="SetPluginsEnabled" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("plugins.behaviour.load_community_plugins"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.load_community_plugins")" data-setting-id="plugins.behaviour.load_community_plugins">
-                    <Switch Checked="@Community" CheckedChanged="SetCommunity" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("plugins.behaviour.plugin_directory"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.plugin_directory")" data-setting-id="plugins.behaviour.plugin_directory">
-                    <SettingsValue Value="@PluginDir" Class="font-mono" />
-                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OpenPluginDir">@T("Open…")</Button>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("plugins.behaviour.update_policy"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.update_policy")" data-setting-id="plugins.behaviour.update_policy">
-                    <Select Value="@UpdatePolicy" ValueChanged="SetUpdatePolicy">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("选择")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="auto">@T("Automatic")</SelectItem>
-                            <SelectItem Value="ask">@T("Ask first")</SelectItem>
-                            <SelectItem Value="off">@T("Never")</SelectItem>
-                        </SelectContent>
-                    </Select>
+                <SettingsRow Label="@SettingsLabels.Label("plugins.installed.last_error")" data-setting-id="plugins.installed.last_error">
+                    <SettingsValue Value="@LastError" />
                 </SettingsRow>
             }
         </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("plugins.marketplace"))
-    {
-        <SettingsGroup Title="@T("Marketplace")">
-            <SettingsActions>
-                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Browse">@T("Browse plugins…")</Button>
-                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Install">@T("Install from file…")</Button>
-                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ReloadPlugins">@T("Reload plugins")</Button>
-            </SettingsActions>
-            <SettingsHint>@Hint</SettingsHint>
-        </SettingsGroup>
-    }
+        <SettingsHint>@InstalledHint</SettingsHint>
+        <SettingsHint>@TFormat("Scripts ({0})", Scripts.Count)</SettingsHint>
+        <SettingsSection>
+            @foreach (var s in Scripts)
+            {
+            <SettingsStackedRow @key="s.Name" Label="@s.Name" LabelClass="font-mono" data-setting-id="plugins.installed.script">
+                <SettingsValue Value="@ScriptMeta(s)" />
+            </SettingsStackedRow>
+            }
+            @if (Scripts.Count == 0)
+            {
+                <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_scripts_loaded")" data-setting-id="plugins.installed.no_scripts_loaded">
+                    <SettingsValue Value="@T("Create init.lua or reload plugins")" />
+                </SettingsRow>
+            }
+        </SettingsSection>
+        <SettingsHint>@TFormat("Actions ({0})", Actions.Count)</SettingsHint>
+        <SettingsSection>
+            @foreach (var a in Actions)
+            {
+                <SettingsStackedRow @key="@a.Name" Label="@ClientLuaDisplay.ActionLabel(a)" data-setting-id="plugins.installed.action">
+                    <Hint><SettingsHint>@ClientLuaDisplay.ActionHint(a)</SettingsHint></Hint>
+                    <SettingsValue Value="@a.Name" Class="font-mono" />
+                </SettingsStackedRow>
+            }
+            @if (Actions.Count == 0)
+            {
+                <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_actions")" data-setting-id="plugins.installed.no_actions">
+                    <SettingsValue Value="@T("client.keymap has no actions")" />
+                </SettingsRow>
+            }
+        </SettingsSection>
+        <SettingsHint>@TFormat("Bindings ({0})", Bindings.Count)</SettingsHint>
+        <SettingsSection>
+            @foreach (var b in BindingRows)
+            {
+                <SettingsStackedRow @key="b.Id" Label="@b.Keys" LabelClass="font-mono" data-setting-id="plugins.installed.binding">
+                    <Hint><SettingsHint>@ClientLuaDisplay.BindingHint(b)</SettingsHint></Hint>
+                    <SettingsValue Value="@b.ActionTitle" />
+                </SettingsStackedRow>
+            }
+            @if (Bindings.Count == 0)
+            {
+                <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_lua_bindings")" data-setting-id="plugins.installed.no_lua_bindings">
+                    <SettingsValue Value="@T("Bindings appear after connecting to Rex")" />
+                </SettingsRow>
+            }
+        </SettingsSection>
+        <SettingsHint>@TFormat("Diagnostics ({0})", Diagnostics.Count)</SettingsHint>
+        <SettingsSection>
+            @foreach (var d in DiagnosticRows)
+            {
+                <SettingsStackedRow @key="d.Id" Label="@d.Severity" data-setting-id="plugins.installed.diagnostic">
+                    <Hint><SettingsHint>@ClientLuaDisplay.DiagnosticHint(d)</SettingsHint></Hint>
+                    <SettingsValue Value="@d.Message" />
+                </SettingsStackedRow>
+            }
+            @if (Diagnostics.Count == 0)
+            {
+                <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_diagnostics")" data-setting-id="plugins.installed.no_diagnostics">
+                    <SettingsValue Value="@T("init.lua loaded cleanly")" />
+                </SettingsRow>
+            }
+        </SettingsSection>
+    </SettingsGroup>
+    <SettingsSection Title="@T("Behaviour")">
+        <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.enable_plugins")" data-setting-id="plugins.behaviour.enable_plugins">
+            <Switch Checked="@PluginsEnabled" CheckedChanged="SetPluginsEnabled" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.load_community_plugins")" data-setting-id="plugins.behaviour.load_community_plugins">
+            <Switch Checked="@Community" CheckedChanged="SetCommunity" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.plugin_directory")" data-setting-id="plugins.behaviour.plugin_directory">
+            <SettingsValue Value="@PluginDir" Class="font-mono" />
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OpenPluginDir">@T("Open…")</Button>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.update_policy")" data-setting-id="plugins.behaviour.update_policy">
+            <Select Value="@UpdatePolicy" ValueChanged="SetUpdatePolicy">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("选择")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="auto">@T("Automatic")</SelectItem>
+                    <SelectItem Value="ask">@T("Ask first")</SelectItem>
+                    <SelectItem Value="off">@T("Never")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsGroup Title="@T("Marketplace")">
+        <SettingsActions>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Browse">@T("Browse plugins…")</Button>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Install">@T("Install from file…")</Button>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ReloadPlugins">@T("Reload plugins")</Button>
+        </SettingsActions>
+        <SettingsHint>@Hint</SettingsHint>
+    </SettingsGroup>
 </div>
 
 @code {

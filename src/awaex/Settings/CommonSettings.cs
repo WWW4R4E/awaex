@@ -218,11 +218,9 @@ public static class CommonSettings
     ShadcnTheme.SetReducedMotion(root, reduced);
 
     // 数值 / 颜色类 CSS 变量。--awaex-ui-scale 是唯一缩放来源：下方根字号把 rem 基准的 Tailwind
-    // 间距与排版整体缩放，各处 calc(... * var(--awaex-ui-scale)) 规则按同一系数叠加；
-    // Boomer 模式在此基础上再放大 25%。
+    // 间距与排版整体缩放，各处 calc(... * var(--awaex-ui-scale)) 规则按同一系数叠加。
     double scale = Math.Clamp(SettingsStore.GetDouble("interface.ui_scale_factor"), 0.5, 2.0);
-    bool boomerMode = SettingsStore.GetBool("interface.boomer_mode");
-    double effectiveScale = scale * (boomerMode ? 1.25 : 1.0);
+    double effectiveScale = scale;
     double speed = Math.Clamp(SettingsStore.GetDouble("interface.animation_speed_multiplier"), 0, 3);
     double durationMs = speed <= 0.01 ? 0 : Math.Round(140 / speed);
     el.SetStyleOverride(VarUiScale, F3(effectiveScale));
@@ -263,7 +261,6 @@ public static class CommonSettings
     el.SetAttributeOverride("data-awaex-show-tab-icons",
       F(Math.Clamp(SettingsStore.GetDouble("interface.show_tab_icons"), 0, 8)));
     el.SetAttributeOverride("data-awaex-tab-icon-color", SettingsStore.GetString("interface.use_color_for_tab_icons"));
-    el.SetAttributeOverride("data-awaex-boomer-mode", Bool(boomerMode));
     el.SetAttributeOverride("data-awaex-animate-block-highlight",
       SettingsStore.GetString("interface.animate_active_block_highlight"));
     el.SetAttributeOverride("data-awaex-fill-program-colors",
@@ -293,7 +290,7 @@ public static class CommonSettings
   };
 
   // 终端选项快照。所有字段都由 ReadTerminalOptions 从设置读出，默认值以 default_config.ini 为准。
-  public sealed class TerminalOptions
+  public sealed record TerminalOptions
   {
     public string FontStyle { get; init; } = string.Empty;
     public double FontWeight { get; init; }
@@ -324,9 +321,6 @@ public static class CommonSettings
     public string FallbackFonts { get; init; } = string.Empty;
     public bool PreferGeneratedTitles { get; init; }
     public string IconFallbackFont { get; init; } = string.Empty;
-    public bool UseClearType { get; init; }
-    public double ClearTypeGamma { get; init; }
-    public double ClearTypeContrast { get; init; }
     public string BoldTextBrightColors { get; init; } = string.Empty;
     public bool ForceCursorStyle { get; init; }
     public bool HideMouseWhileTyping { get; init; }
@@ -375,9 +369,6 @@ public static class CommonSettings
     CharacterSpacing = SettingsStore.GetDouble("terminal.character_spacing"),
     PreferGeneratedTitles = SettingsStore.GetBool("terminal.prefer_generated_titles"),
     IconFallbackFont = SettingsStore.GetString("terminal.icon_fallback_font"),
-    UseClearType = SettingsStore.GetBool("terminal.use_cleartype"),
-    ClearTypeGamma = SettingsStore.GetDouble("terminal.cleartype_gamma"),
-    ClearTypeContrast = SettingsStore.GetDouble("terminal.cleartype_contrast"),
     BoldTextBrightColors = SettingsStore.GetString("terminal.bold_text_bright_colors"),
     ForceCursorStyle = SettingsStore.GetBool("terminal.cursor_force_style"),
     HideMouseWhileTyping = SettingsStore.GetBool("terminal.hide_mouse_while_typing"),
@@ -415,4 +406,12 @@ public static class CommonSettings
     ShowCopyPasteToasts = SettingsStore.GetBool("interface.show_copy_paste_toasts"),
     ShowKeySequenceHints = SettingsStore.GetBool("interface.show_key_sequence_hints"),
   };
+
+  public static string ResolveSelectionColor(string key, bool foreground)
+  {
+    string value = SettingsStore.GetString(key);
+    if (!string.Equals(value, "Theme", StringComparison.OrdinalIgnoreCase)) return value;
+    var theme = ThemePalette.TerminalTheme(ResolveDark());
+    return theme is null ? string.Empty : foreground ? theme.SelectionForeground : theme.SelectionBackground;
+  }
 }

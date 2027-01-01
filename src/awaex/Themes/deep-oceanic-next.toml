@@ -1,0 +1,23 @@
+# name: Deep Oceanic Next
+palette = 0=#001C1F
+palette = 1=#D3464D
+palette = 2=#63B784
+palette = 3=#F3B863
+palette = 4=#568CCF
+palette = 5=#8B66D6
+palette = 6=#4FB7AE
+palette = 7=#D4E1E8
+palette = 8=#004852
+palette = 9=#E37552
+palette = 10=#63B784
+palette = 11=#F3B863
+palette = 12=#568CCF
+palette = 13=#8B66D6
+palette = 14=#4FB7AE
+palette = 15=#F2F7F9
+background = #001C1F
+foreground = #D4E1E8
+cursor-color = #D4E1E8
+cursor-text = #001C1F
+selection-background = #003640
+selection-foreground = #D4E1E8

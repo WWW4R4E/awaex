@@ -248,8 +248,7 @@
         ManagedHostCatalog.Changed -= OnManagedHostsChanged;
         ServerCatalog.Changed -= OnManagedHostsChanged;
 
-        VM.Server.DisposeConnections();
-        VM.Server.DetachController();
+        VM.Server.ReleaseController(_controller);
         _controller = null;
         _bindings.Dispose();
         base.OnUnmount();

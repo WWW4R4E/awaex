@@ -10,6 +10,7 @@ using awaex.Settings.Catalogs;
 namespace awaex.Shell.Services;
 
 // 一台已接入的 Rex 设备：各自持有独立会话客户端，切设备时不掉其他设备的会话与终端流。
+// 多窗口共用本服务时每条连接仍只属于一个窗口：协议的 attach / 焦点 / 按键都按连接计算，不能共用客户端。
 public sealed class HostConnection : IAsyncDisposable
 {
   public HostConnection(string id, string label, string endpoint, string? connect = null,
@@ -20,13 +21,7 @@ public sealed class HostConnection : IAsyncDisposable
     Endpoint = endpoint;
     Connect = connect ?? endpoint;
     IsLocal = isLocal;
-    Client = client ?? AppServices.RexClientFactory?.Invoke();
-    if (Client is not null)
-    {
-      Client.SessionListChanged += OnSessions;
-      Client.SessionViewChanged += OnView;
-      Client.StateChanged += OnState;
-    }
+    Rebind(client);
   }
 
   public string Id { get; set; }
@@ -34,7 +29,7 @@ public sealed class HostConnection : IAsyncDisposable
   public string Endpoint { get; set; }
   public string Connect { get; set; }
   public bool IsLocal { get; }
-  public IRexSessionClient? Client { get; }
+  public IRexSessionClient? Client { get; private set; }
   // server.status 返回的 host_id，用来识别「同一台机器经不同通道接入」并替换旧连接。
   public string? HostId { get; private set; }
   public event Action? Changed;
@@ -43,6 +38,27 @@ public sealed class HostConnection : IAsyncDisposable
   public RexSessionInfo? View { get; private set; }
   public string? CurrentSessionId => View?.SessionId;
   public string? ActiveWindowId => View?.ActiveWindowId;
+
+  // 换成本窗口的客户端（Rex 的 attach 与按键焦点按连接计算，窗口间不能共用一个客户端）；
+  // 条目的 Id / 状态保留，会话缓存随新客户端的事件刷新。
+  public void Rebind(IRexSessionClient? client)
+  {
+    client ??= AppServices.RexClientFactory?.Invoke();
+    if (ReferenceEquals(Client, client)) return;
+    if (Client is not null)
+    {
+      Client.SessionListChanged -= OnSessions;
+      Client.SessionViewChanged -= OnView;
+      Client.StateChanged -= OnState;
+    }
+    Client = client;
+    if (Client is not null)
+    {
+      Client.SessionListChanged += OnSessions;
+      Client.SessionViewChanged += OnView;
+      Client.StateChanged += OnState;
+    }
+  }
 
   public async Task<bool> ConnectAsync(string endpoint, CancellationToken ct = default)
   {

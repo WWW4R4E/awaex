@@ -1,0 +1,23 @@
+# name: Default Dark
+palette = 0=#181818
+palette = 1=#AB4642
+palette = 2=#A1B56C
+palette = 3=#F7CA88
+palette = 4=#7CAFC2
+palette = 5=#BA8BAF
+palette = 6=#86C1B9
+palette = 7=#D8D8D8
+palette = 8=#585858
+palette = 9=#DC9656
+palette = 10=#A1B56C
+palette = 11=#F7CA88
+palette = 12=#7CAFC2
+palette = 13=#BA8BAF
+palette = 14=#86C1B9
+palette = 15=#F8F8F8
+background = #181818
+foreground = #D8D8D8
+cursor-color = #D8D8D8
+cursor-text = #181818
+selection-background = #383838
+selection-foreground = #D8D8D8

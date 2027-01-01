@@ -225,6 +225,7 @@ public sealed class TerminalSelectionController
     if (_scrollbarBlockId is not null && e.PointerId == _scrollbarPointerId)
     {
       try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+      _controller()?.GetBlock(_scrollbarBlockId)?.Canvas.SetScrollbarActive(false);
       _scrollbarBlockId = null;
       return;
     }
@@ -289,6 +290,7 @@ public sealed class TerminalSelectionController
     if (_scrollbarBlockId is not null && e.PointerId == _scrollbarPointerId)
     {
       try { e.CurrentTarget?.ReleasePointerCapture(e.PointerId); } catch { }
+      _controller()?.GetBlock(_scrollbarBlockId)?.Canvas.SetScrollbarActive(false);
       _scrollbarBlockId = null;
       return;
     }
@@ -382,25 +384,32 @@ public sealed class TerminalSelectionController
     double ly = e.Position.Y - (bounds?.Y ?? 0);
     var viewport = _controller()?.GetCanvasViewport(block)
       ?? BlockLayout.ComputeCanvasViewport(block.Rect, block.Layer is not null, "Compact", 0, 0);
-    const double trackHitWidth = 12;
-    double trackX = viewport.X + viewport.Width - trackHitWidth;
-    if (lx < trackX || lx > viewport.X + viewport.Width || ly < viewport.Y || ly > viewport.Y + viewport.Height)
+    double gutter = BlockLayout.ScrollbarGutter;
+    double trackX = viewport.X + viewport.Width;
+    double trackRight = trackX + gutter + 2;
+    if (lx < trackX || lx > trackRight || ly < viewport.Y || ly > viewport.Y + viewport.Height)
       return false;
 
-    float thumbHeight = Math.Clamp((float)(viewport.Height * frame.ScrollbarViewportRows / frame.ScrollbarTotal), 18f, (float)viewport.Height);
-    double travel = Math.Max(0, viewport.Height - thumbHeight);
+    // 与 GhosttyTerminalCanvas.PaintScrollbar 的 4px 上下留白保持一致。
+    float trackHeight = (float)Math.Max(1, viewport.Height - 8);
+    float thumbHeight = Math.Clamp(trackHeight * (float)viewportRowsRatio(frame), 18f, trackHeight);
+    double travel = Math.Max(0, trackHeight - thumbHeight);
     double maxOffset = frame.ScrollbarTotal - frame.ScrollbarViewportRows;
     double thumbTop = maxOffset <= 0 ? 0 : travel * frame.ScrollbarOffset / maxOffset;
-    bool onThumb = ly >= viewport.Y + thumbTop && ly <= viewport.Y + thumbTop + thumbHeight;
+    bool onThumb = ly >= viewport.Y + 4 + thumbTop && ly <= viewport.Y + 4 + thumbTop + thumbHeight;
     _scrollbarBlockId = block.BlockId;
     _scrollbarPointerId = e.PointerId;
-    _scrollbarGrabOffset = onThumb ? ly - (viewport.Y + thumbTop) : thumbHeight / 2.0;
+    _scrollbarGrabOffset = onThumb ? ly - (viewport.Y + 4 + thumbTop) : thumbHeight / 2.0;
+    block.Canvas.SetScrollbarActive(true);
     if (!onThumb) UpdateScrollbarDrag(e.Position, block);
     e.StopPropagation();
     e.PreventDefault();
     try { e.CurrentTarget?.SetPointerCapture(e.PointerId); } catch { }
     return true;
   }
+
+  static double viewportRowsRatio(Awaex.TerminalFrame frame) =>
+    frame.ScrollbarViewportRows == 0 ? 1 : (double)frame.ScrollbarViewportRows / frame.ScrollbarTotal;
 
   void UpdateScrollbarDrag(Point position, TerminalBlock block)
   {
@@ -411,11 +420,12 @@ public sealed class TerminalSelectionController
     double ly = position.Y - (bounds?.Y ?? 0);
     var viewport = _controller()?.GetCanvasViewport(block)
       ?? BlockLayout.ComputeCanvasViewport(block.Rect, block.Layer is not null, "Compact", 0, 0);
-    float thumbHeight = Math.Clamp((float)(viewport.Height * frame.ScrollbarViewportRows / frame.ScrollbarTotal), 18f, (float)viewport.Height);
-    double travel = Math.Max(0, viewport.Height - thumbHeight);
+    float trackHeight = (float)Math.Max(1, viewport.Height - 8);
+    float thumbHeight = Math.Clamp(trackHeight * (float)viewportRowsRatio(frame), 18f, trackHeight);
+    double travel = Math.Max(0, trackHeight - thumbHeight);
     double maxOffset = frame.ScrollbarTotal - frame.ScrollbarViewportRows;
     if (travel <= 0 || maxOffset <= 0) return;
-    double thumbTop = Math.Clamp(ly - viewport.Y - _scrollbarGrabOffset, 0, travel);
+    double thumbTop = Math.Clamp(ly - viewport.Y - 4 - _scrollbarGrabOffset, 0, travel);
     int row = (int)Math.Round(maxOffset * thumbTop / travel, MidpointRounding.AwayFromZero);
     _controller()?.ScrollToRow(block.BlockId, row);
   }

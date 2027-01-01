@@ -1,0 +1,23 @@
+# name: Rosé Pine Dawn
+palette = 0=#FAF4ED
+palette = 1=#B4637A
+palette = 2=#286983
+palette = 3=#D7827E
+palette = 4=#907AA9
+palette = 5=#EA9D34
+palette = 6=#56949F
+palette = 7=#575279
+palette = 8=#9893A5
+palette = 9=#EA9D34
+palette = 10=#286983
+palette = 11=#D7827E
+palette = 12=#907AA9
+palette = 13=#EA9D34
+palette = 14=#56949F
+palette = 15=#CECACD
+background = #FAF4ED
+foreground = #575279
+cursor-color = #575279
+cursor-text = #FAF4ED
+selection-background = #F2E9DE
+selection-foreground = #575279

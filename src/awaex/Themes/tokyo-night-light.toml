@@ -1,0 +1,23 @@
+# name: Tokyo Night Light
+palette = 0=#D5D6DB
+palette = 1=#343B58
+palette = 2=#485E30
+palette = 3=#166775
+palette = 4=#34548A
+palette = 5=#5A4A78
+palette = 6=#3E6968
+palette = 7=#343B59
+palette = 8=#9699A3
+palette = 9=#965027
+palette = 10=#485E30
+palette = 11=#166775
+palette = 12=#34548A
+palette = 13=#5A4A78
+palette = 14=#3E6968
+palette = 15=#1A1B26
+background = #D5D6DB
+foreground = #343B59
+cursor-color = #343B59
+cursor-text = #D5D6DB
+selection-background = #DFE0E5
+selection-foreground = #343B59

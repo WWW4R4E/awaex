@@ -21,19 +21,16 @@ public static class OfficialTunnelCatalog
     if (string.IsNullOrEmpty(target.Host)) return null;
 
     string? commandLines = await ReadSshCommandLinesAsync(ct).ConfigureAwait(false);
-    Diag.Write($"TUNNEL scan endpoint={sshEndpoint} host={target.Host} cmdLen={commandLines?.Length ?? 0}");
     if (string.IsNullOrEmpty(commandLines)) return null;
 
     foreach (var line in commandLines.Split('\n'))
     {
       if (!line.Contains(target.Host, StringComparison.OrdinalIgnoreCase)) continue;
-      Diag.Write($"TUNNEL match line={line.Trim()}");
       var match = Regex.Match(line, @"-L\s+127\.0\.0\.1:(\d{2,5}):");
       if (!match.Success) continue;
       if (!int.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int port) ||
           port <= 0 || port > 65535) continue;
       bool listening = await IsLoopbackListeningAsync(port, ct).ConfigureAwait(false);
-      Diag.Write($"TUNNEL port={port} listening={listening}");
       if (!listening) continue;
       return "ws://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture);
     }

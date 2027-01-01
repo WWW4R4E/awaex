@@ -2,249 +2,148 @@
 @using System.Globalization
 
 <div class="flex flex-col gap-6">
-    @if (SettingsVisibility.IsVisible("terminal.selection"))
-    {
-        <SettingsSection Title="@T("Selection")">
-            @if (SettingsVisibility.IsVisible("terminal.selection.copy_on_selection"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection.copy_on_selection")" data-setting-id="terminal.selection.copy_on_selection">
-                    <Switch Checked="@CopyOnSelection" CheckedChanged="SetCopyOnSelection" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.selection.play_animation_on_copy"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection.play_animation_on_copy")" data-setting-id="terminal.selection.play_animation_on_copy">
-                    <Switch Checked="@PlayAnimationOnCopy" CheckedChanged="SetPlayAnimationOnCopy" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.selection.paste_on_right_click"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection.paste_on_right_click")" data-setting-id="terminal.selection.paste_on_right_click">
-                    <Switch Checked="@PasteOnRightClick" CheckedChanged="SetPasteOnRightClick" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.selection.paste_on_middle_click"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection.paste_on_middle_click")" data-setting-id="terminal.selection.paste_on_middle_click">
-                    <Switch Checked="@PasteOnMiddleClick" CheckedChanged="SetPasteOnMiddleClick" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.selection.warn_before_pasting"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection.warn_before_pasting")" data-setting-id="terminal.selection.warn_before_pasting">
-                    <Switch Checked="@WarnBeforePasting" CheckedChanged="SetWarnBeforePasting" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.selection.use_compose_input_on_unsafe_paste"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection.use_compose_input_on_unsafe_paste")" data-setting-id="terminal.selection.use_compose_input_on_unsafe_paste">
-                    <Switch Checked="@UseComposeInputOnUnsafePaste" CheckedChanged="SetUseComposeInputOnUnsafePaste" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.selection.trim_trailing_whitespace_when_pasting"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection.trim_trailing_whitespace_when_pasting")" data-setting-id="terminal.selection.trim_trailing_whitespace_when_pasting">
-                    <Switch Checked="@TrimTrailingWhitespaceWhenPasting" CheckedChanged="SetTrimTrailingWhitespaceWhenPasting" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.selection-colors"))
-    {
-        <SettingsSection Title="@T("Selection Colors")">
-            <SettingsStackedRow data-setting-id="terminal.selection-colors" ControlClass="hidden!">
-                <Leading>
-                    @* 终端选区预览模拟终端本身的黑底浅字，不是应用主题，所以保留固定色而不套语义令牌。 *@
-                    <div class="flex w-full items-center gap-1.5 rounded-md bg-[#0c0c0c] px-3 py-2 font-mono text-sm text-[#e6e6e6] awaex-selection-preview">
-                        <text>@T("On branch")</text>
-                        <span class="rounded-xs px-1 py-0.5" style="@SelectionSampleStyle">feature/tabs</span>
-                    </div>
-                </Leading>
-            </SettingsStackedRow>
-            @if (SettingsVisibility.IsVisible("terminal.selection-colors.selection_foreground"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection-colors.selection_foreground")" data-setting-id="terminal.selection-colors.selection_foreground">
-                    <SettingsSwatch style="@("background: " + CommonSettings.SelectionColorCss(SelectionForeground, true))" />
-                    <Select Value="@SelectionForegroundChoice" ValueChanged="OnSelectionForegroundChoiceChanged">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Theme")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Theme">@T("Theme")</SelectItem>
-                            @foreach (var preset in SelectionColorPresets)
-                            {
-                                <SelectItem @key="preset.Hex" Value="@preset.Hex">@T(preset.Label)</SelectItem>
-                            }
-                            <SelectItem Value="__custom__">@T("Custom")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    @if (SelectionForegroundCustom)
+    <SettingsSection Title="@T("Selection")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection.copy_on_selection")" data-setting-id="terminal.selection.copy_on_selection">
+            <Switch Checked="@CopyOnSelection" CheckedChanged="SetCopyOnSelection" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection.play_animation_on_copy")" data-setting-id="terminal.selection.play_animation_on_copy">
+            <Switch Checked="@PlayAnimationOnCopy" CheckedChanged="SetPlayAnimationOnCopy" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection.paste_on_right_click")" data-setting-id="terminal.selection.paste_on_right_click">
+            <Switch Checked="@PasteOnRightClick" CheckedChanged="SetPasteOnRightClick" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection.paste_on_middle_click")" data-setting-id="terminal.selection.paste_on_middle_click">
+            <Switch Checked="@PasteOnMiddleClick" CheckedChanged="SetPasteOnMiddleClick" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection.warn_before_pasting")" data-setting-id="terminal.selection.warn_before_pasting">
+            <Switch Checked="@WarnBeforePasting" CheckedChanged="SetWarnBeforePasting" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection.use_compose_input_on_unsafe_paste")" data-setting-id="terminal.selection.use_compose_input_on_unsafe_paste">
+            <Switch Checked="@UseComposeInputOnUnsafePaste" CheckedChanged="SetUseComposeInputOnUnsafePaste" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection.trim_trailing_whitespace_when_pasting")" data-setting-id="terminal.selection.trim_trailing_whitespace_when_pasting">
+            <Switch Checked="@TrimTrailingWhitespaceWhenPasting" CheckedChanged="SetTrimTrailingWhitespaceWhenPasting" />
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Selection Colors")">
+        <SettingsStackedRow data-setting-id="terminal.selection-colors" ControlClass="hidden!">
+            <Leading>
+                @* 终端选区预览模拟终端本身的黑底浅字，不是应用主题，所以保留固定色而不套语义令牌。 *@
+                <div class="flex w-full items-center gap-1.5 rounded-md bg-[#0c0c0c] px-3 py-2 font-mono text-sm text-[#e6e6e6] awaex-selection-preview">
+                    <text>@T("On branch")</text>
+                    <span class="rounded-xs px-1 py-0.5" style="@SelectionSampleStyle">feature/tabs</span>
+                </div>
+            </Leading>
+        </SettingsStackedRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection-colors.selection_foreground")" data-setting-id="terminal.selection-colors.selection_foreground">
+            <SettingsSwatch style="@("background: " + CommonSettings.SelectionColorCss(SelectionForeground, true))" />
+            <Select Value="@SelectionForegroundChoice" ValueChanged="OnSelectionForegroundChoiceChanged">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Theme")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Theme">@T("Theme")</SelectItem>
+                    @foreach (var preset in SelectionColorPresets)
                     {
-                        <Input Value="@CustomForegroundHex" ValueChanged="OnCustomForegroundHexChanged" Placeholder="#FFFFFF" Class="w-27 text-xs font-[var(--awaex-hex-input-font-family,monospace)] awaex-set-hex" aria-label="Custom selection foreground color" />
+                        <SelectItem @key="preset.Hex" Value="@preset.Hex">@T(preset.Label)</SelectItem>
                     }
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.selection-colors.selection_background"))
+                    <SelectItem Value="__custom__">@T("Custom")</SelectItem>
+                </SelectContent>
+            </Select>
+            @if (SelectionForegroundCustom)
             {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.selection-colors.selection_background")" data-setting-id="terminal.selection-colors.selection_background">
-                    <SettingsSwatch style="@("background: " + CommonSettings.SelectionColorCss(SelectionBackground, false))" />
-                    <Select Value="@SelectionBackgroundChoice" ValueChanged="OnSelectionBackgroundChoiceChanged">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Theme")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Theme">@T("Theme")</SelectItem>
-                            @foreach (var preset in SelectionColorPresets)
-                            {
-                                <SelectItem @key="preset.Hex" Value="@preset.Hex">@T(preset.Label)</SelectItem>
-                            }
-                            <SelectItem Value="__custom__">@T("Custom")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    @if (SelectionBackgroundCustom)
+                <Input Value="@CustomForegroundHex" ValueChanged="OnCustomForegroundHexChanged" Placeholder="#FFFFFF" Class="w-27 text-xs font-[var(--awaex-hex-input-font-family,monospace)] awaex-set-hex" aria-label="Custom selection foreground color" />
+            }
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.selection-colors.selection_background")" data-setting-id="terminal.selection-colors.selection_background">
+            <SettingsSwatch style="@("background: " + CommonSettings.SelectionColorCss(SelectionBackground, false))" />
+            <Select Value="@SelectionBackgroundChoice" ValueChanged="OnSelectionBackgroundChoiceChanged">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Theme")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Theme">@T("Theme")</SelectItem>
+                    @foreach (var preset in SelectionColorPresets)
                     {
-                        <Input Value="@CustomBackgroundHex" ValueChanged="OnCustomBackgroundHexChanged" Placeholder="#60A5FA" Class="w-27 text-xs font-[var(--awaex-hex-input-font-family,monospace)] awaex-set-hex" aria-label="Custom selection background color" />
+                        <SelectItem @key="preset.Hex" Value="@preset.Hex">@T(preset.Label)</SelectItem>
                     }
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.uploads"))
-    {
-        <SettingsSection Title="@T("Uploads")">
-            @if (SettingsVisibility.IsVisible("terminal.uploads.files_to_upload_at_once"))
+                    <SelectItem Value="__custom__">@T("Custom")</SelectItem>
+                </SelectContent>
+            </Select>
+            @if (SelectionBackgroundCustom)
             {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.uploads.files_to_upload_at_once")" data-setting-id="terminal.uploads.files_to_upload_at_once">
-                    <SettingsValue Value="@FilesToUploadAtOnce.ToString("0")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="1" Max="16" Step="1" data-step="1" Value="@FilesToUploadAtOnce" ValueChanged="SetFilesToUploadAtOnce" />
-                </SettingsRow>
+                <Input Value="@CustomBackgroundHex" ValueChanged="OnCustomBackgroundHexChanged" Placeholder="#60A5FA" Class="w-27 text-xs font-[var(--awaex-hex-input-font-family,monospace)] awaex-set-hex" aria-label="Custom selection background color" />
             }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.compose-input"))
-    {
-        <SettingsSection Title="@T("Compose Input")">
-            @if (SettingsVisibility.IsVisible("terminal.compose-input.send_with"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.compose-input.send_with")" data-setting-id="terminal.compose-input.send_with">
-                    <Select Value="@SendWith" ValueChanged="SetSendWith">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Ctrl+Enter")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Ctrl+Enter">@T("Ctrl+Enter")</SelectItem>
-                            <SelectItem Value="Enter">@T("Enter")</SelectItem>
-                            <SelectItem Value="Ctrl+Shift+Enter">@T("Ctrl+Shift+Enter")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.compose-input.use_terminal_font"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.compose-input.use_terminal_font")" data-setting-id="terminal.compose-input.use_terminal_font">
-                    <Switch Checked="@UseTerminalFont" CheckedChanged="SetUseTerminalFont" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.titles"))
-    {
-        <SettingsSection Title="@T("Titles")">
-            @if (SettingsVisibility.IsVisible("terminal.titles.prefer_generated_titles"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.titles.prefer_generated_titles")" data-setting-id="terminal.titles.prefer_generated_titles">
-                    <Switch Checked="@PreferGeneratedTitles" CheckedChanged="SetPreferGeneratedTitles" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.new-sessions"))
-    {
-        <SettingsSection Title="@T("New Sessions")">
-            @if (SettingsVisibility.IsVisible("terminal.new-sessions.default_folder"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.new-sessions.default_folder")" data-setting-id="terminal.new-sessions.default_folder">
-                    <SettingsValue Value="@DefaultFolder" Class="font-mono" />
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="Choose default folder" @onclick="OnChooseFolder">
-                        <Icon Document="@LucideIcons.Folder" Size="1rem" />
-                    </Button>
-                </SettingsRow>
-            }
-            <Footer>
-                <SettingsHint>@FolderHint</SettingsHint>
-            </Footer>
-        </SettingsSection>
-    }
-    @if (SettingsVisibility.IsVisible("terminal.advanced"))
-    {
-        <SettingsSection Title="@T("Advanced")">
-            @if (SettingsVisibility.IsVisible("terminal.advanced.icon_fallback_font"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.icon_fallback_font")" data-setting-id="terminal.advanced.icon_fallback_font">
-                    <Select Value="@IconFallbackFont" ValueChanged="SetIconFallbackFont">
-                        <SelectTrigger Class="w-47.5 awaex-set-select">
-                            <SelectValue Placeholder="@T("Default")" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem Value="Default">@T("Default")</SelectItem>
-                            <SelectItem Value="Segoe UI Emoji">@T("Segoe UI Emoji")</SelectItem>
-                            <SelectItem Value="Noto Color Emoji">@T("Noto Color Emoji")</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.advanced.fallback_fonts"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.fallback_fonts")" data-setting-id="terminal.advanced.fallback_fonts">
-                    <SettingsEditableValue Value="@FallbackFonts" DefaultValue="@SystemFontCatalog.DefaultFallbackFonts" Class="font-mono" InputClass="w-70 font-mono" AriaLabel="@T("Fallback fonts")" OnCommit="SetFallbackFonts" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.advanced.character_spacing"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.character_spacing")" data-setting-id="terminal.advanced.character_spacing">
-                    <SettingsEditableValue Value="@SettingsStore.Format(CharacterSpacing, "0.##")" DefaultValue="0" InputClass="w-27.5" AriaLabel="@T("Character spacing")" OnCommit="SetCharacterSpacing" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.advanced.ligatures"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.ligatures")" data-setting-id="terminal.advanced.ligatures">
-                    <Switch Checked="@Ligatures" CheckedChanged="SetLigatures" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.advanced.font_features"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.font_features")" data-setting-id="terminal.advanced.font_features">
-                    <SettingsEditableValue Value="@FontFeatures" DefaultValue="@DefaultFontFeatures" Class="font-mono" InputClass="w-70 font-mono" AriaLabel="@T("Font features")" OnCommit="SetFontFeatures" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.advanced.use_cleartype"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.use_cleartype")" data-setting-id="terminal.advanced.use_cleartype">
-                    <Switch Checked="@UseClearType" CheckedChanged="SetUseClearType" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.advanced.cleartype_gamma"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.cleartype_gamma")" data-setting-id="terminal.advanced.cleartype_gamma">
-                    <SettingsValue Value="@SettingsStore.Format(ClearTypeGamma, "0.#")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="4" Step="0.1" data-step="0.1" Value="@ClearTypeGamma" ValueChanged="SetClearTypeGamma" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.advanced.cleartype_contrast"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.cleartype_contrast")" data-setting-id="terminal.advanced.cleartype_contrast">
-                    <SettingsValue Value="@SettingsStore.Format(ClearTypeContrast, "0.##")" />
-                    <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="0" Max="2" Step="0.05" data-step="0.05" Value="@ClearTypeContrast" ValueChanged="SetClearTypeContrast" />
-                </SettingsRow>
-            }
-            @if (SettingsVisibility.IsVisible("terminal.advanced.use_transparent_terminal_background"))
-            {
-                <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.use_transparent_terminal_background")" data-setting-id="terminal.advanced.use_transparent_terminal_background">
-                    <Switch Checked="@UseTransparentTerminalBackground" CheckedChanged="SetUseTransparentTerminalBackground" />
-                </SettingsRow>
-            }
-        </SettingsSection>
-    }
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Uploads")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.uploads.files_to_upload_at_once")" data-setting-id="terminal.uploads.files_to_upload_at_once">
+            <SettingsValue Value="@FilesToUploadAtOnce.ToString("0")" />
+            <Slider Class="w-37.5 shrink-0 awaex-set-slider" Min="1" Max="16" Step="1" data-step="1" Value="@FilesToUploadAtOnce" ValueChanged="SetFilesToUploadAtOnce" />
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Compose Input")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.compose-input.send_with")" data-setting-id="terminal.compose-input.send_with">
+            <Select Value="@SendWith" ValueChanged="SetSendWith">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Ctrl+Enter")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Ctrl+Enter">@T("Ctrl+Enter")</SelectItem>
+                    <SelectItem Value="Enter">@T("Enter")</SelectItem>
+                    <SelectItem Value="Ctrl+Shift+Enter">@T("Ctrl+Shift+Enter")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.compose-input.use_terminal_font")" data-setting-id="terminal.compose-input.use_terminal_font">
+            <Switch Checked="@UseTerminalFont" CheckedChanged="SetUseTerminalFont" />
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("Titles")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.titles.prefer_generated_titles")" data-setting-id="terminal.titles.prefer_generated_titles">
+            <Switch Checked="@PreferGeneratedTitles" CheckedChanged="SetPreferGeneratedTitles" />
+        </SettingsRow>
+    </SettingsSection>
+    <SettingsSection Title="@T("New Sessions")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.new-sessions.default_folder")" data-setting-id="terminal.new-sessions.default_folder">
+            <SettingsValue Value="@DefaultFolder" Class="font-mono" />
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="Choose default folder" @onclick="OnChooseFolder">
+                <Icon Document="@LucideIcons.Folder" Size="1rem" />
+            </Button>
+        </SettingsRow>
+        <Footer>
+            <SettingsHint>@FolderHint</SettingsHint>
+        </Footer>
+    </SettingsSection>
+    <SettingsSection Title="@T("Advanced")">
+        <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.icon_fallback_font")" data-setting-id="terminal.advanced.icon_fallback_font">
+            <Select Value="@IconFallbackFont" ValueChanged="SetIconFallbackFont">
+                <SelectTrigger Class="w-47.5 awaex-set-select">
+                    <SelectValue Placeholder="@T("Default")" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem Value="Default">@T("Default")</SelectItem>
+                    <SelectItem Value="Segoe UI Emoji">@T("Segoe UI Emoji")</SelectItem>
+                    <SelectItem Value="Noto Color Emoji">@T("Noto Color Emoji")</SelectItem>
+                </SelectContent>
+            </Select>
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.fallback_fonts")" data-setting-id="terminal.advanced.fallback_fonts">
+            <SettingsEditableValue Value="@FallbackFonts" DefaultValue="@SystemFontCatalog.DefaultFallbackFonts" Class="font-mono" InputClass="w-70 font-mono" AriaLabel="@T("Fallback fonts")" OnCommit="SetFallbackFonts" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.character_spacing")" data-setting-id="terminal.advanced.character_spacing">
+            <SettingsEditableValue Value="@SettingsStore.Format(CharacterSpacing, "0.##")" DefaultValue="0" InputClass="w-27.5" AriaLabel="@T("Character spacing")" OnCommit="SetCharacterSpacing" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.ligatures")" data-setting-id="terminal.advanced.ligatures">
+            <Switch Checked="@Ligatures" CheckedChanged="SetLigatures" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.font_features")" data-setting-id="terminal.advanced.font_features">
+            <SettingsEditableValue Value="@FontFeatures" DefaultValue="@DefaultFontFeatures" Class="font-mono" InputClass="w-70 font-mono" AriaLabel="@T("Font features")" OnCommit="SetFontFeatures" />
+        </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("terminal.advanced.use_transparent_terminal_background")" data-setting-id="terminal.advanced.use_transparent_terminal_background">
+            <Switch Checked="@UseTransparentTerminalBackground" CheckedChanged="SetUseTransparentTerminalBackground" />
+        </SettingsRow>
+    </SettingsSection>
 </div>
 
 @code {
@@ -358,9 +257,6 @@
     [State] double _characterSpacing = SettingsStore.GetDouble("terminal.character_spacing");
     [State] bool _ligatures = SettingsStore.GetBool("terminal.ligatures");
     [State] string _fontFeatures = SettingsStore.GetString("terminal.font_features");
-    [State] bool _useClearType = SettingsStore.GetBool("terminal.use_cleartype");
-    [State] double _clearTypeGamma = SettingsStore.GetDouble("terminal.cleartype_gamma");
-    [State] double _clearTypeContrast = SettingsStore.GetDouble("terminal.cleartype_contrast");
     [State] bool _useTransparentTerminalBackground = SettingsStore.GetBool("terminal.use_transparent_terminal_background");
 
     void SetCopyOnSelection(bool value)
@@ -514,27 +410,6 @@
         SettingsBridge.ApplyTerminalOptionsFromSettings();
     }
 
-    void SetUseClearType(bool value)
-    {
-        UseClearType = value;
-        SettingsStore.SetBool("terminal.use_cleartype", value);
-        SettingsBridge.ApplyTerminalOptionsFromSettings();
-    }
-
-    void SetClearTypeGamma(double value)
-    {
-        ClearTypeGamma = value;
-        SettingsStore.SetDouble("terminal.cleartype_gamma", value);
-        SettingsBridge.ApplyTerminalOptionsFromSettings();
-    }
-
-    void SetClearTypeContrast(double value)
-    {
-        ClearTypeContrast = value;
-        SettingsStore.SetDouble("terminal.cleartype_contrast", value);
-        SettingsBridge.ApplyTerminalOptionsFromSettings();
-    }
-
     void SetUseTransparentTerminalBackground(bool value)
     {
         UseTransparentTerminalBackground = value;
@@ -559,9 +434,6 @@
         SettingWriters.RegisterBool("terminal.titles.prefer_generated_titles", SetPreferGeneratedTitles);
         SettingWriters.RegisterString("terminal.advanced.icon_fallback_font", SetIconFallbackFont);
         SettingWriters.RegisterBool("terminal.advanced.ligatures", SetLigatures);
-        SettingWriters.RegisterBool("terminal.advanced.use_cleartype", SetUseClearType);
-        SettingWriters.RegisterDouble("terminal.advanced.cleartype_gamma", SetClearTypeGamma);
-        SettingWriters.RegisterDouble("terminal.advanced.cleartype_contrast", SetClearTypeContrast);
         SettingWriters.RegisterBool("terminal.advanced.use_transparent_terminal_background", SetUseTransparentTerminalBackground);
     }
 

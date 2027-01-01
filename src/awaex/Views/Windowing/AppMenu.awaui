@@ -95,24 +95,21 @@
                         <text class="min-w-0 flex-1 truncate">@T("Command Palette …")</text>
                         <text class="text-[calc(10px_*_var(--awaex-ui-scale,1))] whitespace-nowrap text-muted-foreground awaex-menu-key">@Shortcut(AppMenuCatalog.CmdPalette)</text>
                     </Button>
-                    @if (SettingsVisibility.IsVisible("app-menu.check_for_updates"))
-                    {
-                        <div class="mx-1"><Separator Class="my-1" /></div>
-                        <Button Variant="ButtonVariant.Ghost" Class="@RowClass" @onclick="OnCheckUpdates">
-                            <MenuGlyph Glyph="@AppMenuCatalog.Download" Icon="@UpdateIcon" UseWindowsGlyphs="@UseWindowsGlyphs" />
-                            <text class="min-w-0 flex-1 truncate">@T("Check for Updates …")</text>
-                            @if (UpdateAvailable)
-                            {
-                                <text class="w-3.5 shrink-0 grow-0 text-center text-[0.5rem]">●</text>
-                            }
-                        </Button>
-                        @if (UpdateAvailable && SettingsVisibility.IsVisible("general.installation.check_for_updates_button"))
+                    <div class="mx-1"><Separator Class="my-1" /></div>
+                    <Button Variant="ButtonVariant.Ghost" Class="@RowClass" @onclick="OnCheckUpdates">
+                        <MenuGlyph Glyph="@AppMenuCatalog.Download" Icon="@UpdateIcon" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                        <text class="min-w-0 flex-1 truncate">@T("Check for Updates …")</text>
+                        @if (UpdateAvailable)
                         {
-                            <Button Variant="ButtonVariant.Ghost" Class="@RowClass" @onclick="OnDownloadUpdate">
-                                <MenuGlyph Glyph="@AppMenuCatalog.Download" Icon="@UpdateIcon" UseWindowsGlyphs="@UseWindowsGlyphs" />
-                                <text class="min-w-0 flex-1 truncate">@T("Download Update …")</text>
-                            </Button>
+                            <text class="w-3.5 shrink-0 grow-0 text-center text-[0.5rem]">●</text>
                         }
+                    </Button>
+                    @if (UpdateAvailable)
+                    {
+                        <Button Variant="ButtonVariant.Ghost" Class="@RowClass" @onclick="OnDownloadUpdate">
+                            <MenuGlyph Glyph="@AppMenuCatalog.Download" Icon="@UpdateIcon" UseWindowsGlyphs="@UseWindowsGlyphs" />
+                            <text class="min-w-0 flex-1 truncate">@T("Download Update …")</text>
+                        </Button>
                     }
                     <Button Variant="ButtonVariant.Ghost" Class="@RowClass" @onclick="OpenAboutAwaex">
                         <MenuGlyph Glyph="@AppMenuCatalog.Info" Icon="@LucideIcons.Info" UseWindowsGlyphs="@UseWindowsGlyphs" />

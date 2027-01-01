@@ -1,0 +1,23 @@
+# name: Rosé Pine Moon
+palette = 0=#232136
+palette = 1=#EB6F92
+palette = 2=#3E8FB0
+palette = 3=#EA9A97
+palette = 4=#C4A7E7
+palette = 5=#F6C177
+palette = 6=#9CCFD8
+palette = 7=#E0DEF4
+palette = 8=#6E6A86
+palette = 9=#F6C177
+palette = 10=#3E8FB0
+palette = 11=#EA9A97
+palette = 12=#C4A7E7
+palette = 13=#F6C177
+palette = 14=#9CCFD8
+palette = 15=#56526E
+background = #232136
+foreground = #E0DEF4
+cursor-color = #E0DEF4
+cursor-text = #232136
+selection-background = #393552
+selection-foreground = #E0DEF4
