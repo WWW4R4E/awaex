@@ -170,6 +170,8 @@ public sealed class KeyboardRoutingTests
 			Task.FromResult(awaex.Plugins.ClientScriptResult.Empty);
 		public Task<awaex.Plugins.ClientKeymapInfo> GetKeymapAsync(IReadOnlyList<awaex.Plugins.ClientAction>? clientActions = null, CancellationToken ct = default) =>
 			Task.FromResult(awaex.Plugins.ClientKeymapInfo.Empty);
+		public Task<IReadOnlyList<awaex.Plugins.ClientDiagnostic>> ServerConfigReloadAsync(CancellationToken ct = default) =>
+			Task.FromResult<IReadOnlyList<awaex.Plugins.ClientDiagnostic>>(Array.Empty<awaex.Plugins.ClientDiagnostic>());
 		public Task PerformClientActionAsync(string action, string? sessionId = null, string? blockId = null,
 			System.Text.Json.Nodes.JsonObject? args = null, string? origin = null, CancellationToken ct = default) => Task.CompletedTask;
 		public Task ReplyClientCallAsync(string callId, System.Text.Json.JsonElement? result = null,

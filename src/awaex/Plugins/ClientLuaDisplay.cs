@@ -24,6 +24,14 @@ public sealed record ClientDiagnosticRow(
 // PluginsSettings 与 ShortcutsSettings 共用的纯展示格式化工具。
 public static class ClientLuaDisplay
 {
+  // 插件设置页只展示来自 Lua / 插件侧的动作与绑定；服务器内置 block 动作
+  // （source 为空）在命令面板与快捷键体系里可见，不在插件页重复列出。
+  public static bool HasPluginSource(ClientAction action) =>
+    !string.IsNullOrWhiteSpace(action.Source);
+
+  public static bool HasPluginSource(ClientBinding binding) =>
+    !string.IsNullOrWhiteSpace(binding.Source);
+
   public static string FormatKeys(IReadOnlyList<string>? keys)
   {
     if (keys is null || keys.Count == 0) return "—";

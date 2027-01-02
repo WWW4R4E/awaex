@@ -38,11 +38,10 @@ public static class QuickTerminalService
     SettingsStore.Changed += OnSettingsChanged;
     RegisterShortcuts();
   }
-
-  // 热键与命令共用入口：可见则收起，否则在目标显示器唤出。
+。
   public static void Toggle()
   {
-    if (_visible) Hide();
+    if (_window is { IsVisible: true }) Hide();
     else Show();
   }
 
@@ -55,26 +54,27 @@ public static class QuickTerminalService
       manager.OpenOrActivate(WindowKey, CreateWindow);
       return;
     }
-    _visible = true;
+    if (!_window.IsVisible) _window.Show();
     _window.BringToFront();
+    _visible = true;
   }
 
   public static void Hide()
   {
-    if (_window is null || !_visible) return;
+    if (_window is null || !_window.IsVisible) return;
     _visible = false;
     _window.Hide();
   }
 
   static Window CreateWindow()
   {
-    const float width = 760;
     const float height = 380;
+    // AwAUI 0.4.2 的 layer 窗口总是发送固定 set_size，宽度占满需要传 0（上游缺口）；
+    // 补救：宽度直接取输出逻辑宽度，配合 Anchor 左右锁定达到占满效果。
     var screen = SelectScreen();
-    var area = screen?.WorkingArea ?? new Rect(0, 0, width, height);
-    Size size = new(width, height);
-    Point position = new(area.X + (area.Width - size.Width) / 2,
-      area.Y + (area.Height - size.Height) / 2);
+    var bounds = screen?.Bounds ?? new Rect(0, 0, 760, height);
+    Size size = new(bounds.Width, height);
+    Point position = new(bounds.X, bounds.Y);
 
     var options = new WindowOptions { Title = LanguageService.Translate("Quick Terminal", LanguageService.Current) };
     // 材质 / 透明 / 圆角 / 主题与主窗口同一套，几何与边框在这里覆盖成浮窗。
@@ -84,6 +84,13 @@ public static class QuickTerminalService
     options.Position = position;
     options.MinWidth = 360;
     options.MinHeight = 200;
+    options.DesktopLayer = new DesktopLayerOptions
+    {
+      Layer = DesktopLayer.Top,
+      Anchor = DesktopAnchor.Top | DesktopAnchor.Left | DesktopAnchor.Right,
+      ExclusiveZone = -1,
+      KeyboardOnDemand = true,
+    };
     // 失焦即收起时它是下拉终端，不进任务栏；常驻时保留任务栏项以便切回。
     options.ShowInTaskbar = !SettingsStore.GetBool("interface.quick_terminal_close_when_focus_lost");
     var window = new Window(options)
@@ -96,7 +103,18 @@ public static class QuickTerminalService
     window.Activated += OnQuickWindowActivated;
     window.Deactivated += OnQuickWindowDeactivated;
     window.Closed += OnQuickWindowClosed;
+    if (_platform?.Screens is { IsSupported: true } screens)
+      screens.Changed += OnScreensChanged;
     return window;
+  }
+
+  static void OnScreensChanged()
+  {
+    var window = _window;
+    if (window is null || window.IsClosed) return;
+    var screen = SelectScreen();
+    if (screen is null) return;
+    window.Resize(new Size(screen.Bounds.Width, window.ClientSize.Height));
   }
 
   static Screen? SelectScreen()
@@ -124,6 +142,8 @@ public static class QuickTerminalService
     window.Activated -= OnQuickWindowActivated;
     window.Deactivated -= OnQuickWindowDeactivated;
     window.Closed -= OnQuickWindowClosed;
+    if (_platform?.Screens is { IsSupported: true } screens)
+      screens.Changed -= OnScreensChanged;
     if (!ReferenceEquals(_window, window)) return;
     _window = null;
     if (_visible)

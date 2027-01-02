@@ -13,7 +13,8 @@ public static class ClientLuaConfig
   public const string InitFileName = "init.lua";
   public const string PluginsDirectoryName = "plugins";
 
-  // 设置 ▸ Plugins ▸ 插件目录非空时优先；否则平台配置目录，回退 ~/.config/awaex。
+  // 设置 ▸ Plugins ▸ 插件目录非空时优先；否则优先 Rex 原生配置目录（rexpkg 管理的
+  // ~/.config/rex，插件由 Rex 自己加载），再回退平台配置目录 / ~/.config/awaex。
   public static string ResolveConfigDirectory()
   {
     string configured = string.Empty;
@@ -22,6 +23,14 @@ public static class ClientLuaConfig
 
     if (!string.IsNullOrWhiteSpace(configured))
       return ExpandHome(configured.Trim());
+
+    // Rex 原生目录存在时优先，插件目录语义与 rexpkg / 社区生态一致。
+    try
+    {
+      var rexDir = Path.Combine(DefaultConfigRoot(), "rex");
+      if (Directory.Exists(rexDir)) return rexDir;
+    }
+    catch { }
 
     string? config = null;
     try { config = SettingsStore.Platform?.Paths.Config; }
@@ -98,19 +107,25 @@ public static class ClientLuaConfig
 
       if (pluginsDirectory is not null && Directory.Exists(pluginsDirectory))
       {
-        string[] files;
-        try { files = Directory.GetFiles(pluginsDirectory, "*.lua", SearchOption.TopDirectoryOnly); }
+        // 递归收集，兼容 git clone 出的子目录形态；跳过 .git 与 rexpkg 管理文件，
+        // 这些目录里的 lua 由 Rex 原生配置加载，set_script 重复推送会双重加载。
+        IEnumerable<string> files = Enumerable.Empty<string>();
+        try
+        {
+          files = Directory.EnumerateFiles(pluginsDirectory, "*.lua", SearchOption.AllDirectories)
+            .Where(path => !IsExcludedPluginPath(path, pluginsDirectory));
+        }
         catch (Exception ex)
         {
           error = AppendError(error, ex.Message);
-          files = Array.Empty<string>();
         }
-        Array.Sort(files, StringComparer.Ordinal);
-        foreach (var file in files)
+        foreach (var file in files.OrderBy(f => f, StringComparer.Ordinal))
         {
           var source = ReadText(file, ref error);
           if (source is null) continue;
-          var name = PluginsDirectoryName + "/" + Path.GetFileName(file);
+          var relative = Path.GetRelativePath(pluginsDirectory, file)
+            .Replace('\\', '/');
+          var name = PluginsDirectoryName + "/" + relative;
           scripts.Add(new ClientScript(name, source));
         }
       }
@@ -139,6 +154,18 @@ public static class ClientLuaConfig
 
   static bool LooksLikeLuaFile(string path) =>
     path.EndsWith(".lua", StringComparison.OrdinalIgnoreCase) && File.Exists(path);
+
+  // .git 内部文件与 rexpkg 自身的管理文件不算插件脚本；.awaex-* 是 awaex 生成的辅助文件。
+  static bool IsExcludedPluginPath(string path, string pluginsRoot)
+  {
+    foreach (var segment in Path.GetRelativePath(pluginsRoot, path).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+    {
+      if (string.Equals(segment, ".git", StringComparison.OrdinalIgnoreCase)) return true;
+      if (string.Equals(segment, "rexpkg", StringComparison.OrdinalIgnoreCase)) return true;
+      if (segment.StartsWith(".awaex-", StringComparison.Ordinal)) return true;
+    }
+    return false;
+  }
 
   static string? ReadText(string path, ref string? error)
   {

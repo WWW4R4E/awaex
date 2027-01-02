@@ -95,6 +95,7 @@ public static class SettingsLabels
     ["plugins.behaviour.enable_plugins"] = "Enable plugins",
     ["plugins.behaviour.load_community_plugins"] = "Load community plugins",
     ["plugins.behaviour.plugin_directory"] = "Plugin directory",
+    ["plugins.behaviour.rexpkg"] = "rexpkg",
     ["plugins.behaviour.update_policy"] = "Update policy",
     ["plugins.installed.init_lua"] = "init.lua",
     ["plugins.installed.last_error"] = "Last error",

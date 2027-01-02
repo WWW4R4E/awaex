@@ -1182,6 +1182,21 @@ public sealed class RexSessionClient : IRexSessionClient, IRexServerControl, IRe
     catch { return ClientKeymapInfo.Empty; }
   }
 
+  // 对应 server.config_reload：让服务器重读原生配置（rexpkg 装完插件后调用），
+  // 服务器会通知所有客户端重取 keymap。
+  public async Task<IReadOnlyList<ClientDiagnostic>> ServerConfigReloadAsync(CancellationToken ct = default)
+  {
+    ThrowIfDisposed();
+    try
+    {
+      var result = await _control.CallAsync("server.config_reload", new JsonObject(), ct).ConfigureAwait(false);
+      if (result is { } r && r.TryGetProperty("diagnostics", out var diagnostics))
+        return ClientKeymapParser.ParseDiagnostics(diagnostics);
+      return Array.Empty<ClientDiagnostic>();
+    }
+    catch { return Array.Empty<ClientDiagnostic>(); }
+  }
+
   public async Task PerformClientActionAsync(string action, string? sessionId = null, string? blockId = null,
     JsonObject? args = null, string? origin = null, CancellationToken ct = default)
   {

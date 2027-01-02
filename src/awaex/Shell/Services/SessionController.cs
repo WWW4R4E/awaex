@@ -652,6 +652,9 @@ public sealed class SessionController : IDisposable
   public Task<ClientKeymapInfo> GetKeymapAsync(IReadOnlyList<ClientAction>? clientActions = null, CancellationToken ct = default) =>
     SafeClientCall(c => c.GetKeymapAsync(clientActions, ct), ClientKeymapInfo.Empty);
 
+  public Task<IReadOnlyList<ClientDiagnostic>> ServerConfigReloadAsync(CancellationToken ct = default) =>
+    SafeClientCall(c => c.ServerConfigReloadAsync(ct), (IReadOnlyList<ClientDiagnostic>)Array.Empty<ClientDiagnostic>());
+
   public Task PerformClientActionAsync(string action, string? sessionId = null, string? blockId = null,
     JsonObject? args = null, string? origin = null, CancellationToken ct = default) =>
     SafeClientCall(c => c.PerformClientActionAsync(action, sessionId, blockId, args, origin, ct));

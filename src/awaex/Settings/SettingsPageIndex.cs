@@ -10,8 +10,8 @@ namespace awaex.Settings;
 // 设置页目录与离屏发现：挂载真实设置页并按 data-setting-id 契约读取条目，避免目录与实际界面脱节。
 public static class SettingsPageIndex
 {
-  static readonly (string CategoryId, Func<Component> Factory)[] PageFactories =
-  [
+  static readonly List<(string CategoryId, Func<Component> Factory)> PageFactories = new()
+  {
     ("language", static () => new LanguageSettings()),
     ("general", static () => new GeneralSettings()),
     ("remote-hosts", static () => new RemoteHostsSettings()),
@@ -25,9 +25,15 @@ public static class SettingsPageIndex
     ("shortcuts", static () => new ShortcutsSettings()),
     ("notifications", static () => new NotificationsSettings()),
     ("developer", static () => new DeveloperSettings()),
-    ("plugins", static () => new PluginsSettings()),
     ("server", static () => new ServerSettings()),
-  ];
+  };
+
+  // 插件页依赖 rexpkg（不支持 Windows），Windows 下不注册。
+  static SettingsPageIndex()
+  {
+    if (!OperatingSystem.IsWindows())
+      PageFactories.Add(("plugins", static () => new PluginsSettings()));
+  }
 
   // 供 SettingActions 在离屏 UIRoot 里挂载并点击真实控件；分类 → 设置页组件的唯一映射。
   public static Component? CreatePageFor(string categoryId)

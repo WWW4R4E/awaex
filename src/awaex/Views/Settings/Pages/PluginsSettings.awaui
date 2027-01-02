@@ -1,4 +1,4 @@
-@* Plugins 分类：Rex 服务端 Lua（init.lua）+ 现有设置开关 / 占位市场入口。 *@
+@* Plugins 分类：Rex 服务端 Lua（init.lua）+ 社区 rex-plugin-registry 市场（经 rexpkg 安装）。 *@
 
 @namespace awaex.Views.Settings.Pages
 @using System.IO
@@ -35,35 +35,35 @@
                 </SettingsRow>
             }
         </SettingsSection>
-        <SettingsHint>@TFormat("Actions ({0})", Actions.Count)</SettingsHint>
+        <SettingsHint>@TFormat("Actions ({0})", PluginActions.Count)</SettingsHint>
         <SettingsSection>
-            @foreach (var a in Actions)
+            @foreach (var a in PluginActions)
             {
                 <SettingsStackedRow @key="@a.Name" Label="@ClientLuaDisplay.ActionLabel(a)" data-setting-id="plugins.installed.action">
                     <Hint><SettingsHint>@ClientLuaDisplay.ActionHint(a)</SettingsHint></Hint>
                     <SettingsValue Value="@a.Name" Class="font-mono" />
                 </SettingsStackedRow>
             }
-            @if (Actions.Count == 0)
+            @if (PluginActions.Count == 0)
             {
                 <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_actions")" data-setting-id="plugins.installed.no_actions">
-                    <SettingsValue Value="@T("client.keymap has no actions")" />
+                    <SettingsValue Value="@T("No plugin actions; install one from the marketplace")" />
                 </SettingsRow>
             }
         </SettingsSection>
-        <SettingsHint>@TFormat("Bindings ({0})", Bindings.Count)</SettingsHint>
+        <SettingsHint>@TFormat("Bindings ({0})", PluginBindingRows.Count)</SettingsHint>
         <SettingsSection>
-            @foreach (var b in BindingRows)
+            @foreach (var b in PluginBindingRows)
             {
                 <SettingsStackedRow @key="b.Id" Label="@b.Keys" LabelClass="font-mono" data-setting-id="plugins.installed.binding">
                     <Hint><SettingsHint>@ClientLuaDisplay.BindingHint(b)</SettingsHint></Hint>
                     <SettingsValue Value="@b.ActionTitle" />
                 </SettingsStackedRow>
             }
-            @if (Bindings.Count == 0)
+            @if (PluginBindingRows.Count == 0)
             {
                 <SettingsRow Label="@SettingsLabels.Label("plugins.installed.no_lua_bindings")" data-setting-id="plugins.installed.no_lua_bindings">
-                    <SettingsValue Value="@T("Bindings appear after connecting to Rex")" />
+                    <SettingsValue Value="@T("Bindings appear after a plugin registers them")" />
                 </SettingsRow>
             }
         </SettingsSection>
@@ -95,6 +95,10 @@
             <SettingsValue Value="@PluginDir" Class="font-mono" />
             <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="OpenPluginDir">@T("Open…")</Button>
         </SettingsRow>
+        <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.rexpkg")" data-setting-id="plugins.behaviour.rexpkg">
+            <SettingsValue Value="@RexpkgStatus" />
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="CheckRexpkg">@T("Check")</Button>
+        </SettingsRow>
         <SettingsRow Label="@SettingsLabels.Label("plugins.behaviour.update_policy")" data-setting-id="plugins.behaviour.update_policy">
             <Select Value="@UpdatePolicy" ValueChanged="SetUpdatePolicy">
                 <SelectTrigger Class="w-47.5 awaex-set-select">
@@ -110,11 +114,82 @@
     </SettingsSection>
     <SettingsGroup Title="@T("Marketplace")">
         <SettingsActions>
-            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Browse">@T("Browse plugins…")</Button>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="RefreshRegistry">@T("Refresh registry")</Button>
             <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="Install">@T("Install from file…")</Button>
             <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="ReloadPlugins">@T("Reload plugins")</Button>
         </SettingsActions>
-        <SettingsHint>@Hint</SettingsHint>
+        @* 搜索框不进 SettingsRow：控件区宽度会塌缩，直接占满整行。 *@
+        <PickerInput Value="@Search" ValueChanged="v => Search = v" Placeholder="@T("Search plugins…")" Class="w-full awaex-set-select" />
+        @if (RegistryTags.Count > 0)
+        {
+            <div class="flex flex-wrap gap-1.5" data-setting-id="plugins.marketplace.tags">
+                @foreach (var tag in RegistryTags)
+                {
+                    bool active = string.Equals(ActiveTag, tag, StringComparison.Ordinal);
+                    <div @key="tag" role="button" @onclick="() => ToggleTag(tag)"
+                         class="cursor-pointer rounded-md px-2 py-0.5 text-xs @(active ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/70")">
+                        @tag
+                    </div>
+                }
+            </div>
+        }
+        @if (RegistryError.Length > 0)
+        {
+            <SettingsHint Class="text-destructive">@RegistryError</SettingsHint>
+        }
+        @if (!RexpkgAvailable)
+        {
+            <div class="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/40 p-3">
+                <text class="text-sm font-medium">@T("rexpkg is not installed")</text>
+                <text class="text-xs leading-relaxed text-muted-foreground">@T("Installing plugins is handled by the community rexpkg CLI. Install it with Homebrew or Cargo, then click Check.")</text>
+                <text class="font-mono text-xs text-muted-foreground">brew install bedirhangull/tap/rexpkg</text>
+                <text class="font-mono text-xs text-muted-foreground">cargo install rexpkg</text>
+            </div>
+        }
+        @if (Hint.Length > 0)
+        {
+            <SettingsHint>@Hint</SettingsHint>
+        }
+        <div class="flex flex-col">
+            @if (RegistryLoading)
+            {
+                <div class="py-2 text-sm text-muted-foreground">@T("Loading registry…")</div>
+            }
+            else if (FilteredPlugins.Count == 0)
+            {
+                <div class="py-2 text-sm text-muted-foreground">@T("No matching plugins.")</div>
+            }
+            else
+            {
+                @foreach (var p in FilteredPlugins)
+                {
+                    <div @key="p.Id" class="flex items-center justify-between gap-3 border-b border-overlay/18 py-2.5 last:border-b-0">
+                        <div class="flex min-w-0 flex-1 flex-col gap-0.5 @(p.SupportsCurrentPlatform ? "" : "opacity-50")">
+                            <text class="truncate text-sm font-medium">@p.Name</text>
+                            @if (!p.SupportsCurrentPlatform)
+                            {
+                                <text class="text-xs text-muted-foreground">@TFormat("Needs {0}", string.Join(", ", p.Platforms))</text>
+                            }
+                            <text class="text-xs leading-relaxed text-muted-foreground wrap-anywhere">@p.Description</text>
+                            @if (p.Tags.Count > 0)
+                            {
+                                <text class="truncate text-xs text-muted-foreground/70">@string.Join(" · ", p.Tags)</text>
+                            }
+                        </div>
+                        <div class="flex shrink-0 items-center gap-1.5">
+                            @if (Installed.Contains(p.Id))
+                            {
+                                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Disabled="@Busy" @onclick="() => RemovePlugin(p)">@T("Remove")</Button>
+                            }
+                            else
+                            {
+                                <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" Disabled="@Busy || !RexpkgAvailable" @onclick="() => InstallPlugin(p)">@T("Install")</Button>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+        </div>
     </SettingsGroup>
 </div>
 
@@ -127,6 +202,17 @@
         : SettingsStore.GetString("plugins.dir");
     [State] string _updatePolicy = SettingsStore.GetString("plugins.update_policy");
     [State] string _hint = string.Empty;
+    // 市场区（registry 浏览 + rexpkg 安装）。
+    [State] string _search = string.Empty;
+    [State] string _activeTag = string.Empty;
+    [State] bool _registryLoading;
+    [State] string _registryError = string.Empty;
+    [State] bool _busy;
+    [State] bool _rexpkgAvailable;
+    [State] string _rexpkgStatus = "…";
+    [State] IReadOnlyList<string> _installed = Array.Empty<string>();
+    [State] IReadOnlyList<RegistryPlugin> _registryPlugins = Array.Empty<RegistryPlugin>();
+    [State] IReadOnlyList<string> _registryTags = Array.Empty<string>();
 
     [State] IReadOnlyList<ClientScript> _scripts = ClientLuaStore.Scripts;
     [State] IReadOnlyList<ClientAction> _actions = ClientLuaStore.Actions;
@@ -139,6 +225,41 @@
 
     [Computed] IReadOnlyList<ClientBindingRow> BindingRows =>
         ClientLuaDisplay.BindingRows(Bindings, Actions, Diagnostics);
+
+    // 插件页只列出来自 Lua / 插件侧的条目，服务器内置 block 动作在命令面板与快捷键里可见。
+    [Computed] IReadOnlyList<ClientAction> PluginActions =>
+        Actions.Where(ClientLuaDisplay.HasPluginSource).ToList();
+
+    [Computed] IReadOnlyList<ClientBindingRow> PluginBindingRows =>
+        BindingRows.Where(b => b.Source is { Length: > 0 }).ToList();
+
+    // 市场列表：搜索 + tag 过滤，平台不兼容的排后面；安装按钮走 rexpkg。
+    [Computed] IReadOnlyList<RegistryPlugin> FilteredPlugins
+    {
+        get
+        {
+            _ = Language;
+            string query = Reactive.Untrack(() => Search).Trim();
+            string tag = Reactive.Untrack(() => ActiveTag);
+            var source = Reactive.Untrack(() => RegistryPlugins);
+            IEnumerable<RegistryPlugin> result = source;
+            if (tag.Length > 0)
+                result = result.Where(p => p.Tags.Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)));
+            if (query.Length > 0)
+                result = result.Where(p =>
+                    p.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    p.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    p.Description.Contains(query, StringComparison.OrdinalIgnoreCase));
+            return result.OrderByDescending(p => p.SupportsCurrentPlatform)
+                .ThenByDescending(p => p.Stars)
+                .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+    }
+
+    // [State] 字段自动生成同名 PascalCase 属性（Search / ActiveTag / RegistryLoading /
+    // RegistryError / Busy / RexpkgAvailable / RexpkgStatus / Installed / RegistryPlugins /
+    // RegistryTags / Hint），直接用属性名读写。
 
     [Computed] IReadOnlyList<ClientDiagnosticRow> DiagnosticRows =>
         ClientLuaDisplay.DiagnosticRows(Diagnostics);
@@ -182,6 +303,140 @@
         _ = Language;
         ClientLuaStore.Changed += OnClientLuaChanged;
         SyncFromStore();
+        _ = DetectRexpkgAsync();
+        _ = LoadRegistryAsync();
+    }
+
+    // rexpkg 探测 + 状态文案；未安装时市场区显示安装指引，安装按钮禁用。
+    async Task DetectRexpkgAsync()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            RexpkgAvailable = false;
+            RexpkgStatus = T("Not available on Windows");
+            return;
+        }
+        bool ok;
+        try { ok = RexpkgService.Available; } catch { ok = false; }
+        RexpkgAvailable = ok;
+        RexpkgStatus = ok ? T("Installed") : T("Not installed");
+        if (!ok)
+            Hint = T("rexpkg not found on PATH; install it to enable plugin installation from the marketplace.");
+    }
+
+    void CheckRexpkg()
+    {
+        RexpkgService.ResetDetection();
+        RexpkgStatus = "…";
+        _ = DetectRexpkgAsync();
+    }
+
+    void ToggleTag(string tag) => ActiveTag = ActiveTag == tag ? string.Empty : tag;
+
+    async Task LoadRegistryAsync()
+    {
+        RegistryLoading = true;
+        RegistryError = string.Empty;
+        try
+        {
+            var plugins = await RegistryCatalog.LoadAsync();
+            RegistryPlugins = plugins;
+            RegistryTags = CollectTags(plugins);
+            if (RegistryCatalog.LastError is { } err)
+                RegistryError = TFormat("Could not refresh the registry, showing cached data: {0}", err);
+        }
+        catch (Exception ex)
+        {
+            RegistryError = TFormat("Could not load the registry: {0}", ex.Message);
+        }
+        finally
+        {
+            RegistryLoading = false;
+            await RefreshInstalledAsync();
+        }
+    }
+
+    void RefreshRegistry() => _ = LoadRegistryAsync();
+
+    static IReadOnlyList<string> CollectTags(IReadOnlyList<RegistryPlugin> plugins)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in plugins)
+            foreach (var tag in p.Tags)
+                counts[tag] = (counts.TryGetValue(tag, out var n) ? n : 0) + 1;
+        return counts.Where(kv => kv.Value >= 3)
+            .OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal)
+            .Select(kv => kv.Key).Take(10).ToList();
+    }
+
+    async Task RefreshInstalledAsync()
+    {
+        try
+        {
+            var list = await RexpkgService.ListAsync();
+            Installed = list.Select(i => i.Id).ToList();
+        }
+        catch
+        {
+            Installed = Array.Empty<string>();
+        }
+    }
+
+    void InstallPlugin(RegistryPlugin p)
+    {
+        if (Busy) return;
+        Busy = true;
+        Hint = TFormat("Installing {0}…", p.Id);
+        _ = RunRexpkgAsync(p.Id, install: true);
+    }
+
+    void RemovePlugin(RegistryPlugin p)
+    {
+        if (Busy) return;
+        Busy = true;
+        Hint = TFormat("Removing {0}…", p.Id);
+        _ = RunRexpkgAsync(p.Id, install: false);
+    }
+
+    async Task RunRexpkgAsync(string id, bool install)
+    {
+        string done;
+        try
+        {
+            var result = install ? await RexpkgService.InstallAsync(id) : await RexpkgService.RemoveAsync(id);
+            if (result.Ok)
+            {
+                done = install ? TFormat("Installed {0}.", id) : TFormat("Removed {0}.", id);
+                await ReloadNativeConfigAsync();
+            }
+            else
+            {
+                done = string.Empty;
+                Hint = string.Empty;
+                RegistryError = TFormat("rexpkg failed: {0}", result.Error ?? "unknown error");
+            }
+        }
+        catch (Exception ex)
+        {
+            done = string.Empty;
+            Hint = string.Empty;
+            RegistryError = TFormat("rexpkg failed: {0}", ex.Message);
+        }
+        Busy = false;
+        if (done.Length > 0) Hint = done;
+        await RefreshInstalledAsync();
+    }
+
+    async Task ReloadNativeConfigAsync()
+    {
+        try
+        {
+            var main = AppComposition.Main;
+            if (main is null) return;
+            var error = await main.ReloadNativeConfigAsync();
+            if (error.Length > 0) RegistryError = error;
+        }
+        catch { }
     }
 
     protected override void OnUnmount()
@@ -266,8 +521,6 @@
         Hint = TFormat("Plugin config folder: {0}", path);
         if (ClientLuaBridge.Reload is not null) ReloadPlugins();
     }
-
-    void Browse() => Hint = T("Plugin marketplace is not available in this phase.");
 
     async void Install()
     {

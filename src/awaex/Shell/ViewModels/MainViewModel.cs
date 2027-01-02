@@ -279,6 +279,20 @@ public sealed class MainViewModel : ObservableObject
       SettingsStore.GetBool("plugins.enabled"), ClientLuaStore.LastError));
   }
 
+  // rexpkg 安装/卸载后调用：让 Rex 重读原生配置（server.config_reload），再刷新 keymap 快照。
+  public async Task<string> ReloadNativeConfigAsync()
+  {
+    var c = Server.Controller;
+    if (c?.Client is null) return "Not connected to a Rex session.";
+    var diagnostics = await c.ServerConfigReloadAsync();
+    var keymap = await c.GetKeymapAsync(ClientLuaClientActions);
+    var error = diagnostics.FirstOrDefault(d =>
+      string.Equals(d.Severity, "error", StringComparison.OrdinalIgnoreCase))?.Message;
+    Server.PostToUi(() => ClientLuaStore.Update(ClientLuaStore.Scripts, keymap.Bindings, keymap.Actions,
+      keymap.Diagnostics, SettingsStore.GetBool("plugins.enabled"), error, DateTimeOffset.UtcNow));
+    return error ?? string.Empty;
+  }
+
   public async Task<ServerCommandResult> StartLocalServerAsync()
   {
     var endpoint = AppPreferences.DefaultEndpoint;

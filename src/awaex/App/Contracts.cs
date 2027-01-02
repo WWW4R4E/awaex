@@ -351,6 +351,8 @@ public interface IRexSessionClient : IAsyncDisposable
   Task<ClientScriptResult> SetScriptAsync(IReadOnlyList<ClientScript> scripts, CancellationToken ct = default);
   // 对应 client.keymap，返回合并后的绑定与动作。
   Task<ClientKeymapInfo> GetKeymapAsync(IReadOnlyList<ClientAction>? clientActions = null, CancellationToken ct = default);
+  // 对应 server.config_reload，让服务器重读原生配置（rexpkg 插件安装后调用）。
+  Task<IReadOnlyList<ClientDiagnostic>> ServerConfigReloadAsync(CancellationToken ct = default);
   // 对应 client.action，以当前客户端身份执行配置或 block 动作。
   Task PerformClientActionAsync(string action, string? sessionId = null, string? blockId = null, JsonObject? args = null, string? origin = null, CancellationToken ct = default);
   // 回应 client_call_requested / client_perform_requested / client_prompt_requested 事件。

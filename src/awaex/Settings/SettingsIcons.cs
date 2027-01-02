@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AwAUI.Icons.Lucide;
 using AwAUI.Svg;
@@ -28,9 +29,9 @@ public static class SettingsIcons
   public static readonly SvgDocument Shells =
     Glyph("<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m6 9 3 3-3 3\"/><path d=\"M12 15h5\"/>");
 
-  // 顺序对齐 Rex 参考版侧栏。
-  public static readonly IReadOnlyList<SettingCategory> Categories =
-  [
+  // 顺序对齐 Rex 参考版侧栏。插件依赖 rexpkg（不支持 Windows），Windows 下不显示该分类。
+  public static readonly IReadOnlyList<SettingCategory> Categories = new List<SettingCategory>
+  {
     new("server", "Server",
       "Connect Rex to the internet so you can reach this computer from other hosts.",
       Server),
@@ -64,8 +65,13 @@ public static class SettingsIcons
     new("language", "Language",
       "Choose the display language used across the interface.",
       Globe),
-    new("plugins", "Plugins",
-      "Extend awaex with installed plugins and community extensions.",
-      LucideIcons.Plus),
-  ];
+  };
+
+  static SettingsIcons()
+  {
+    if (!OperatingSystem.IsWindows())
+      ((List<SettingCategory>)Categories).Add(new("plugins", "Plugins",
+        "Extend awaex with installed plugins and community extensions.",
+        LucideIcons.Plus));
+  }
 }
